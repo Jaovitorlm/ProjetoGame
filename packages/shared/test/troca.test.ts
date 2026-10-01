@@ -88,10 +88,10 @@ describe('negociação', () => {
     expect(ok(s, { tipo: 'cancelar_troca', jogador: 'ana', id }).s.propostas).toHaveLength(0);
   });
 
-  it('não negocia durante leilão ou votação', () => {
+  it('não negocia durante a votação', () => {
     const s = base();
-    s.fase = 'leilao';
-    s.leilao = { pos: 3, lanceAtual: 0, lider: null, ativos: ['ana', 'beto', 'caio'] };
-    expect(erro(s, { tipo: 'propor_troca', jogador: 'ana', para: 'beto', oferece: oferta({ dinheiro: 1 }), pede: oferta({}) })).toMatch(/leilão/);
+    s.fase = 'votacao';
+    s.votacao = { alvo: 'caio', ganho: 100, perda: 50, votos: {} };
+    expect(erro(s, { tipo: 'propor_troca', jogador: 'ana', para: 'beto', oferece: oferta({ dinheiro: 1 }), pede: oferta({}) })).toMatch(/Espere/);
   });
 });

@@ -29,7 +29,7 @@ Precisa de Node.js 20+ e pnpm (`npm install -g pnpm`).
 | `pnpm start` | gera a interface e sobe o servidor, como o `iniciar.bat` |
 | `pnpm sim 1000` | simulador: bots jogam 1000 partidas e mostram estatísticas de balanceamento |
 
-Modo demonstração da interface, sem servidor: abra a interface com `?demo=1` (outros cenários: `?demo=leilao`, `divida`, `votacao`, `fim`, `controle`; e `/tela?demo=1`).
+Modo demonstração da interface, sem servidor: abra a interface com `?demo=1` (outros cenários: `?demo=compra`, `divida`, `votacao`, `fim`, `controle`; e `/tela?demo=1`).
 
 ### Pacotes
 

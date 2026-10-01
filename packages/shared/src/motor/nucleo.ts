@@ -6,7 +6,7 @@ import type {
 } from '../tipos';
 import { ESTACOES, formatarReais as rs, LISTA_ESTACOES } from '../meta';
 import {
-  calcularAluguel, construcaoAposVenda, custoDeshipoteca, custoIncorporacao, lanceMinimo, erroConstruir, erroDeshipotecar,
+  calcularAluguel, construcaoAposVenda, custoDeshipoteca, custoIncorporacao, erroConstruir, erroDeshipotecar,
   erroHipotecar, erroIncorporar, erroVenderConstrucao, patrimonio, proximaConstrucao, somaDados,
 } from './regras';
 import {
@@ -115,7 +115,6 @@ export function criarPartida(id: string, jogadores: JogadorInicial[], regras: Re
     posses,
     ultimosDados: null,
     compraPendente: null,
-    leilao: null,
     divida: null,
     votacao: null,
     propostas: [],
@@ -146,7 +145,7 @@ export function aplicarAcao(estado: EstadoJogo, acao: AcaoJogador | AcaoSistema,
   s.versao = estado.versao + 1;
   if (s.fase === 'fim') {
     s.prazoTurno = null;
-  } else if (s.fase !== estado.fase || s.vez !== estado.vez || acao.tipo === 'lance' || acao.tipo === 'tempo_esgotado') {
+  } else if (s.fase !== estado.fase || s.vez !== estado.vez || acao.tipo === 'tempo_esgotado') {
     s.prazoTurno = s.regras.segundosTurno > 0 ? ctx.agora + s.regras.segundosTurno * 1000 : null;
   }
   return { ok: true, estado: s, eventos: x.ev };
@@ -173,10 +172,6 @@ function despachar(x: Exec, acao: AcaoJogador | AcaoSistema): void | typeof SEM_
     case 'recusar_compra':
       exigirVez(x, j, ['decisao_compra']);
       return recusarCompra(x);
-    case 'lance':
-      return darLance(x, j, acao.valor);
-    case 'desistir_leilao':
-      return desistirLeilao(x, j);
     case 'pagar_fianca':
       return pagarFianca(x, j);
     case 'usar_habeas_corpus':
@@ -229,7 +224,6 @@ function despachar(x: Exec, acao: AcaoJogador | AcaoSistema): void | typeof SEM_
 const DESCRICAO_FASE: Record<Fase, string> = {
   rolar: 'agora é hora de rolar os dados',
   decisao_compra: 'agora é hora de decidir a compra',
-  leilao: 'tem um leilão rolando',
   votacao: 'tem uma votação em andamento',
   divida: 'tem uma dívida para resolver',
   pos_rolagem: 'os dados já foram rolados nesta vez',
@@ -544,7 +538,6 @@ function tirarCarta(x: Exec, j: number): boolean {
 function concluir(x: Exec): void {
   const s = x.s;
   s.compraPendente = null;
-  s.leilao = null;
   s.votacao = null;
   const p = s.jogadores[s.vez];
   if (p.falido) return passarVez(x);
@@ -575,7 +568,6 @@ function passarVez(x: Exec): void {
   s.vez = i;
   s.fase = 'rolar';
   s.compraPendente = null;
-  s.leilao = null;
   s.votacao = null;
   s.divida = null;
   const p = s.jogadores[i];
@@ -603,7 +595,6 @@ function encerrarPartida(x: Exec, motivo: string): void {
   s.fase = 'fim';
   s.vencedor = vencedor;
   s.compraPendente = null;
-  s.leilao = null;
   s.votacao = null;
   s.divida = null;
   s.prazoTurno = null;
@@ -632,81 +623,6 @@ function recusarCompra(x: Exec): void {
   const pos = s.compraPendente!.pos;
   s.compraPendente = null;
   log(x, `${s.jogadores[s.vez].nome} não quis comprar ${TABULEIRO[pos].nome}.`);
-  if (s.regras.leilaoObrigatorio) iniciarLeilao(x, pos);
-  else concluir(x);
-}
-
-function iniciarLeilao(x: Exec, pos: number): void {
-  const s = x.s;
-  const casa = TABULEIRO[pos];
-  const ativos = s.jogadores.filter((q) => !q.falido).map((q) => q.id);
-  let fantasma: number | null = null;
-  if (s.regras.lanceFantasma) fantasma = Math.round((casa.preco! * (50 + x.ctx.rng(31))) / 100);
-  s.leilao = { pos, lanceAtual: fantasma ?? 0, lider: fantasma ? 'banco' : null, ativos };
-  s.fase = 'leilao';
-  x.ev.push({ tipo: 'leilao_inicio', pos, lanceFantasma: fantasma });
-  log(x, `Leilão de ${casa.nome} (preço de tabela ${rs(casa.preco!)})!`);
-  if (fantasma) {
-    x.ev.push({ tipo: 'lance', jogador: 'banco', valor: fantasma });
-    log(x, `O Banco do Triângulo abriu com um lance-fantasma de ${rs(fantasma)}.`);
-  }
-  verificarFimLeilao(x);
-}
-
-function exigirLeilao(x: Exec, j: number) {
-  const s = x.s;
-  if (s.fase !== 'leilao' || !s.leilao) falha('Não tem leilão acontecendo agora.');
-  const id = s.jogadores[j].id;
-  if (!s.leilao.ativos.includes(id)) falha('Você já saiu deste leilão.');
-  return s.leilao;
-}
-
-function darLance(x: Exec, j: number, valor: number): void {
-  const L = exigirLeilao(x, j);
-  const p = x.s.jogadores[j];
-  if (!Number.isInteger(valor) || valor <= 0) falha('O lance precisa ser um valor inteiro em reais.');
-  if (L.lider === p.id) falha('Você já tem o maior lance.');
-  if (valor < lanceMinimo(L)) falha(`O lance precisa ser maior que ${rs(L.lanceAtual)}.`);
-  if (valor > p.dinheiro) falha(`Você só tem ${rs(p.dinheiro)}.`);
-  L.lanceAtual = valor;
-  L.lider = p.id;
-  x.ev.push({ tipo: 'lance', jogador: p.id, valor });
-  log(x, `${p.nome} deu um lance de ${rs(valor)}.`);
-  verificarFimLeilao(x);
-}
-
-function desistirLeilao(x: Exec, j: number): void {
-  const L = exigirLeilao(x, j);
-  const p = x.s.jogadores[j];
-  if (L.lider === p.id) falha('Você está com o maior lance, não dá para desistir agora.');
-  L.ativos = L.ativos.filter((id) => id !== p.id);
-  log(x, `${p.nome} saiu do leilão.`);
-  verificarFimLeilao(x);
-}
-
-function verificarFimLeilao(x: Exec): void {
-  const L = x.s.leilao!;
-  if (L.ativos.length === 0 || (L.ativos.length === 1 && L.lider === L.ativos[0])) finalizarLeilao(x);
-}
-
-function finalizarLeilao(x: Exec): void {
-  const s = x.s;
-  const L = s.leilao!;
-  const casa = TABULEIRO[L.pos];
-  if (L.lider && L.lider !== 'banco') {
-    const j = idxJogador(s, L.lider);
-    const p = s.jogadores[j];
-    p.dinheiro -= L.lanceAtual;
-    s.posses[L.pos].dono = p.id;
-    x.ev.push({ tipo: 'leilao_fim', pos: L.pos, vencedor: p.id, valor: L.lanceAtual });
-    log(x, `${p.nome} arrematou ${casa.nome} por ${rs(L.lanceAtual)}.`);
-  } else {
-    x.ev.push({ tipo: 'leilao_fim', pos: L.pos, vencedor: null, valor: L.lanceAtual });
-    log(x, L.lider === 'banco'
-      ? `Ninguém cobriu o lance do banco: ${casa.nome} continua sem dono.`
-      : `Ninguém deu lance: ${casa.nome} continua sem dono.`);
-  }
-  s.leilao = null;
   concluir(x);
 }
 
@@ -957,7 +873,7 @@ function normalizar(o: OfertaTroca): OfertaTroca {
 }
 
 function exigirFaseTroca(x: Exec): void {
-  if (x.s.fase === 'leilao' || x.s.fase === 'votacao') falha(`Espere: ${DESCRICAO_FASE[x.s.fase]}. Depois vocês negociam.`);
+  if (x.s.fase === 'votacao') falha(`Espere: ${DESCRICAO_FASE[x.s.fase]}. Depois vocês negociam.`);
 }
 
 function proporTroca(x: Exec, j: number, para: JogadorId, oferece: OfertaTroca, pede: OfertaTroca): void {
@@ -1064,12 +980,6 @@ function tempoEsgotado(x: Exec): void {
     case 'decisao_compra':
       log(x, `Tempo esgotado: ${p.nome} não decidiu a compra.`);
       return recusarCompra(x);
-    case 'leilao': {
-      const L = s.leilao!;
-      log(x, 'Tempo esgotado no leilão: quem não cobriu o lance saiu.');
-      L.ativos = L.ativos.filter((id) => id === L.lider);
-      return finalizarLeilao(x);
-    }
     case 'votacao': {
       const V = s.votacao!;
       for (const q of s.jogadores) {

@@ -1,11 +1,11 @@
-// Modo demonstração (?demo=1, ?demo=leilao, ...): estado de exemplo montado à mão para revisar telas e tirar screenshots sem servidor.
+// Modo demonstração (?demo=1, ?demo=compra, ...): estado de exemplo montado à mão para revisar telas e tirar screenshots sem servidor.
 import {
   REGRAS_PADRAO, TABULEIRO, CARTAS, ehCompravel,
   type EstadoPrivado, type EstadoPublico, type Evento, type JogadorId, type Posse, type SalaPublica,
 } from '@bi/shared';
 
 export type CenarioDemo =
-  | 'rolar' | 'compra' | 'leilao' | 'votacao' | 'divida' | 'pos' | 'cadeia' | 'fim' | 'lobby' | 'controle' | 'outro';
+  | 'rolar' | 'compra' | 'votacao' | 'divida' | 'pos' | 'cadeia' | 'fim' | 'lobby' | 'controle' | 'outro';
 
 export interface PacoteDemo {
   sala: SalaPublica;
@@ -34,7 +34,6 @@ export function montarDemo(cenario: string): PacoteDemo {
   let fase: EstadoPublico['fase'] = 'rolar';
   let vez = 0;
   let compraPendente: EstadoPublico['compraPendente'] = null;
-  let leilao: EstadoPublico['leilao'] = null;
   let votacao: EstadoPublico['votacao'] = null;
   let divida: EstadoPublico['divida'] = null;
   let vencedor: string | null = null;
@@ -45,10 +44,6 @@ export function montarDemo(cenario: string): PacoteDemo {
       fase = 'decisao_compra';
       jogadores[0].pos = 8;
       compraPendente = { pos: 8, preco: 100 };
-      break;
-    case 'leilao':
-      fase = 'leilao';
-      leilao = { pos: 8, lanceAtual: 70, lider: 'banco', ativos: ['j1', 'j2'] };
       break;
     case 'votacao':
       fase = 'votacao';
@@ -102,7 +97,6 @@ export function montarDemo(cenario: string): PacoteDemo {
     posses,
     ultimosDados: [4, 3],
     compraPendente,
-    leilao,
     divida,
     votacao,
     inicio: Date.now() - 23 * 60_000,

@@ -2,17 +2,15 @@
   import { LISTA_PEOES, PEOES, formatarReais, type Regras } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
 
-  type ChaveLiga = 'leilaoObrigatorio' | 'propriedadesIniciais' | 'construcaoPorIgual' | 'aluguelDobroGrupoCompleto'
-    | 'condominioCom3Casas' | 'incorporadora' | 'lanceFantasma' | 'fimNaPrimeiraFalencia';
+  type ChaveLiga = 'propriedadesIniciais' | 'construcaoPorIgual' | 'aluguelDobroGrupoCompleto'
+    | 'condominioCom3Casas' | 'incorporadora' | 'fimNaPrimeiraFalencia';
 
   const LIGA_DESLIGA: { chave: ChaveLiga; titulo: string; explica: string }[] = [
-    { chave: 'leilaoObrigatorio', titulo: 'Leilão obrigatório', explica: 'Quem recusa uma compra manda a casa para leilão.' },
     { chave: 'propriedadesIniciais', titulo: '3 propriedades no início', explica: 'Cada um recebe 3 propriedades sorteadas, pagando o preço de tabela.' },
     { chave: 'construcaoPorIgual', titulo: 'Construção por igual', explica: 'Só constrói a próxima casa quando o grupo inteiro estiver igual.' },
     { chave: 'aluguelDobroGrupoCompleto', titulo: 'Grupo completo cobra o dobro', explica: 'Aluguel em dobro para grupo completo sem casas.' },
     { chave: 'condominioCom3Casas', titulo: 'Condomínio com 3 casas', explica: 'O condomínio vem depois de 3 casas, em vez de 4.' },
     { chave: 'incorporadora', titulo: 'Incorporadora', explica: 'Com 2 de 3 lotes, compre o terceiro do adversário por 2x o preço (uma vez por partida).' },
-    { chave: 'lanceFantasma', titulo: 'Lance-fantasma do banco', explica: 'O banco dá um lance automático de 50% a 80% do preço nos leilões.' },
     { chave: 'fimNaPrimeiraFalencia', titulo: 'Acaba na primeira falência', explica: 'Quando alguém falir, vence o maior patrimônio.' },
   ];
 

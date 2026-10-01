@@ -25,7 +25,6 @@ export function estadoFalso(jogadores: JogadorInicial[], regras: Regras = REGRAS
     posses: {},
     ultimosDados: null,
     compraPendente: null,
-    leilao: null,
     divida: null,
     votacao: null,
     propostas: [],

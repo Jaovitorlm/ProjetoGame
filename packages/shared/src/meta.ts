@@ -5,13 +5,10 @@ export const PEOES: Record<Peao, { nome: string; emoji: string; descricao: strin
   periquito: { nome: 'Periquito', emoji: '🦜', descricao: 'Mascote do Uberlândia Esporte Clube.' },
   alexandre_pires: { nome: 'Alexandre Pires', emoji: '🎤', descricao: 'Nasceu na cidade em 1976.' },
   grande_otelo: { nome: 'Grande Otelo', emoji: '🎭', descricao: 'Ator e comediante, nasceu na cidade em 1915.' },
-  urias: { nome: 'Urias', emoji: '💃', descricao: 'Cantora nascida e criada em Uberlândia.' },
   pabllo_vittar: { nome: 'Pabllo Vittar', emoji: '👑', descricao: 'Morou no Glória, estudou na UFU, cidadã honorária.' },
   victor_leo: { nome: 'Victor & Léo', emoji: '🎸', descricao: 'A dupla cresceu em Uberlândia.' },
   viola: { nome: 'Viola caipira', emoji: '🪕', descricao: 'Recorde de 674 violeiros na Arena Sabiazinho (2017).' },
   sabia: { nome: 'Sabiá', emoji: '🐦', descricao: 'O pássaro que dá nome ao parque e ao estádio.' },
-  concha: { nome: 'Concha acústica', emoji: '🐚', descricao: 'Símbolo da Praça Tubal Vilela desde 1962.' },
-  bola_volei: { nome: 'Bola de vôlei', emoji: '🏐', descricao: 'O Praia Clube, tricampeão da Superliga.' },
 };
 
 export const LISTA_PEOES = Object.keys(PEOES) as Peao[];

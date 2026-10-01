@@ -14,7 +14,6 @@ export function eventoEnvolve(ev: Evento, id: JogadorId): boolean {
       return ev.de === id || ev.para === id;
     case 'incorporou':
       return ev.jogador === id || ev.de === id;
-    case 'leilao_fim':
     case 'fim':
       return ev.vencedor === id;
     case 'falencia':

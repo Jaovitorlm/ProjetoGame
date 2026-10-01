@@ -10,7 +10,6 @@
   import Divida from './Divida.svelte';
   import Estacoes from './Estacoes.svelte';
   import Historico from './Historico.svelte';
-  import Leilao from './Leilao.svelte';
   import Negociar from './Negociar.svelte';
   import Painel from './Painel.svelte';
   import PainelPrivado from './PainelPrivado.svelte';
@@ -19,7 +18,7 @@
   import Votacao from './Votacao.svelte';
 
   type Aberto = 'casa' | 'negociar' | 'jogadores' | 'historico' | 'estacoes';
-  type Automatico = 'leilao' | 'votacao' | 'divida';
+  type Automatico = 'votacao' | 'divida';
 
   const pub = $derived(jogo.publico!);
   const daVez = $derived(pub.jogadores[pub.vez]);
@@ -31,19 +30,17 @@
   let aberto = $state<Aberto | null>(null);
   let casaAberta = $state(0);
   let ampliado = $state(false);
-  /** Chave do painel automático que o jogador minimizou; um leilão, votação ou dívida nova reabre sozinho. */
+  /** Chave do painel automático que o jogador minimizou; uma votação ou dívida nova reabre sozinha. */
   let chaveMinimizada = $state<string | null>(null);
 
-  // Leilão e votação abrem sozinhos para todos; a dívida, só para quem deve.
+  // A votação abre sozinha para todos; a dívida, só para quem deve.
   const automatico = $derived.by((): Automatico | null => {
-    if (pub.fase === 'leilao' && pub.leilao) return 'leilao';
     if (pub.fase === 'votacao' && pub.votacao) return 'votacao';
     if (pub.fase === 'divida' && pub.divida?.devedor === jogo.meuId) return 'divida';
     return null;
   });
 
   const chaveAutomatico = $derived.by((): string | null => {
-    if (automatico === 'leilao') return `leilao:${pub.leilao?.pos}`;
     if (automatico === 'votacao') return `votacao:${pub.votacao?.alvo}`;
     if (automatico === 'divida') return `divida:${pub.divida?.motivo}`;
     return null;
@@ -53,7 +50,7 @@
   const mostrarAutomatico = $derived(automatico !== null && !minimizado && aberto === null);
   const rotuloAutomatico = $derived(
     automatico && minimizado
-      ? { leilao: '🔨 Voltar ao leilão', votacao: '🗳️ Votar no desafio', divida: '⚠️ Resolver dívida' }[automatico]
+      ? { votacao: '🗳️ Votar no desafio', divida: '⚠️ Resolver dívida' }[automatico]
       : null,
   );
 
@@ -161,9 +158,7 @@
 {/if}
 
 {#if mostrarAutomatico}
-  {#if automatico === 'leilao'}
-    <Leilao aoMinimizar={minimizar} />
-  {:else if automatico === 'votacao'}
+  {#if automatico === 'votacao'}
     <Votacao aoMinimizar={minimizar} />
   {:else if automatico === 'divida'}
     <Divida aoMinimizar={minimizar} aoNegociar={() => (aberto = 'negociar')} />

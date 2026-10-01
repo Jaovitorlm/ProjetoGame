@@ -77,7 +77,7 @@ function dividaDoBot(s: EstadoJogo): Entrada {
 
 function acaoDoBot(s: EstadoJogo, rng: (max: number) => number): Entrada {
   const t = s.propostas[0];
-  if (t && s.fase !== 'leilao' && s.fase !== 'votacao') {
+  if (t && s.fase !== 'votacao') {
     return rng(100) < 20 ? { tipo: 'aceitar_troca', jogador: t.para, id: t.id } : { tipo: 'recusar_troca', jogador: t.para, id: t.id };
   }
   const j = s.vez;
@@ -90,15 +90,6 @@ function acaoDoBot(s: EstadoJogo, rng: (max: number) => number): Entrada {
     }
     case 'decisao_compra':
       return p.dinheiro - s.compraPendente!.preco >= RESERVA ? { tipo: 'comprar', jogador: p.id } : { tipo: 'recusar_compra', jogador: p.id };
-    case 'leilao': {
-      const L = s.leilao!;
-      const id = L.ativos.find((a) => a !== L.lider)!;
-      const q = s.jogadores.find((x) => x.id === id)!;
-      const preco = TABULEIRO[L.pos].preco!;
-      const proximo = L.lanceAtual + Math.max(5, Math.round(preco * 0.05));
-      const limite = Math.min(preco, q.dinheiro - RESERVA / 2);
-      return proximo <= limite ? { tipo: 'lance', jogador: id, valor: proximo } : { tipo: 'desistir_leilao', jogador: id };
-    }
     case 'votacao': {
       const V = s.votacao!;
       const q = s.jogadores.find((x) => !x.falido && x.id !== V.alvo && !(x.id in V.votos))!;
@@ -115,7 +106,7 @@ function acaoDoBot(s: EstadoJogo, rng: (max: number) => number): Entrada {
 
 // Validação do estado
 
-const FASES = new Set(['rolar', 'decisao_compra', 'leilao', 'votacao', 'divida', 'pos_rolagem', 'fim']);
+const FASES = new Set(['rolar', 'decisao_compra', 'votacao', 'divida', 'pos_rolagem', 'fim']);
 
 function problemas(s: EstadoJogo): string[] {
   const erros: string[] = [];
@@ -126,7 +117,6 @@ function problemas(s: EstadoJogo): string[] {
   }
   if (!FASES.has(s.fase)) erros.push(`fase impossível: ${s.fase}`);
   if ((s.fase === 'decisao_compra') !== !!s.compraPendente) erros.push('compraPendente fora da fase');
-  if ((s.fase === 'leilao') !== !!s.leilao) erros.push('leilão fora da fase');
   if ((s.fase === 'votacao') !== !!s.votacao) erros.push('votação fora da fase');
   if ((s.fase === 'divida') !== !!s.divida) erros.push('dívida fora da fase');
   if (s.fase !== 'fim' && s.jogadores[s.vez].falido) erros.push('vez de jogador falido');
@@ -295,8 +285,8 @@ const partidas = Number(process.argv[2] ?? 1000) || 1000;
 const regras2 = { ...REGRAS_PADRAO, segundosTurno: 0 };
 const classicas: Regras = {
   ...regras2,
-  leilaoObrigatorio: false, propriedadesIniciais: false, construcaoPorIgual: true, aluguelDobroGrupoCompleto: true,
-  condominioCom3Casas: false, incorporadora: false, lanceFantasma: false, minutosLimite: 0, fimNaPrimeiraFalencia: false,
+  propriedadesIniciais: false, construcaoPorIgual: true, aluguelDobroGrupoCompleto: true,
+  condominioCom3Casas: false, incorporadora: false, minutosLimite: 0, fimNaPrimeiraFalencia: false,
 };
 let falhas = 0;
 falhas += rodarCenario('2 jogadores, regras padrão', partidas, 2, regras2);

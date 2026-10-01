@@ -13,7 +13,7 @@ Regras para todo código do projeto, escrito por pessoa ou por IA. A especifica�
 ## Segurança e privacidade do jogo
 
 - O cliente nunca recebe o baralho, nem cartas guardadas ou propostas de outro jogador. Toda mensagem para cliente passa por `visaoPublica` / `visaoPrivada`.
-- Toda intenção vinda do cliente é validada no servidor (de quem é o socket, de quem é a vez, a fase, os valores). Nunca confiar em número vindo do cliente (lance, dinheiro de troca): o motor confere.
+- Toda intenção vinda do cliente é validada no servidor (de quem é o socket, de quem é a vez, a fase, os valores). Nunca confiar em número vindo do cliente (dinheiro de troca, valores de ação): o motor confere.
 - Identidade do jogador = token aleatório forte (`crypto.randomBytes`), nunca o `socket.id`. Sorteios com `crypto.randomInt` no servidor.
 - Entrada de texto livre (nome do jogador) tem tamanho limitado e é exibida como texto, nunca como HTML (`{@html}` proibido com dado de usuário).
 - Escrita de arquivo de salvamento é atômica (temporário + rename) e só dentro da pasta `saves/`; o código da sala é validado antes de virar nome de arquivo.

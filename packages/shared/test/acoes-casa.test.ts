@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ctxCom, dados, jog, ok, partida } from './ajuda';
-import { acoesNaCasa, custoDeshipoteca, custoIncorporacao, lanceMinimo, visaoPublica } from '../src/index';
+import { acoesNaCasa, custoDeshipoteca, custoIncorporacao, visaoPublica } from '../src/index';
 
 describe('acoesNaCasa', () => {
   it('com o grupo completo, na própria vez: construir e hipotecar na casa; nada na casa alheia', () => {
@@ -60,18 +60,5 @@ describe('acoesNaCasa', () => {
       e.divida = { devedor: 'ana', credores: [{ para: null, valor: 5000 }], motivo: 'teste' };
     });
     expect(acoesNaCasa(s, 'ana', 6)).toEqual(['vender_construcao']);
-  });
-});
-
-describe('lanceMinimo', () => {
-  it('é um real acima do lance atual, e o motor aceita exatamente esse valor', () => {
-    let s = partida({ leilaoObrigatorio: true }, 2);
-    s = ok(s, { tipo: 'rolar', jogador: 'ana' }, ctxCom(dados(1, 2))).s;
-    s = ok(s, { tipo: 'recusar_compra', jogador: 'ana' }).s;
-    expect(lanceMinimo(s.leilao!)).toBe(1);
-    s = ok(s, { tipo: 'lance', jogador: 'beto', valor: 30 }).s;
-    expect(lanceMinimo(s.leilao!)).toBe(31);
-    s = ok(s, { tipo: 'lance', jogador: 'ana', valor: lanceMinimo(s.leilao!) }).s;
-    expect(s.leilao).toMatchObject({ lanceAtual: 31, lider: 'ana' });
   });
 });

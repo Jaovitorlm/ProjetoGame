@@ -99,9 +99,9 @@ As imagens 2D não têm limite apertado, então podem andar em paralelo com o Tr
 
 | Mês | Modelos (8) |
 | --- | --- |
-| 1 | Periquito, Viola caipira, casa, condomínio, Sabiá, Bola de vôlei, ônibus do SIT, boi de rodeio com peão |
-| 2 | Concha acústica, Alexandre Pires, Grande Otelo, Urias, Pabllo Vittar, Victor & Léo, palco com dupla sertaneja, estudante de mochila |
-| 3 | Matinho seco, poste da CEMIG apagado, kit de acessórios de estação (bandeirinhas, poça, varal), dado 3D (opcional) e o que precisar refazer |
+| 1 | Periquito, Viola caipira, casa, condomínio, Sabiá, ônibus do SIT, boi de rodeio com peão, palco com dupla sertaneja |
+| 2 | Alexandre Pires, Grande Otelo, Pabllo Vittar, Victor (Victor & Léo), Léo (Victor & Léo), estudante de mochila, matinho seco, poste da CEMIG apagado |
+| 3 | Kit de acessórios de estação (bandeirinhas, poça, varal), dado 3D (opcional) e o que precisar refazer |
 
 Se algum modelo sair ruim, refazer gasta crédito: capriche na imagem de referência antes de mandar.
 
@@ -111,7 +111,7 @@ Se algum modelo sair ruim, refazer gasta crédito: capriche na imagem de referê
 
 1. **Imagem de referência** (Leonardo, Gemini ou ChatGPT): corpo inteiro, vista de frente, pose em A (braços abertos uns 45 graus, pernas um pouco separadas), fundo cinza claro liso. Use o prompt do peão + Bloco A. Salve como `assets/raw/peoes/<nome>-referencia.png`.
 2. **Tripo:** "Image to 3D" com essa imagem. Escolha estilo cartoon, textura em alta. Confira o modelo girando: se as costas saírem estranhas, gere também uma imagem de costas e use o modo de várias vistas (multiview), se disponível.
-3. **Esqueleto (Rig):** peça o auto-rig de humanoide (bípede). Objetos com carinha (viola, concha, bola) foram desenhados com bracinhos e perninhas justamente para aceitarem esqueleto de bípede.
+3. **Esqueleto (Rig):** peça o auto-rig de humanoide (bípede). Objetos com carinha (viola) foram desenhados com bracinhos e perninhas justamente para aceitarem esqueleto de bípede.
 4. **Animações** a pedir no Tripo para cada peão (use a mais parecida da lista de animações prontas se o nome for outro):
 
 | Animação | Nome no jogo | O que procurar no Tripo |
@@ -151,12 +151,6 @@ Arquivo: `assets/raw/peoes/grande-otelo-referencia.png`
 Affectionate chibi caricature of Grande Otelo, classic Brazilian comedy actor from the 1940s and 1950s cinema, small and lively figure, expressive joyful face with a big smile, vintage striped suit with suspenders and a small hat, playful theatrical charm, respectful and flattering, A-pose.
 ```
 
-**Urias** (cantora nascida e criada em Uberlândia)
-Arquivo: `assets/raw/peoes/urias-referencia.png`
-```
-Affectionate chibi caricature of Urias, Brazilian pop singer, confident glamorous pose, long dark hair, stylish shiny stage outfit with boots, bold makeup, holding a microphone, fierce but friendly smile, respectful and flattering, A-pose.
-```
-
 **Pabllo Vittar** (morou no Glória, estudou na UFU, cidadã honorária)
 Arquivo: `assets/raw/peoes/pabllo-vittar-referencia.png`
 ```
@@ -181,18 +175,6 @@ A cute anthropomorphic Brazilian viola caipira (ten-string folk guitar) characte
 Arquivo: `assets/raw/peoes/sabia-referencia.png`
 ```
 A cute rufous-bellied thrush (sabia-laranjeira) bird character standing upright like a little person, soft brown back, bright orange-rust belly, big shiny eyes, small yellowish beak, wings shaped like little hands, two small feet, singing happily with a tiny music note vibe, A-pose.
-```
-
-**Concha acústica** (símbolo da Praça Tubal Vilela desde 1962)
-Arquivo: `assets/raw/peoes/concha-acustica-referencia.png`
-```
-A cute anthropomorphic character shaped like a white modernist concrete acoustic shell stage (band shell) from a 1960s Brazilian city square, curved white shell forming the body and head, friendly face inside the curve, tiny arms and short legs, a small stage step at its feet, A-pose.
-```
-
-**Bola de vôlei** (Praia Clube, tricampeão da Superliga Feminina)
-Arquivo: `assets/raw/peoes/bola-de-volei-referencia.png`
-```
-A cute anthropomorphic volleyball character, round ball body with blue, yellow and white panels, big happy eyes and smile, tiny sporty sneakers, short arms with little wristbands, sporty and energetic, A-pose.
 ```
 
 ### 4.2 Casa e condomínio 3D

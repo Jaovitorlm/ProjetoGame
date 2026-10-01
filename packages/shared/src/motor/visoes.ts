@@ -1,7 +1,7 @@
 // O que cada cliente pode ver e fazer: visões pública e privada e a lista de ações disponíveis.
 import type { Acao, EstadoJogo, EstadoPrivado, EstadoPublico, Evento, JogadorId } from '../tipos';
 import {
-  erroConstruir, erroDeshipotecar, erroHipotecar, erroIncorporar, erroVenderConstrucao, lanceMinimo,
+  erroConstruir, erroDeshipotecar, erroHipotecar, erroIncorporar, erroVenderConstrucao,
 } from './regras';
 import { FIANCA, ID_HABEAS_CORPUS, POSICOES_COMPRAVEIS, type EstadoLeitura } from './tabuleiro';
 
@@ -70,13 +70,6 @@ export function acoesDisponiveis(estado: EstadoJogo | EstadoPublico, jogador: Jo
       if (p.dinheiro >= estado.compraPendente.preco) acoes.push('comprar');
       acoes.push('recusar_compra');
       break;
-    case 'leilao': {
-      const L = estado.leilao;
-      if (!L || !L.ativos.includes(p.id) || L.lider === p.id) break;
-      if (p.dinheiro >= lanceMinimo(L)) acoes.push('lance');
-      acoes.push('desistir_leilao');
-      break;
-    }
     case 'votacao': {
       const V = estado.votacao;
       if (V && V.alvo !== p.id && !(p.id in V.votos)) acoes.push('votar');
@@ -97,7 +90,7 @@ export function acoesDisponiveis(estado: EstadoJogo | EstadoPublico, jogador: Jo
       break;
   }
 
-  const podeNegociar = estado.fase !== 'leilao' && estado.fase !== 'votacao';
+  const podeNegociar = estado.fase !== 'votacao';
   if (podeNegociar && estado.jogadores.some((q, i) => i !== j && !q.falido)) acoes.push('propor_troca');
   if ('propostas' in estado) {
     if (podeNegociar && estado.propostas.some((t) => t.para === p.id)) acoes.push('aceitar_troca');

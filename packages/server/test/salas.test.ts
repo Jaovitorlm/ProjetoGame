@@ -74,10 +74,10 @@ describe('lobby', () => {
 
   it('recusa sala inexistente e sala cheia', () => {
     const { g } = novo();
-    expect(g.entrarSala('ZZZZ', 'A', 'sabia').ok).toBe(false);
+    expect(g.entrarSala('ZZZZ', 'A', 'viola').ok).toBe(false);
     const a = g.criarSala('P1', 'periquito');
     if (!a.ok) throw new Error();
-    const peoes = ['alexandre_pires', 'grande_otelo', 'urias', 'pabllo_vittar', 'victor_leo'] as const;
+    const peoes = ['alexandre_pires', 'grande_otelo', 'sabia', 'pabllo_vittar', 'victor_leo'] as const;
     peoes.forEach((p, i) => expect(g.entrarSala(a.sala.codigo, `P${i + 2}`, p).ok).toBe(true));
     const r = g.entrarSala(a.sala.codigo, 'P7', 'viola');
     expect(r.ok).toBe(false);
@@ -87,9 +87,9 @@ describe('lobby', () => {
   it('trocar peão respeita peões ocupados', () => {
     const { g, sala, segundo } = salaCom2();
     expect(g.trocarPeao(sala.codigo, segundo.id, 'sabia').ok).toBe(false);
-    expect(g.trocarPeao(sala.codigo, segundo.id, 'concha').ok).toBe(true);
-    expect(segundo.peao).toBe('concha');
-    expect(g.trocarPeao(sala.codigo, segundo.id, 'concha').ok).toBe(true);
+    expect(g.trocarPeao(sala.codigo, segundo.id, 'grande_otelo').ok).toBe(true);
+    expect(segundo.peao).toBe('grande_otelo');
+    expect(g.trocarPeao(sala.codigo, segundo.id, 'grande_otelo').ok).toBe(true);
   });
 
   it('só o anfitrião configura regras, com merge e validação de tipo', () => {
@@ -98,7 +98,7 @@ describe('lobby', () => {
     expect(g.configurarRegras(sala.codigo, anfitriao.id, { incorporadora: false, chaveEstranha: 1 }).ok).toBe(true);
     expect(g.configurarRegras(sala.codigo, anfitriao.id, { segundosTurno: 90 }).ok).toBe(true);
     expect(sala.regras).toEqual({ ...REGRAS_PADRAO, incorporadora: false, segundosTurno: 90 });
-    expect(g.configurarRegras(sala.codigo, anfitriao.id, { leilaoObrigatorio: 'sim' }).ok).toBe(false);
+    expect(g.configurarRegras(sala.codigo, anfitriao.id, { incorporadora: 'sim' }).ok).toBe(false);
     expect(g.configurarRegras(sala.codigo, anfitriao.id, { dinheiroInicial: -5 }).ok).toBe(false);
     expect(g.configurarRegras(sala.codigo, anfitriao.id, null).ok).toBe(false);
   });
@@ -116,9 +116,9 @@ describe('lobby', () => {
     expect(a.sala.status).toBe('jogo');
     expect(a.sala.estado?.jogadores.map((j) => j.id)).toEqual([a.jogador.id, b.jogador.id]);
     // Depois de começar: ninguém entra, regras e peões travados.
-    expect(g.entrarSala(a.sala.codigo, 'Zé', 'concha').ok).toBe(false);
+    expect(g.entrarSala(a.sala.codigo, 'Zé', 'periquito').ok).toBe(false);
     expect(g.configurarRegras(a.sala.codigo, a.jogador.id, { incorporadora: false }).ok).toBe(false);
-    expect(g.trocarPeao(a.sala.codigo, a.jogador.id, 'concha').ok).toBe(false);
+    expect(g.trocarPeao(a.sala.codigo, a.jogador.id, 'periquito').ok).toBe(false);
   });
 
   it('sair no lobby remove, passa o anfitrião adiante e apaga a sala vazia', () => {

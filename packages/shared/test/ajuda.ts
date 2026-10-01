@@ -36,19 +36,17 @@ export const JOGADORES: JogadorInicial[] = [
   { id: 'ana', nome: 'Ana', peao: 'periquito', cor: '#e4572e' },
   { id: 'beto', nome: 'Beto', peao: 'sabia', cor: '#2e86de' },
   { id: 'caio', nome: 'Caio', peao: 'viola', cor: '#17b978' },
-  { id: 'duda', nome: 'Duda', peao: 'concha', cor: '#f4a83a' },
+  { id: 'duda', nome: 'Duda', peao: 'grande_otelo', cor: '#f4a83a' },
 ];
 
 /** Regras "neutras" para testes: sem regras de 2 jogadores, salvo quando o teste liga. */
 export const REGRAS_TESTE: Regras = {
   ...REGRAS_PADRAO,
-  leilaoObrigatorio: false,
   propriedadesIniciais: false,
   construcaoPorIgual: false,
   aluguelDobroGrupoCompleto: false,
   condominioCom3Casas: false,
   incorporadora: false,
-  lanceFantasma: false,
   minutosLimite: 0,
   fimNaPrimeiraFalencia: false,
 };

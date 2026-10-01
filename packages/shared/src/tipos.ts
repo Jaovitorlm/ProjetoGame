@@ -76,23 +76,19 @@ export type Estacao = 'seco' | 'chuvas' | 'camaru' | 'aulas';
 // Regras configuráveis
 
 export interface Regras {
-  /** 1. Leilão obrigatório quando alguém recusa uma compra. */
-  leilaoObrigatorio: boolean;
-  /** 2. Cada jogador recebe 3 propriedades sorteadas no início, pagas pelo preço de tabela. */
+  /** 1. Cada jogador recebe 3 propriedades sorteadas no início, pagas pelo preço de tabela. */
   propriedadesIniciais: boolean;
-  /** 3. Construção por igual dentro do grupo. */
+  /** 2. Construção por igual dentro do grupo. */
   construcaoPorIgual: boolean;
-  /** 4. Aluguel em dobro para grupo completo sem casas. */
+  /** 3. Aluguel em dobro para grupo completo sem casas. */
   aluguelDobroGrupoCompleto: boolean;
-  /** 5. Condomínio depois de 3 casas (em vez de 4). */
+  /** 4. Condomínio depois de 3 casas (em vez de 4). */
   condominioCom3Casas: boolean;
-  /** 6. Incorporadora: compra forçada do 3º lote por 2x o preço, uma vez por partida por jogador. */
+  /** 5. Incorporadora: compra forçada do 3º lote por 2x o preço, uma vez por partida por jogador. */
   incorporadora: boolean;
-  /** 7. Lance-fantasma do banco nos leilões (50% a 80% do preço). */
-  lanceFantasma: boolean;
-  /** 8a. Fim por tempo. 0 = desligado. */
+  /** 6a. Fim por tempo. 0 = desligado. */
   minutosLimite: number;
-  /** 8b. Fim na primeira falência (vence o maior patrimônio). */
+  /** 6b. Fim na primeira falência (vence o maior patrimônio). */
   fimNaPrimeiraFalencia: boolean;
   dinheiroInicial: number;
   honorarios: number;
@@ -101,13 +97,11 @@ export interface Regras {
 }
 
 export const REGRAS_PADRAO: Regras = {
-  leilaoObrigatorio: true,
   propriedadesIniciais: true,
   construcaoPorIgual: true,
   aluguelDobroGrupoCompleto: true,
   condominioCom3Casas: true,
   incorporadora: true,
-  lanceFantasma: true,
   minutosLimite: 60,
   fimNaPrimeiraFalencia: true,
   dinheiroInicial: 1500,
@@ -121,13 +115,10 @@ export type Peao =
   | 'periquito'
   | 'alexandre_pires'
   | 'grande_otelo'
-  | 'urias'
   | 'pabllo_vittar'
   | 'victor_leo'
   | 'viola'
-  | 'sabia'
-  | 'concha'
-  | 'bola_volei';
+  | 'sabia';
 
 // Estado
 
@@ -157,17 +148,6 @@ export interface Posse {
   /** 0 a 4 casas; 5 = condomínio. Sempre 0 para transporte/serviço. */
   construcoes: number;
   hipotecada: boolean;
-}
-
-export interface Leilao {
-  pos: number;
-  /** Maior lance até agora (0 = nenhum). */
-  lanceAtual: number;
-  /** Quem dá o maior lance; 'banco' = lance-fantasma. null = nenhum lance. */
-  lider: JogadorId | 'banco' | null;
-  /** Jogadores que ainda não desistiram. */
-  ativos: JogadorId[];
-  /** Preço mínimo ao comprar via carta com desconto não se aplica a leilão. */
 }
 
 export interface Divida {
@@ -207,10 +187,8 @@ export interface PropostaTroca {
 export type Fase =
   /** Vez de `vez`: pode rolar (ou pagar fiança / usar Habeas Corpus se preso), construir, hipotecar, negociar. */
   | 'rolar'
-  /** Caiu numa casa sem dono: comprar ou recusar. */
+  /** Caiu numa casa sem dono: comprar ou recusar (recusar deixa a casa sem dono). */
   | 'decisao_compra'
-  /** Leilão em andamento (`leilao`). */
-  | 'leilao'
   /** Votação da carta de desafio (`votacao`). */
   | 'votacao'
   /** Alguém deve mais do que tem (`divida`): vender, hipotecar, negociar, pagar ou declarar falência. */
@@ -234,7 +212,6 @@ export interface EstadoJogo {
   ultimosDados: [number, number] | null;
   /** Casa pendente na fase decisao_compra, com preço efetivo (desconto de carta). */
   compraPendente: { pos: number; preco: number } | null;
-  leilao: Leilao | null;
   divida: Divida | null;
   votacao: Votacao | null;
   propostas: PropostaTroca[];
@@ -256,8 +233,6 @@ export type Acao =
   | { tipo: 'rolar' }
   | { tipo: 'comprar' }
   | { tipo: 'recusar_compra' }
-  | { tipo: 'lance'; valor: number }
-  | { tipo: 'desistir_leilao' }
   | { tipo: 'pagar_fianca' }
   | { tipo: 'usar_habeas_corpus' }
   | { tipo: 'construir'; pos: number }
@@ -292,9 +267,6 @@ export type Evento =
   | { tipo: 'pagou'; de: JogadorId; para: JogadorId | null; valor: number; motivo: string }
   | { tipo: 'recebeu'; jogador: JogadorId; valor: number; motivo: string }
   | { tipo: 'comprou'; jogador: JogadorId; pos: number; preco: number }
-  | { tipo: 'leilao_inicio'; pos: number; lanceFantasma: number | null }
-  | { tipo: 'lance'; jogador: JogadorId | 'banco'; valor: number }
-  | { tipo: 'leilao_fim'; pos: number; vencedor: JogadorId | null; valor: number }
   | { tipo: 'carta'; jogador: JogadorId; carta: Carta }
   | { tipo: 'roleta'; jogador: JogadorId; resultado: Estacao; anterior: Estacao }
   | { tipo: 'estacao'; estacao: Estacao }

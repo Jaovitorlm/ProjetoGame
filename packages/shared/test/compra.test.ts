@@ -33,59 +33,6 @@ describe('compra', () => {
   });
 });
 
-describe('leilão', () => {
-  it('recusar abre leilão com todos; quem não é da vez também dá lance', () => {
-    let s = ok(naCompra({ leilaoObrigatorio: true }, 3), { tipo: 'recusar_compra', jogador: 'ana' }).s;
-    expect(s.fase).toBe('leilao');
-    expect(s.leilao).toMatchObject({ pos: 3, lanceAtual: 0, lider: null, ativos: ['ana', 'beto', 'caio'] });
-    s = ok(s, { tipo: 'lance', jogador: 'caio', valor: 20 }).s;
-    expect(erro(s, { tipo: 'lance', jogador: 'beto', valor: 20 })).toMatch(/maior que/);
-    expect(erro(s, { tipo: 'lance', jogador: 'beto', valor: 5000 })).toMatch(/só tem/);
-    expect(erro(s, { tipo: 'desistir_leilao', jogador: 'caio' })).toMatch(/maior lance/);
-    s = ok(s, { tipo: 'lance', jogador: 'beto', valor: 30 }).s;
-    s = ok(s, { tipo: 'desistir_leilao', jogador: 'ana' }).s;
-    expect(erro(s, { tipo: 'lance', jogador: 'ana', valor: 100 })).toMatch(/já saiu/);
-    const r = ok(s, { tipo: 'desistir_leilao', jogador: 'caio' });
-    expect(r.s.posses[3].dono).toBe('beto');
-    expect(jog(r.s, 'beto').dinheiro).toBe(1470);
-    expect(eventosDo(r.ev, 'leilao_fim')[0]).toMatchObject({ vencedor: 'beto', valor: 30 });
-    expect(r.s.fase).toBe('pos_rolagem');
-    expect(r.s.vez).toBe(0);
-  });
-
-  it('todos desistem sem lance: casa continua sem dono', () => {
-    let s = ok(naCompra({ leilaoObrigatorio: true }), { tipo: 'recusar_compra', jogador: 'ana' }).s;
-    s = ok(s, { tipo: 'desistir_leilao', jogador: 'ana' }).s;
-    s = ok(s, { tipo: 'desistir_leilao', jogador: 'beto' }).s;
-    expect(s.posses[3].dono).toBeNull();
-    expect(s.fase).toBe('pos_rolagem');
-  });
-
-  it('lance-fantasma do banco fica entre 50% e 80% do preço', () => {
-    const s0 = naCompra({ leilaoObrigatorio: true, lanceFantasma: true });
-    const min = ok(s0, { tipo: 'recusar_compra', jogador: 'ana' }, ctxCom([0]));
-    expect(min.s.leilao).toMatchObject({ lanceAtual: 30, lider: 'banco' });
-    expect(eventosDo(min.ev, 'leilao_inicio')[0].lanceFantasma).toBe(30);
-    const max = ok(s0, { tipo: 'recusar_compra', jogador: 'ana' }, ctxCom([30]));
-    expect(max.s.leilao!.lanceAtual).toBe(48);
-  });
-
-  it('se ninguém cobre o fantasma, o banco segura a casa', () => {
-    let s = ok(naCompra({ leilaoObrigatorio: true, lanceFantasma: true }), { tipo: 'recusar_compra', jogador: 'ana' }, ctxCom([10])).s;
-    s = ok(s, { tipo: 'desistir_leilao', jogador: 'ana' }).s;
-    const r = ok(s, { tipo: 'desistir_leilao', jogador: 'beto' });
-    expect(r.s.posses[3].dono).toBeNull();
-    expect(eventosDo(r.ev, 'leilao_fim')[0]).toMatchObject({ vencedor: null });
-  });
-
-  it('cobrir o fantasma e os outros desistirem arremata', () => {
-    let s = ok(naCompra({ leilaoObrigatorio: true, lanceFantasma: true }), { tipo: 'recusar_compra', jogador: 'ana' }, ctxCom([10])).s;
-    expect(s.leilao!.lanceAtual).toBe(36);
-    s = ok(s, { tipo: 'lance', jogador: 'beto', valor: 37 }).s;
-    const r = ok(s, { tipo: 'desistir_leilao', jogador: 'ana' });
-    expect(r.s.posses[3].dono).toBe('beto');
-  });
-});
 
 describe('construção', () => {
   const comGrupo = (regras: Partial<Regras> = {}) => partida(regras, 2, (e) => {

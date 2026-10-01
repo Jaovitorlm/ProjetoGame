@@ -25,7 +25,7 @@ Este arquivo é a especificação do jogo: tudo que já foi decidido está aqui.
 
 ## Arquitetura
 
-- **O servidor decide tudo.** O celular só envia intenções ("rolar", "comprar", "dar lance", "construir") e mostra o estado. O servidor valida de quem é a vez e a fase, aplica a regra e manda o novo estado.
+- **O servidor decide tudo.** O celular só envia intenções ("rolar", "comprar", "construir") e mostra o estado. O servidor valida de quem é a vez e a fase, aplica a regra e manda o novo estado.
 - **Informação privada:** cada celular recebe o estado público (posições, donos, construções, dinheiro de todos, estação atual) e só o seu estado privado (cartas guardadas, missões secretas, rascunhos de troca). A ordem dos baralhos nunca sai do servidor.
 - **Sorteios no servidor:** dados, cartas e roleta das estações são sorteados no servidor com `crypto.randomInt`. As animações nos celulares só mostram o resultado já decidido, todas sincronizadas.
 - **Reconexão:** a identidade do jogador é um token próprio salvo no `localStorage`, não o `socket.id`. Ao voltar, o celular envia `resume { gameId, token }` e recebe o estado completo. Isso é obrigatório por causa do Safari, que derruba a conexão quando a tela bloqueia ou quando o app troca. A recuperação nativa do Socket.IO não basta (falha às vezes e não sobrevive a reinício do servidor).
@@ -66,7 +66,7 @@ Skills do Claude Code instaladas neste projeto (`.claude/skills`): Three.js (`cl
   - Na vez de alguém, a câmera acompanha o peão pulando e depois volta para a visão da mesa.
   - Com a partida parada, a mesa gira bem devagar, para dar sensação de movimento. O giro para durante jogadas e com o zoom, e tem opção de desligar (e já vem desligado com `prefers-reduced-motion`).
   - A mão de cartas é HTML/CSS por cima do canvas (texto nítido e leve). Tocar numa carta amplia ela.
-  - Barra de ação fixa embaixo (Rolar, Comprar, Leilão, Encerrar a vez). Jogadores, Negociar e Histórico ficam em painéis que abrem por cima da mesa.
+  - Barra de ação fixa embaixo (Rolar, Comprar, Não comprar, Encerrar a vez). Jogadores, Negociar e Histórico ficam em painéis que abrem por cima da mesa.
   - Com tela principal, o celular mostra só a mão e os botões, que é o POV mais puro.
   - Referência aprovada pelo dono: `prototipos/conceito-3d.html` (teste de conceito com formas simples; a versão final terá formas mais polidas e arte mais bonita).
 - **Turno travado:** cronômetro de turno com ação automática (por exemplo, encerrar a vez) se alguém sumir.
@@ -171,15 +171,12 @@ Cada jogador escolhe um no início. O jogo mostra uma ilustração ou caricatura
 | Periquito | mascote | mascote do Uberlândia Esporte Clube |
 | Alexandre Pires | pessoa | nasceu na cidade em 1976 |
 | Grande Otelo | pessoa | ator e comediante, nasceu na cidade em 1915 |
-| Urias | pessoa | cantora nascida e criada em Uberlândia |
 | Pabllo Vittar | pessoa | morou no bairro Glória, estudou na UFU, cidadã honorária |
 | Victor & Léo | pessoas | a dupla cresceu em Uberlândia |
 | Viola caipira | objeto | recorde mundial de 674 violeiros juntos na Arena Sabiazinho (2017) |
 | Sabiá | objeto | o pássaro que dá nome ao maior parque e ao estádio |
-| Concha acústica | objeto | símbolo da Praça Tubal Vilela desde 1962 |
-| Bola de vôlei | objeto | o Praia Clube, tricampeão da Superliga Feminina |
 
-Bruno (de Bruno & Marrone) ficou de fora porque nasceu em Goiânia.
+Bruno (de Bruno & Marrone) ficou de fora porque nasceu em Goiânia. Urias, Concha acústica e Bola de vôlei saíram por decisão do dono (01/10/2026).
 
 ## Estações do ano (mecânica principal da edição)
 
@@ -245,14 +242,14 @@ Tempero de linguagem permitido: "uai", "sô", "trem bão", "nó".
 
 Partidas a dois tendem a empacar. Pacote recomendado, cada item com liga/desliga:
 
-1. Leilão obrigatório quando alguém recusa uma compra.
-2. Cada jogador recebe 3 propriedades sorteadas no início, pagas pelo preço de tabela.
-3. Construção por igual dentro do grupo.
-4. Aluguel em dobro para grupo completo sem casas.
-5. Condomínio depois de 3 casas (em vez de 4).
-6. "Incorporadora": com 2 de 3 lotes de um grupo e o terceiro com o adversário, pode comprá-lo à força por 2 vezes o preço, uma vez por partida. Vale só para grupos de 3 lotes (Marrom e Azul-escuro ficam de fora, de propósito).
-7. "Lance-fantasma do banco" nos leilões: um lance automático entre 50% e 80% do preço, para ninguém arrematar barato demais.
-8. Fim por tempo (60 minutos) ou na primeira falência; vence o maior patrimônio (dinheiro, propriedades e construções).
+1. Cada jogador recebe 3 propriedades sorteadas no início, pagas pelo preço de tabela.
+2. Construção por igual dentro do grupo.
+3. Aluguel em dobro para grupo completo sem casas.
+4. Condomínio depois de 3 casas (em vez de 4).
+5. "Incorporadora": com 2 de 3 lotes de um grupo e o terceiro com o adversário, pode comprá-lo à força por 2 vezes o preço, uma vez por partida. Vale só para grupos de 3 lotes (Marrom e Azul-escuro ficam de fora, de propósito).
+6. Fim por tempo (60 minutos) ou na primeira falência; vence o maior patrimônio (dinheiro, propriedades e construções).
+
+**Sem leilão** (decisão do dono em 01/10/2026): quem cai numa casa sem dono e não quer comprar só recusa; a casa continua sem dono e a vez segue. As antigas regras de leilão obrigatório e de lance-fantasma do banco saíram do jogo.
 
 Não usar a regra caseira de juntar dinheiro na Parada Livre: deixa o jogo bem mais longo.
 
@@ -262,7 +259,7 @@ Não usar a regra caseira de juntar dinheiro na Parada Livre: deixa o jogo bem m
 
 ## Ideias extras (para depois da versão 1.0)
 
-- **Missões secretas:** 1 ou 2 objetivos privados por jogador ("Tenha dois grupos da Zona Sul", "Vença um leilão abaixo do preço", "Termine com mais de R$ 3.000"), que valem bônus no fim. Funciona porque cada um tem o próprio celular.
+- **Missões secretas:** 1 ou 2 objetivos privados por jogador ("Tenha dois grupos da Zona Sul", "Tenha uma companhia de cada tipo", "Termine com mais de R$ 3.000"), que valem bônus no fim. Funciona porque cada um tem o próprio celular.
 - **Notícias de Udi:** baralho de eventos coletivos que duram 1 a 3 rodadas (show no Parque do Sabiá: amarelo +50%; obra na avenida: vermelho -50%; final no estádio: transportes em dobro; nova linha de ônibus: valoriza um grupo).
 - **Integração do SIT:** quem tem as 3 companhias de transporte pode viajar entre elas pagando uma tarifa simbólica.
 - **Modo cooperativo:** o casal joga junto contra um bot chamado "Uberaba".
@@ -278,7 +275,7 @@ Para trocar alguma casa ou criar variantes: Gávea (maior preço por m², troca 
 - **Peões, casinhas, condomínios e objetos das estações** (boi, palco, ônibus, estudantes) serão modelos 3D gerados pelo dono no **Tripo** (studio.tripo3d.ai), que já cria esqueleto e animações. O plano grátis dá uns 8 modelos por mês e os modelos ficam públicos (CC BY); o plano pago custa US$ 19,90/mês. Existe um MCP oficial (`tripo-mcp`) se um dia valer a pena gerar daqui.
 - **Ilustrações 2D** (casas do tabuleiro, cartas, logo) virão de IA de imagem (Leonardo.ai, Gemini, ChatGPT etc.), geradas pelo dono fora do projeto.
 - Tudo que o dono gerar vai para a pasta `assets/raw/`. Até lá, use **arte provisória** (formas geométricas do Three.js e texturas desenhadas em canvas, como no teste de conceito) para o jogo ser jogável desde o início.
-- **O que precisa de arte:** 40 casas (cada propriedade com ilustração do lugar), 10 peões 3D com animações (parado, pulando, comemorando, triste), casa e condomínio 3D (com variação por estação), objetos 3D das estações, dados, roleta, cartas, escrituras, notas de dinheiro, logo, telas de sala de espera, vitória e falência.
+- **O que precisa de arte:** 40 casas (cada propriedade com ilustração do lugar), 7 peões 3D com animações (parado, pulando, comemorando, triste), casa e condomínio 3D (com variação por estação), objetos 3D das estações, dados, roleta, cartas, escrituras, notas de dinheiro, logo, telas de sala de espera, vitória e falência.
 - **Prompts:** quando chegar a etapa de arte, escreva um arquivo `assets/PROMPTS.md` com um prompt pronto por item, todos com o mesmo estilo, para o dono gerar nas ferramentas de IA. Para manter a consistência, primeiro uma imagem de referência por personagem, usada como entrada no Tripo (imagem para 3D).
 
 ### Como as animações devem ser feitas
@@ -305,7 +302,7 @@ Efeitos simples podem ser gerados por código (estilo jsfxr) ou vir de Kenney (C
 Ordem obrigatória: primeiro um jogo completo e feio que o casal consegue jogar (etapa 4), depois arte e animações.
 
 1. **Preparação:** monorepo pnpm com `shared`, `server`, `client`; "olá mundo" abrindo no S26 e no iPhone pelo Wi-Fi; instruções para liberar a porta no firewall do Windows.
-2. **Motor de regras:** `board.json` (as 40 casas acima), `cards.json` (as cartas acima), estado e ações (rolar, andar, comprar, leilão, negociação, aluguel, construir, hipotecar, Cadeia, cartas, IPTU, Camaru, estações, falência, regras de 2 jogadores). Testes com Vitest. Simulador com bots que joga mil partidas para medir duração e ajustar preços.
+2. **Motor de regras:** `board.json` (as 40 casas acima), `cards.json` (as cartas acima), estado e ações (rolar, andar, comprar, negociação, aluguel, construir, hipotecar, Cadeia, cartas, IPTU, Camaru, estações, falência, regras de 2 jogadores). Testes com Vitest. Simulador com bots que joga mil partidas para medir duração e ajustar preços.
 3. **Multiplayer:** salas com código e QR code, escolha de peão, estado público e privado, token de reconexão, salvamento em JSON. Já incluir o cliente "Tela principal" e a troca automática dos celulares entre modo completo e modo controle.
 4. **Protótipo jogável:** interface simples sem arte (lista ou grade), para o casal jogar partidas reais. Marco mais importante.
 5. **Direção de arte:** paleta, fontes, guia visual; 2 ou 3 casas e 1 peão do Tripo de teste no celular; visão POV com mão de cartas.

@@ -59,7 +59,7 @@ describe('pureza', () => {
   });
 
   it('não muta a entrada numa sequência longa de ações', () => {
-    let s = partida({ leilaoObrigatorio: true, lanceFantasma: true });
+    let s = partida({});
     const ctx = ctxCom([], 0, 123);
     for (let i = 0; i < 150; i++) {
       const antes = JSON.stringify(s);

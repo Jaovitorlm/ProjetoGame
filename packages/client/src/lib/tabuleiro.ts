@@ -36,7 +36,7 @@ export function iconeCasa(c: Casa): string {
 
 /** Casa que está em jogo agora (compra pendente ou leilão), para destacar no tabuleiro. */
 export function casaEmDestaque(pub: EstadoPublico | null): number | null {
-  return pub?.compraPendente?.pos ?? pub?.leilao?.pos ?? null;
+  return pub?.compraPendente?.pos ?? null;
 }
 
 /** Construções em emoji. `compacto` (casas pequenas do tabuleiro no celular) usa "🏠3" em vez de três casinhas. */

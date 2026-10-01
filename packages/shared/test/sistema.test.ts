@@ -16,14 +16,6 @@ describe('tempo esgotado', () => {
     expect(r.s.fase).toBe('pos_rolagem');
   });
 
-  it('no leilão, quem não é o líder desiste', () => {
-    let s = ok(partida({ leilaoObrigatorio: true }, 3), { tipo: 'rolar', jogador: 'ana' }, ctxCom(dados(1, 2))).s;
-    s = ok(s, { tipo: 'recusar_compra', jogador: 'ana' }).s;
-    s = ok(s, { tipo: 'lance', jogador: 'caio', valor: 40 }).s;
-    const r = ok(s, { tipo: 'tempo_esgotado' });
-    expect(r.s.posses[3].dono).toBe('caio');
-    expect(r.s.fase).toBe('pos_rolagem');
-  });
 
   it('na votação, quem não votou aprova', () => {
     let s = partida({}, 3, (e) => cartaNoTopo(e, 'desafio'));
@@ -132,10 +124,7 @@ describe('acoesDisponiveis', () => {
     expect(acoesDisponiveis(visaoPublica(s), 'ana')).not.toContain('aceitar_troca');
   });
 
-  it('no leilão e na dívida', () => {
-    let s = ok(partida({ leilaoObrigatorio: true }), { tipo: 'rolar', jogador: 'ana' }, ctxCom(dados(1, 2))).s;
-    s = ok(s, { tipo: 'recusar_compra', jogador: 'ana' }).s;
-    expect(acoesDisponiveis(s, 'beto')).toEqual(['lance', 'desistir_leilao']);
+  it('na dívida', () => {
     const d = ok(partida({}, 2, (e) => { e.posses[6].dono = 'beto'; jog(e, 'ana').dinheiro = 0; }), { tipo: 'rolar', jogador: 'ana' }, ctxCom(dados(2, 4))).s;
     expect(acoesDisponiveis(d, 'ana')).toEqual(['declarar_falencia', 'propor_troca']);
     expect(acoesDisponiveis(d, 'beto')).toEqual(['propor_troca']);

@@ -31,7 +31,7 @@
       lista.push({ rotulo: `Comprar${preco !== undefined ? ' ' + formatarReais(preco) : ''}`, acao: { tipo: 'comprar' }, classe: 'verde' });
     }
     if (acoes.has('recusar_compra')) {
-      lista.push({ rotulo: pub.regras.leilaoObrigatorio ? 'Recusar (vai a leilão)' : 'Recusar', acao: { tipo: 'recusar_compra' }, classe: '' });
+      lista.push({ rotulo: 'Não comprar', acao: { tipo: 'recusar_compra' }, classe: '' });
     }
     if (acoes.has('pagar_fianca')) lista.push({ rotulo: 'Pagar fiança', acao: { tipo: 'pagar_fianca' }, classe: '' });
     if (acoes.has('usar_habeas_corpus')) lista.push({ rotulo: '📜 Usar Habeas Corpus', acao: { tipo: 'usar_habeas_corpus' }, classe: '' });
@@ -42,7 +42,6 @@
 
   const espera = $derived.by(() => {
     if (!daVez) return '';
-    if (pub.fase === 'leilao') return 'Leilão em andamento...';
     if (pub.fase === 'votacao') return 'Votação do desafio...';
     if (pub.fase === 'divida' && pub.divida) return `${nomeJogador(pub, pub.divida.devedor)} está levantando dinheiro...`;
     if (daVez.id === jogo.meuId) return 'Você pode negociar, construir ou hipotecar.';
