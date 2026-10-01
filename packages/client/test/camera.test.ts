@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { poseDaCamera, type EntradaCamera } from '../src/mesa/camera';
+import { INCLINACAO_MAXIMA, INCLINACAO_MINIMA, limitarInclinacao, poseDaCamera, type EntradaCamera } from '../src/mesa/camera';
 
 const base: EntradaCamera = { layout: 'pov', aspecto: 0.46, giro: 0, zoom: 0, foco: { x: 0, z: 0 } };
 
@@ -17,10 +17,36 @@ describe('poseDaCamera', () => {
     expect(p.posicao[1]).toBeGreaterThan(3);
   });
 
-  it('afasta a câmera quando a tela é mais estreita', () => {
-    const larga = poseDaCamera({ ...base, aspecto: 0.8 });
-    const estreita = poseDaCamera({ ...base, aspecto: 0.4 });
-    expect(estreita.posicao[2]).toBeGreaterThan(larga.posicao[2]);
+  it('mudar a altura da tela (barra do navegador) não muda o tamanho do tabuleiro: só o campo de visão vertical', () => {
+    const alta = poseDaCamera({ ...base, aspecto: 390 / 700 });
+    const baixa = poseDaCamera({ ...base, aspecto: 390 / 640 });
+    expect(alta.posicao).toEqual(baixa.posicao);
+    expect(alta.fov).not.toBe(baixa.fov);
+    // Largura visível à distância do alvo: igual nos dois casos.
+    const largura = (p: typeof alta, aspecto: number) =>
+      2 * Math.tan((p.fov * Math.PI) / 360) * aspecto * Math.hypot(...p.posicao.map((v, i) => v - p.alvo[i]));
+    expect(largura(alta, 390 / 700)).toBeCloseTo(largura(baixa, 390 / 640), 5);
+  });
+
+  it('girar a mesa não aproxima nem afasta a câmera', () => {
+    const dist = (giro: number) => {
+      const p = poseDaCamera({ ...base, giro });
+      return Math.hypot(...p.posicao.map((v, i) => v - p.alvo[i]));
+    };
+    expect(dist(0.7)).toBeCloseTo(dist(0), 5);
+    expect(dist(Math.PI / 4)).toBeCloseTo(dist(0), 5);
+  });
+
+  it('a inclinação muda a elevação sem mexer na distância, e é limitada', () => {
+    const dist = (p: ReturnType<typeof poseDaCamera>) => Math.hypot(...p.posicao.map((v, i) => v - p.alvo[i]));
+    const reta = poseDaCamera(base);
+    const alta = poseDaCamera({ ...base, inclinacao: 0.3 });
+    const baixa = poseDaCamera({ ...base, inclinacao: -0.2 });
+    expect(alta.posicao[1]).toBeGreaterThan(reta.posicao[1]);
+    expect(baixa.posicao[1]).toBeLessThan(reta.posicao[1]);
+    expect(dist(alta)).toBeCloseTo(dist(reta), 5);
+    expect(poseDaCamera({ ...base, inclinacao: 5 }).posicao).toEqual(poseDaCamera({ ...base, inclinacao: INCLINACAO_MAXIMA }).posicao);
+    expect(limitarInclinacao(-5)).toBe(INCLINACAO_MINIMA);
   });
 
   it('o zoom chega perto e olha para o foco', () => {

@@ -112,7 +112,7 @@
   </header>
 
   {#if palco}
-    <div class="palco">
+    <div class="palco" class:com-mesa={mesa3d}>
       {#if mesa3d}
         <Mesa3D layout="pov" aoTocarCasa={abrirCasa} aoFalhar={falhaNaMesa} alvoDasMoedas={() => chipDinheiro} />
         <p class="ticker" aria-live="polite">{jogo.feed[0]?.texto ?? 'Rolem os dados, uai!'}</p>
@@ -228,7 +228,8 @@
     padding-bottom: calc(var(--seg-baixo) + 150px);
   }
   .partida.minha-vez .topo { border-bottom-color: var(--sol); box-shadow: 0 2px 18px rgba(244, 168, 58, .35); }
-  .partida.mesa3d { height: 100dvh; min-height: 0; padding-bottom: 0; display: flex; flex-direction: column; overflow: hidden; }
+  /* Altura fixa (svh): a barra do navegador aparecendo e sumindo não redimensiona a mesa. O gesto fica com o canvas. */
+  .partida.mesa3d { height: 100svh; max-height: 100dvh; overscroll-behavior: none; min-height: 0; padding-bottom: 0; display: flex; flex-direction: column; overflow: hidden; }
   .topo {
     position: sticky;
     top: 0;
@@ -268,7 +269,8 @@
   .direita { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 13px; }
   .dados-topo { font-size: 15px; }
 
-  .palco { position: relative; flex: 1; min-height: 0; }
+  .palco { position: relative; flex: 1; min-height: 0; overscroll-behavior: none; }
+  .palco.com-mesa { touch-action: none; }
   .ticker {
     position: absolute;
     top: 8px;

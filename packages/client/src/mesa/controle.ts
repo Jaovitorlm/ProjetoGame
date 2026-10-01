@@ -1,6 +1,7 @@
 // Controle da câmera da mesa: arrastar gira, pinça e toque aproximam, giro ocioso, acompanhar o peão e tremor.
 import { Plane, Raycaster, Vector2, Vector3, type PerspectiveCamera } from 'three';
 import { poseDaCamera, type LayoutMesa } from './camera';
+import { deltaDoArraste, somarInclinacao } from './gesto';
 import type { AlvoDaCamera } from './diretor';
 import { TOPO, casaNoPonto, poseDaCasa } from './geometria';
 import { misturar } from './trajetoria';
@@ -23,6 +24,7 @@ const DECAIMENTO_TREMOR = 3.2;
 
 export class ControleDeCamera {
   private giro = 0;
+  private inclinacao = 0;
   private zoom = 0;
   private readonly focoAtual = new Vector2(0, 0);
   private zoomAlvo = 0;
@@ -101,6 +103,7 @@ export class ControleDeCamera {
       giro: layout === 'tela' ? 0 : this.giro,
       zoom: this.zoom,
       foco: { x: this.focoAtual.x, z: this.focoAtual.y },
+      inclinacao: this.inclinacao,
     });
     camera.position.set(...pose.posicao);
     if (this.tremor > 0.001) {
@@ -144,9 +147,12 @@ export class ControleDeCamera {
       return;
     }
     const dx = e.clientX - anterior.x;
-    if (!this.arrastou && Math.hypot(dx, e.clientY - anterior.y) < PX_ARRASTE) return;
+    const dy = e.clientY - anterior.y;
+    if (!this.arrastou && Math.hypot(dx, dy) < PX_ARRASTE) return;
     this.arrastou = true;
-    this.giro -= dx * 0.008;
+    const delta = deltaDoArraste(dx, dy);
+    this.giro += delta.giro;
+    this.inclinacao = somarInclinacao(this.inclinacao, delta.inclinacao);
     this.ponteiros.set(e.pointerId, { x: e.clientX, y: e.clientY });
   };
 
