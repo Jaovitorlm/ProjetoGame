@@ -6,7 +6,19 @@ Atualizado em 02/10/2026.
 
 **Onde estamos:** a mesa 3D está jogável (etapa 6, com arte provisória). O celular em pé mostra a visão POV e a tela principal (`/tela`) mostra o tabuleiro inteiro, os dois com a mesma cena Three.js. As animações são dirigidas pelos eventos do servidor. A grade 2D continua como reserva.
 
-**Próxima tarefa:** etapa 7 (clima das estações: partículas, objetos 3D, roleta animada, música) e depois a arte final (etapa 8). Pontos de extensão já prontos: `packages/client/src/mesa/estacoes.ts` (`AmbienteDaEstacao`) e o passo `estacao` da fila de animações.
+**Próxima tarefa:** arte final (etapa 8, modelos do Tripo e ilustrações), música por estação e o acabamento da etapa 9. Antes, testar a mesa 3D e o clima no S26 e no iPhone reais (desempenho).
+
+**Etapa 7, o que entrou (02/10):**
+- Cena dividida: `Cena.ts` ficou com ~560 linhas e delega para `controle.ts` (toque, câmera, tremor), `tabuleiro3d.ts` (casas, donos, construções, selos), `clima/ambiente.ts` (céu, luz, chão), `clima/clima.ts` (efeitos da estação), `roleta3d.ts` e `clima/onda.ts`.
+- Roleta 3D: o evento `roleta` do servidor vira um passo da fila; a roda deitada no centro da mesa sobe, gira (3 voltas, desacelera, tique a cada divisa) e para no setor do resultado; funciona no POV e na tela principal. Se cai na estação atual, o aviso diz que ela continua. No modo controle continua só o resumo curto. A roleta 2D (`Avisos.svelte`) só aparece sem a mesa 3D (grade).
+- Troca de estação: onda colorida atravessa a mesa, céu, luz e cor da mesa mudam suavemente, e um aviso com `ESTACOES.efeito` mais um alerta da estação (`estacoes.ts`) fica 7 s na tela. Se a animação for pulada, o aviso ainda aparece.
+- Clima por estação (arte provisória): tempo seco (terra rachada, poeira, matinhos murchos), chuvas (gotas, água subindo, Rondon Pacheco mais funda, CEMIG no escuro, relâmpago com flash e tremor), Camaru (bandeirinhas, palco com dupla sertaneja, boi de rodeio pulando em volta da mesa, fogos), aulas (estudantes de mochila perto do grupo amarelo, ônibus do SIT dando a volta). Sem Congado e sem Carnaval. Selos aparecem e flutuam nas quatro.
+- Desempenho: `clima/orcamento.ts` limita partículas (menos em celular e em tela com muitos pixels); os efeitos são criados ao entrar na estação e liberados ao sair e no `dispose`; nada é alocado por quadro nos efeitos. Botão ✨ reduz os efeitos (lembrado em `bi.efeitosReduzidos`, padrão reduzido com `prefers-reduced-motion`, sem flash nem tremor).
+- Som por código (Web Audio): tique e fim da roleta, troca de estação, trovão, chuva leve e fogos; botão de mudo 🔊 (lembrado em `bi.mudo`) vale para todos os sons; segue o destrave do primeiro toque (iPhone).
+- Testes novos (Vitest, 80 no cliente): sequência da roleta, interpolação do ambiente, parâmetros por estação, orçamento de partículas, percurso, planejamento da roleta na fila.
+- Verificado no Chrome com WebGL por software (SwiftShader): as 4 estações em retrato 390x844 e paisagem 1280x720 (`docs/screenshots/estacao-*.png`), roleta girando e aviso de efeito (`estacao-roleta-aviso.png`), console limpo. Para forçar a estação usei partidas salvas de teste num diretório temporário.
+- **Não verificado:** desempenho e bateria no iPhone e no S26 (a contagem de partículas é uma estimativa), o som (sem alto-falante no teste automatizado), fogos e relâmpago em movimento (o headless roda a poucos quadros por segundo; os screenshots são estáticos), o tremor de tela e `prefers-reduced-motion` na prática.
+- **Pendências:** música em loop por estação (precisa de arquivos livres de direitos); modelos 3D finais do boi, palco, ônibus e estudantes (etapa 8); em tela principal pequena os objetos fora do tabuleiro ficam na borda do enquadramento.
 
 **Etapa 6, o que entrou (02/10):**
 - Cena em `packages/client/src/mesa/`. `Cena.ts` é o único arquivo com renderizador, câmera e animações; o Svelte (`Mesa3D.svelte`) só cria o canvas, assina os lotes de estado com eventos (`jogo.assinarLotes`) e mostra os botões. Carregada por import dinâmico (chunk `Cena-*.js`, uns 145 kB gzip), então início e lobby continuam leves.
@@ -38,7 +50,8 @@ Atualizado em 02/10/2026.
 | 4. Protótipo jogável | Feito. O casal já jogou nele. |
 | 5. Direção de arte | Iniciada: `assets/PROMPTS.md` com um prompt por item de arte. Visão POV com mão de cartas entregue (arte provisória). |
 | 6. Mesa 3D e animações | Feita com arte provisória (ver checkpoint). Falta testar nos aparelhos reais. |
-| 7 a 11 | Não iniciadas. |
+| 7. Estações e clima | Feita com arte provisória, sem música (ver checkpoint). Falta testar nos aparelhos reais. |
+| 8 a 11 | Não iniciadas. |
 
 ## O que foi feito
 
@@ -117,5 +130,5 @@ Os bots são simples; servem para comparar regras, não para prever a duração 
 ## Próximos passos
 
 - Testar a mesa 3D no S26 e no iPhone; ajustar desempenho (sombras, DPR) se precisar.
-- Etapa 7: estações com clima, partículas e roleta animada.
+- Etapa 7 (música por estação): arquivos livres de direitos.
 - Etapa 9: PWA com `vite-plugin-pwa`, sons.
