@@ -14,5 +14,5 @@ export default defineConfig({
     },
   },
   preview: { host: true, port: 4173 },
-  build: { target: 'es2020' },
+  build: { target: 'es2020', chunkSizeWarningLimit: 700 },
 });

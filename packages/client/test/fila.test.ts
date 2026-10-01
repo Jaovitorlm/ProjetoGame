@@ -1,0 +1,140 @@
+import type { EstadoPublico, Evento } from '@bi/shared';
+import { describe, expect, it } from 'vitest';
+import { FilaAnimacoes, planejar, type Lote, type OpcoesDoPasso, type Passo } from '../src/mesa/fila';
+
+const publico = (versao: number) => ({ versao }) as unknown as EstadoPublico;
+
+function montar() {
+  const registro: string[] = [];
+  const liberar: Array<() => void> = [];
+  const opcoes: OpcoesDoPasso[] = [];
+  const fila = new FilaAnimacoes({
+    executar: (passo, o) => {
+      registro.push(`passo:${passo.tipo}`);
+      opcoes.push(o);
+      if (o.instantaneo) return Promise.resolve();
+      return new Promise<void>((resolver) => liberar.push(resolver));
+    },
+    aplicarFinal: (p) => registro.push(`final:${p.versao}`),
+    aoPular: () => {
+      registro.push('pular');
+      liberar.splice(0).forEach((l) => l());
+    },
+    aoErro: (e) => registro.push(`erro:${String(e)}`),
+  });
+  return { fila, registro, liberar, opcoes };
+}
+
+const lote = (versao: number, ...tipos: Passo['tipo'][]): Lote => ({
+  passos: tipos.map((tipo) => ({ tipo, jogador: 'a', dados: [1, 2], caminho: [1], direto: false }) as unknown as Passo),
+  publico: publico(versao),
+});
+
+const tick = () => new Promise<void>((r) => setTimeout(r, 0));
+
+describe('planejar', () => {
+  it('converte eventos em passos na mesma ordem e ignora o que não tem imagem', () => {
+    const eventos: Evento[] = [
+      { tipo: 'dados', jogador: 'a', dados: [3, 4], dupla: false },
+      { tipo: 'moveu', jogador: 'a', de: 38, para: 5, passos: 7 },
+      { tipo: 'passou_inicio', jogador: 'a', valor: 200 },
+      { tipo: 'mensagem', texto: 'oi' },
+      { tipo: 'vez', jogador: 'b' },
+      { tipo: 'construiu', jogador: 'a', pos: 5, construcoes: 2 },
+    ];
+    const passos = planejar(eventos);
+    expect(passos.map((p) => p.tipo)).toEqual(['dados', 'mover', 'moedas', 'construir']);
+    expect(passos[1]).toMatchObject({ caminho: [39, 0, 1, 2, 3, 4, 5] });
+  });
+
+  it('uma compra vira dono novo e moedas para o banco', () => {
+    const passos = planejar([{ tipo: 'comprou', jogador: 'a', pos: 8, preco: 100 }]);
+    expect(passos).toEqual([
+      { tipo: 'comprar', jogador: 'a', pos: 8 },
+      { tipo: 'moedas', de: 'a', para: null, valor: 100 },
+    ]);
+  });
+});
+
+describe('FilaAnimacoes', () => {
+  it('lote sem passos com a fila vazia aplica o estado na hora (reconexão)', () => {
+    const { fila, registro } = montar();
+    fila.enfileirar(lote(7));
+    expect(registro).toEqual(['final:7']);
+  });
+
+  it('toca os passos em ordem e só aplica o estado final no fim do lote', async () => {
+    const { fila, registro, liberar } = montar();
+    fila.enfileirar(lote(1, 'dados', 'mover'));
+    await tick();
+    expect(registro).toEqual(['passo:dados']);
+    liberar.shift()!();
+    await tick();
+    expect(registro).toEqual(['passo:dados', 'passo:mover']);
+    liberar.shift()!();
+    await tick();
+    expect(registro).toEqual(['passo:dados', 'passo:mover', 'final:1']);
+    expect(fila.ocupada).toBe(false);
+  });
+
+  it('lote que chega no meio espera o anterior terminar', async () => {
+    const { fila, registro, liberar } = montar();
+    fila.enfileirar(lote(1, 'dados'));
+    fila.enfileirar(lote(2, 'mover'));
+    await tick();
+    liberar.shift()!();
+    await tick();
+    expect(registro).toEqual(['passo:dados', 'final:1', 'passo:mover']);
+  });
+
+  it('pular aplica todos os passos sem animar e chega ao estado do último lote', async () => {
+    const { fila, registro, opcoes } = montar();
+    fila.enfileirar(lote(1, 'dados', 'mover'));
+    fila.enfileirar(lote(2, 'moedas'));
+    await tick();
+    fila.pular();
+    await tick();
+    expect(registro.at(-1)).toBe('final:2');
+    expect(registro.filter((r) => r.startsWith('final'))).toEqual(['final:1', 'final:2']);
+    expect(opcoes.slice(1).every((o) => o.instantaneo)).toBe(true);
+    expect(fila.ocupada).toBe(false);
+  });
+
+  it('depois de pular, a próxima jogada volta a ser animada', async () => {
+    const { fila, opcoes, liberar } = montar();
+    fila.enfileirar(lote(1, 'dados'));
+    await tick();
+    fila.pular();
+    await tick();
+    fila.enfileirar(lote(2, 'dados'));
+    await tick();
+    expect(opcoes.at(-1)!.instantaneo).toBe(false);
+  });
+
+  it('acelera quando há lotes atrasados', async () => {
+    const { fila, opcoes, liberar } = montar();
+    fila.enfileirar(lote(1, 'dados'));
+    fila.enfileirar(lote(2, 'dados'));
+    fila.enfileirar(lote(3, 'dados'));
+    fila.enfileirar(lote(4, 'dados'));
+    await tick();
+    expect(opcoes[0].velocidade).toBe(1);
+    liberar.shift()!();
+    await tick();
+    expect(opcoes[1].velocidade).toBeGreaterThan(2);
+  });
+
+  it('um passo que falha não trava a fila e o estado final é aplicado', async () => {
+    const registro: string[] = [];
+    const fila = new FilaAnimacoes({
+      executar: () => Promise.reject(new Error('quebrou')),
+      aplicarFinal: (p) => registro.push(`final:${p.versao}`),
+      aoPular: () => {},
+      aoErro: () => registro.push('erro'),
+    });
+    fila.enfileirar(lote(3, 'dados'));
+    await tick();
+    expect(registro).toEqual(['erro', 'final:3']);
+    expect(fila.ocupada).toBe(false);
+  });
+});

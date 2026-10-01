@@ -1,0 +1,152 @@
+// Fila de animações: transforma os eventos do servidor em passos e toca um de cada vez.
+// O estado final de cada lote é sempre aplicado ao terminar, mesmo se a animação for pulada.
+import type { Estacao, EstadoPublico, Evento, JogadorId } from '@bi/shared';
+import { caminhoDoMovimento } from './trajetoria';
+
+export type Passo =
+  | { tipo: 'dados'; jogador: JogadorId; dados: [number, number] }
+  | { tipo: 'mover'; jogador: JogadorId; caminho: number[]; direto: boolean }
+  | { tipo: 'moedas'; de: JogadorId | null; para: JogadorId | null; valor: number }
+  | { tipo: 'comprar'; jogador: JogadorId; pos: number }
+  | { tipo: 'construir'; pos: number; construcoes: number }
+  | { tipo: 'hipoteca'; pos: number; ativa: boolean }
+  | { tipo: 'estacao'; estacao: Estacao };
+
+/** Transforma eventos do motor em passos de animação, na mesma ordem. Eventos sem imagem são ignorados. */
+export function planejar(eventos: Evento[]): Passo[] {
+  const passos: Passo[] = [];
+  for (const ev of eventos) {
+    switch (ev.tipo) {
+      case 'dados':
+        passos.push({ tipo: 'dados', jogador: ev.jogador, dados: ev.dados });
+        break;
+      case 'moveu': {
+        const caminho = caminhoDoMovimento(ev.de, ev.para, ev.passos, ev.direto ?? false);
+        if (caminho.length) passos.push({ tipo: 'mover', jogador: ev.jogador, caminho, direto: ev.direto ?? false });
+        break;
+      }
+      case 'passou_inicio':
+        passos.push({ tipo: 'moedas', de: null, para: ev.jogador, valor: ev.valor });
+        break;
+      case 'recebeu':
+        passos.push({ tipo: 'moedas', de: null, para: ev.jogador, valor: ev.valor });
+        break;
+      case 'pagou':
+        passos.push({ tipo: 'moedas', de: ev.de, para: ev.para, valor: ev.valor });
+        break;
+      case 'comprou':
+        passos.push({ tipo: 'comprar', jogador: ev.jogador, pos: ev.pos });
+        passos.push({ tipo: 'moedas', de: ev.jogador, para: null, valor: ev.preco });
+        break;
+      case 'incorporou':
+        passos.push({ tipo: 'comprar', jogador: ev.jogador, pos: ev.pos });
+        break;
+      case 'construiu':
+      case 'vendeu_construcao':
+        passos.push({ tipo: 'construir', pos: ev.pos, construcoes: ev.construcoes });
+        break;
+      case 'hipotecou':
+        passos.push({ tipo: 'hipoteca', pos: ev.pos, ativa: true });
+        break;
+      case 'deshipotecou':
+        passos.push({ tipo: 'hipoteca', pos: ev.pos, ativa: false });
+        break;
+      case 'roleta':
+        passos.push({ tipo: 'estacao', estacao: ev.resultado });
+        break;
+      case 'estacao':
+        passos.push({ tipo: 'estacao', estacao: ev.estacao });
+        break;
+    }
+  }
+  return passos;
+}
+
+export interface Lote {
+  passos: Passo[];
+  /** Estado verdadeiro depois dos passos: é o que a mesa mostra quando a fila esvazia. */
+  publico: EstadoPublico;
+}
+
+export interface OpcoesDoPasso {
+  /** Pulado: aplicar o efeito do passo sem animar. */
+  instantaneo: boolean;
+  /** 1 = normal. Maior que 1 = mais rápido (fila longa ou botão de acelerar). */
+  velocidade: number;
+}
+
+export interface DependenciasDaFila {
+  executar: (passo: Passo, opcoes: OpcoesDoPasso) => Promise<void>;
+  aplicarFinal: (publico: EstadoPublico) => void;
+  /** Chamado ao pular, para a cena completar os tweens que já estão em andamento. */
+  aoPular: () => void;
+  aoErro: (erro: unknown) => void;
+}
+
+const LOTES_PARA_ACELERAR = 2;
+
+export class FilaAnimacoes {
+  private lotes: Lote[] = [];
+  private rodando = false;
+  private pulando = false;
+  /** Multiplicador escolhido pelo jogador (botão de acelerar). */
+  aceleracao = 1;
+
+  constructor(private readonly deps: DependenciasDaFila) {}
+
+  get ocupada(): boolean {
+    return this.rodando;
+  }
+
+  /** Lotes esperando a vez, sem contar o que está tocando. */
+  get atrasados(): number {
+    return Math.max(0, this.lotes.length - 1);
+  }
+
+  /** O jogador pediu para pular: passos longos (vários pulos) devem parar no próximo ponto seguro. */
+  get pulada(): boolean {
+    return this.pulando;
+  }
+
+  enfileirar(lote: Lote): void {
+    if (!this.rodando && lote.passos.length === 0) {
+      this.deps.aplicarFinal(lote.publico);
+      return;
+    }
+    this.lotes.push(lote);
+    if (!this.rodando) void this.rodar();
+  }
+
+  /** Aplica já o resultado de tudo que está na fila. */
+  pular(): void {
+    if (!this.rodando) return;
+    this.pulando = true;
+    this.deps.aoPular();
+  }
+
+  private velocidade(): number {
+    const atrasados = this.atrasados;
+    return this.aceleracao * (atrasados >= LOTES_PARA_ACELERAR ? 2 + atrasados : 1 + atrasados * 0.5);
+  }
+
+  private async rodar(): Promise<void> {
+    this.rodando = true;
+    try {
+      while (this.lotes.length) {
+        const lote = this.lotes[0];
+        for (const passo of lote.passos) {
+          try {
+            await this.deps.executar(passo, { instantaneo: this.pulando, velocidade: this.velocidade() });
+          } catch (erro) {
+            this.deps.aoErro(erro);
+          }
+        }
+        this.lotes.shift();
+        this.deps.aplicarFinal(lote.publico);
+      }
+    } finally {
+      this.rodando = false;
+      this.pulando = false;
+    }
+  }
+}
