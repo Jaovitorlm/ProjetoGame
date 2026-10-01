@@ -1,9 +1,10 @@
 <script lang="ts">
   import {
-    GRUPOS, PEOES, TABULEIRO, acoesDisponiveis, calcularAluguel, formatarReais, seloEstacao, type Acao,
+    GRUPOS, PEOES, TABULEIRO, acoesNaCasa, calcularAluguel, custoDeshipoteca, custoIncorporacao, ehCompravel,
+    formatarReais, seloEstacao, somaDados, type Acao,
   } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
-  import { corDaCasa, ehCompravel, iconeCasa, textoConstrucoes } from '../lib/tabuleiro';
+  import { corDaCasa, iconeCasa, textoConstrucoes } from '../lib/tabuleiro';
   import Painel from './Painel.svelte';
 
   let { pos, aoFechar }: { pos: number; aoFechar: () => void } = $props();
@@ -12,41 +13,31 @@
   const casa = $derived(TABULEIRO[pos]);
   const posse = $derived(pub.posses[pos]);
   const dono = $derived(posse?.dono ? pub.jogadores.find((j) => j.id === posse.dono) : null);
-  const minha = $derived(!!posse && posse.dono === jogo.meuId);
   const selo = $derived(seloEstacao(pub, pos));
-  const acoes = $derived(new Set(jogo.tipo === 'jogador' && jogo.meuId ? acoesDisponiveis(pub, jogo.meuId) : []));
-  const somaDados = $derived(pub.ultimosDados ? pub.ultimosDados[0] + pub.ultimosDados[1] : 7);
-  const aluguel = $derived(ehCompravel(casa) && posse?.dono ? calcularAluguel(pub, pos, somaDados) : null);
+  const acoes = $derived(new Set(jogo.tipo === 'jogador' && jogo.meuId ? acoesNaCasa(pub, jogo.meuId, pos) : []));
+  const aluguel = $derived(ehCompravel(casa) && posse?.dono ? calcularAluguel(pub, pos, somaDados(pub)) : null);
   const NIVEIS = ['Sem casa', '1 casa', '2 casas', '3 casas', '4 casas', 'Condomínio'];
 
+  // O motor diz o que vale nesta casa agora (acoesNaCasa); aqui só se monta o rótulo de cada botão.
   const botoes = $derived.by(() => {
     const lista: { rotulo: string; acao: Acao; classe: string }[] = [];
-    if (!posse) return lista;
-    if (minha) {
-      if (casa.tipo === 'propriedade' && acoes.has('construir') && posse.construcoes < 5 && !posse.hipotecada) {
-        lista.push({ rotulo: `🏗️ Construir (${formatarReais(casa.construcao ?? 0)})`, acao: { tipo: 'construir', pos }, classe: 'verde' });
-      }
-      if (posse.construcoes > 0 && acoes.has('vender_construcao')) {
-        lista.push({ rotulo: '🔧 Vender construção', acao: { tipo: 'vender_construcao', pos }, classe: '' });
-      }
-      if (!posse.hipotecada && posse.construcoes === 0 && acoes.has('hipotecar')) {
-        lista.push({ rotulo: `📄 Hipotecar (+${formatarReais(casa.hipoteca ?? 0)})`, acao: { tipo: 'hipotecar', pos }, classe: '' });
-      }
-      if (posse.hipotecada && acoes.has('deshipotecar')) {
-        lista.push({ rotulo: '📄 Tirar a hipoteca', acao: { tipo: 'deshipotecar', pos }, classe: '' });
-      }
-    } else if (dono && casa.tipo === 'propriedade' && acoes.has('incorporar')) {
-      lista.push({ rotulo: `🏢 Incorporar (${formatarReais((casa.preco ?? 0) * 2)})`, acao: { tipo: 'incorporar', pos }, classe: 'primario' });
+    if (acoes.has('construir')) {
+      lista.push({ rotulo: `🏗️ Construir (${formatarReais(casa.construcao ?? 0)})`, acao: { tipo: 'construir', pos }, classe: 'verde' });
+    }
+    if (acoes.has('vender_construcao')) {
+      lista.push({ rotulo: '🔧 Vender construção', acao: { tipo: 'vender_construcao', pos }, classe: '' });
+    }
+    if (acoes.has('hipotecar')) {
+      lista.push({ rotulo: `📄 Hipotecar (+${formatarReais(casa.hipoteca ?? 0)})`, acao: { tipo: 'hipotecar', pos }, classe: '' });
+    }
+    if (acoes.has('deshipotecar')) {
+      lista.push({ rotulo: `📄 Tirar a hipoteca (${formatarReais(custoDeshipoteca(pos))})`, acao: { tipo: 'deshipotecar', pos }, classe: '' });
+    }
+    if (acoes.has('incorporar')) {
+      lista.push({ rotulo: `🏢 Incorporar (${formatarReais(custoIncorporacao(pos))})`, acao: { tipo: 'incorporar', pos }, classe: 'primario' });
     }
     return lista;
   });
-
-  let enviando = $state(false);
-  async function fazer(acao: Acao) {
-    enviando = true;
-    await jogo.acao(acao);
-    enviando = false;
-  }
 
   const quemEsta = $derived(pub.jogadores.filter((j) => j.pos === pos && !j.falido));
 </script>
@@ -112,7 +103,7 @@
     {#if botoes.length}
       <div class="botoes">
         {#each botoes as b (b.rotulo)}
-          <button class="btn {b.classe}" disabled={enviando} onclick={() => fazer(b.acao)}>{b.rotulo}</button>
+          <button class="btn {b.classe}" disabled={jogo.enviando} onclick={() => jogo.acao(b.acao)}>{b.rotulo}</button>
         {/each}
       </div>
     {/if}

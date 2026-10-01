@@ -1,4 +1,4 @@
-// Geometria do tabuleiro em grade 11x11 e nomes curtos das casas.
+// Geometria do tabuleiro em grade 11x11 e consultas de exibição das casas.
 import { TABULEIRO, GRUPOS, type Casa, type EstadoPublico, type JogadorId } from '@bi/shared';
 
 export type Lado = 'baixo' | 'esquerda' | 'cima' | 'direita' | 'canto';
@@ -15,51 +15,9 @@ export function posicaoNaGrade(pos: number): { linha: number; coluna: number; la
   return { linha: 1 + (pos - 30), coluna: 11, lado: 'direita' };
 }
 
-const CURTOS: Record<number, string> = {
-  0: 'Marco Zero',
-  1: 'Cruzeiro',
-  2: 'Sorte ou Revés',
-  3: 'Tapuirama',
-  4: 'IPTU',
-  5: 'Terminal',
-  6: 'Luizote',
-  7: 'Previsão',
-  8: 'Canaã',
-  9: 'Planalto',
-  10: 'Cadeia',
-  11: 'Roosevelt',
-  12: 'CEMIG',
-  13: 'Pacaembu',
-  14: 'Marta Helena',
-  15: 'Aeroporto',
-  16: 'Custódio',
-  17: 'Sorte ou Revés',
-  18: 'Segismundo',
-  19: 'Tibery',
-  20: 'Sabiá',
-  21: 'João Pinheiro',
-  22: 'Previsão',
-  23: 'João Naves',
-  24: 'Afonso Pena',
-  25: 'Algar',
-  26: 'Umuarama',
-  27: 'Santa Mônica',
-  28: 'DMAE',
-  29: 'UFU',
-  30: 'Vá p/ Cadeia',
-  31: 'Patrimônio',
-  32: 'Fundinho',
-  33: 'Sorte ou Revés',
-  34: 'Rondon',
-  35: 'Rodoviária',
-  36: 'Praia Clube',
-  37: 'Karaíba',
-  38: 'Camaru',
-  39: 'Morada',
-};
-
 export function nomeCurto(pos: number): string {
-  return CURTOS[pos] ?? casa(pos)?.nome ?? String(pos);
+  const c = casa(pos);
+  return c?.curto ?? c?.nome ?? String(pos);
 }
 
 export function casa(pos: number): Casa {
@@ -71,27 +29,14 @@ export function corDaCasa(c: Casa): string | null {
   return null;
 }
 
-/** Ícone para casas sem grupo. */
+/** Ícone das casas sem grupo de cor (vem dos dados do tabuleiro). */
 export function iconeCasa(c: Casa): string {
-  switch (c.tipo) {
-    case 'inicio': return '🏁';
-    case 'sorte_reves': return '❓';
-    case 'previsao_tempo': return '🌦️';
-    case 'imposto': return '🧾';
-    case 'receba': return '🐂';
-    case 'cadeia': return '🚔';
-    case 'parada_livre': return '🌳';
-    case 'va_para_cadeia': return '👮';
-    case 'transporte':
-      return c.pos === 5 ? '🚌' : c.pos === 15 ? '✈️' : '🚍';
-    case 'servico':
-      return c.pos === 12 ? '💡' : c.pos === 25 ? '📶' : c.pos === 28 ? '💧' : '🏐';
-    default: return '';
-  }
+  return c.icone ?? '';
 }
 
-export function ehCompravel(c: Casa): boolean {
-  return c.tipo === 'propriedade' || c.tipo === 'transporte' || c.tipo === 'servico';
+/** Casa que está em jogo agora (compra pendente ou leilão), para destacar no tabuleiro. */
+export function casaEmDestaque(pub: EstadoPublico | null): number | null {
+  return pub?.compraPendente?.pos ?? pub?.leilao?.pos ?? null;
 }
 
 /** Construções em emoji. `compacto` (casas pequenas do tabuleiro no celular) usa "🏠3" em vez de três casinhas. */

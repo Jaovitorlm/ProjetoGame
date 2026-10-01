@@ -1,7 +1,7 @@
 <script lang="ts">
   import { PEOES, formatarReais, type JogadorId, type OfertaTroca, type PropostaTroca } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
-  import { nomeJogador } from '../lib/eventos';
+  import { nomeJogador } from '../lib/jogadores';
   import { nomeCurto, possesDe } from '../lib/tabuleiro';
   import ChipPosse from './ChipPosse.svelte';
   import Painel from './Painel.svelte';
@@ -23,7 +23,6 @@
   let pedirPosses = $state<number[]>([]);
   let darHabeas = $state(0);
   let pedirHabeas = $state(0);
-  let enviando = $state(false);
 
   const minhasPosses = $derived(jogo.meuId ? possesDe(pub, jogo.meuId) : []);
   const possesDele = $derived(alvo ? possesDe(pub, alvo.id) : []);
@@ -55,14 +54,12 @@
 
   async function enviar() {
     if (!alvo) return;
-    enviando = true;
     const ok = await jogo.acao({
       tipo: 'propor_troca',
       para: alvo.id,
       oferece: { dinheiro: Math.max(0, Math.floor(darDinheiro || 0)), posses: darPosses, habeasCorpus: darHabeas },
       pede: { dinheiro: Math.max(0, Math.floor(pedirDinheiro || 0)), posses: pedirPosses, habeasCorpus: pedirHabeas },
     });
-    enviando = false;
     if (ok) {
       jogo.aviso(`Proposta enviada para ${alvo.nome}.`, 'ok');
       darDinheiro = 0;
@@ -74,10 +71,8 @@
     }
   }
 
-  async function responder(p: PropostaTroca, tipo: 'aceitar_troca' | 'recusar_troca' | 'cancelar_troca') {
-    enviando = true;
-    await jogo.acao({ tipo, id: p.id });
-    enviando = false;
+  function responder(p: PropostaTroca, tipo: 'aceitar_troca' | 'recusar_troca' | 'cancelar_troca') {
+    void jogo.acao({ tipo, id: p.id });
   }
 </script>
 
@@ -90,8 +85,8 @@
           <p><b>{nomeJogador(pub, p.de)}</b> oferece: {textoOferta(p.oferece)}</p>
           <p>e pede: {textoOferta(p.pede)}</p>
           <div class="linha">
-            <button class="btn verde" disabled={enviando} onclick={() => responder(p, 'aceitar_troca')}>Aceitar</button>
-            <button class="btn perigo" disabled={enviando} onclick={() => responder(p, 'recusar_troca')}>Recusar</button>
+            <button class="btn verde" disabled={jogo.enviando} onclick={() => responder(p, 'aceitar_troca')}>Aceitar</button>
+            <button class="btn perigo" disabled={jogo.enviando} onclick={() => responder(p, 'recusar_troca')}>Recusar</button>
           </div>
         </div>
       {/each}
@@ -102,7 +97,7 @@
       {#each enviadas as p (p.id)}
         <div class="proposta">
           <p>Para <b>{nomeJogador(pub, p.para)}</b>: você dá {textoOferta(p.oferece)} e pede {textoOferta(p.pede)}</p>
-          <button class="btn pequeno" disabled={enviando} onclick={() => responder(p, 'cancelar_troca')}>Cancelar</button>
+          <button class="btn pequeno" disabled={jogo.enviando} onclick={() => responder(p, 'cancelar_troca')}>Cancelar</button>
         </div>
       {/each}
     {/if}
@@ -159,7 +154,7 @@
         {/if}
       </div>
 
-      <button class="btn primario" disabled={enviando || vazia} onclick={enviar}>Enviar proposta</button>
+      <button class="btn primario" disabled={jogo.enviando || vazia} onclick={enviar}>Enviar proposta</button>
     {/if}
   </div>
 </Painel>

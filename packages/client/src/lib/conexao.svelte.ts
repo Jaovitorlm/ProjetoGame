@@ -1,15 +1,20 @@
 // Conexão com o servidor (Socket.IO) e estado reativo do cliente.
 // O servidor decide tudo: aqui só enviamos intenções e guardamos o que ele manda.
 import { io, type Socket } from 'socket.io-client';
-import type {
-  Acao, Carta, ClienteParaServidor, Estacao, EstadoPrivado, EstadoPublico, Evento,
-  JogadorId, PacoteEstado, Peao, Regras, SalaPublica, ServidorParaCliente,
+import {
+  ESTACOES,
+  type Acao, type Ack, type Carta, type ClienteParaServidor, type Estacao, type EstadoPrivado, type EstadoPublico,
+  type Evento, type JogadorId, type PacoteEstado, type Peao, type Regras, type ResumoSala, type SalaPublica,
+  type ServidorParaCliente,
 } from '@bi/shared';
 import { montarDemo } from './demo';
+import { eventoEnvolve } from './jogadores';
 import { somCurto, somSuaVez, vibrar } from './som';
 
 type SocketJogo = Socket<ServidorParaCliente, ClienteParaServidor>;
-type Resposta<T = {}> = ({ ok: true } & T) | { ok: false; erro: string };
+
+/** Jogador (celular) ou tela principal. */
+export type TipoCliente = 'jogador' | 'tela';
 
 export interface ItemFeed {
   id: number;
@@ -53,7 +58,7 @@ export function gravarLocal(chave: string, valor: string | null): void {
 let proximoId = 1;
 
 class Jogo {
-  tipo: 'jogador' | 'tela' = 'jogador';
+  tipo: TipoCliente = 'jogador';
   demo = $state(false);
   conectado = $state(false);
   /** Já conectou ao menos uma vez (para não mostrar "Reconectando..." na abertura). */
@@ -61,6 +66,13 @@ class Jogo {
   retomando = $state(false);
   /** O servidor derrubou esta conexão porque o mesmo jogador entrou por outro aparelho ou aba. */
   derrubado = $state(false);
+  /**
+   * O servidor recusou a volta para a sala. O token fica guardado: o jogador decide se tenta de novo
+   * ou sai, porque o erro pode ser passageiro (servidor reiniciando, sala ainda carregando).
+   */
+  falhaRetomar = $state.raw<{ sala: string; erro: string } | null>(null);
+  /** Há uma ação enviada esperando resposta do servidor (os botões ficam desabilitados). */
+  enviando = $state(false);
 
   sala = $state.raw<SalaPublica | null>(null);
   publico = $state.raw<EstadoPublico | null>(null);
@@ -79,7 +91,13 @@ class Jogo {
 
   private socket: SocketJogo | null = null;
   private telaSala: string | null = null;
+  /** O servidor já reconhece esta conexão (resume, criar/entrar ou tela_entrar aceitos). */
+  private anexado = false;
+  /** O próximo estado é o primeiro depois de um resume: avisar "Sua vez!" se for a vez (ex.: após recarregar). */
+  private avisarVezAoRetomar = false;
   private timerFaixa: ReturnType<typeof setTimeout> | null = null;
+  private timerRetomar: ReturnType<typeof setTimeout> | null = null;
+  private timersToast = new Map<number, ReturnType<typeof setTimeout>>();
 
   get token(): string | null {
     return lerLocal(CHAVES.token);
@@ -110,9 +128,12 @@ class Jogo {
     return !!this.sala?.jogadores.find((j) => j.id === this.meuId)?.anfitriao;
   }
 
-  // ------------------------------------------------------------ conexão
+  /** Celular com tela principal ligada: sem tabuleiro, eventos só como resumo curto. */
+  get modoControle(): boolean {
+    return this.tipo === 'jogador' && !!this.sala?.telaPrincipalAtiva;
+  }
 
-  iniciar(tipo: 'jogador' | 'tela'): void {
+  iniciar(tipo: TipoCliente): void {
     this.tipo = tipo;
     if (this.socket) return;
     const s: SocketJogo = io({ reconnectionDelay: 500, reconnectionDelayMax: 3000 });
@@ -125,6 +146,7 @@ class Jogo {
     });
     s.on('disconnect', (motivo) => {
       this.conectado = false;
+      this.anexado = false;
       // Reconectar sozinho aqui faria as duas abas ficarem se derrubando.
       if (motivo === 'io server disconnect') this.derrubado = true;
     });
@@ -137,7 +159,7 @@ class Jogo {
     const aoVoltar = () => {
       if (document.visibilityState !== 'visible' || this.derrubado) return;
       if (!s.connected) s.connect();
-      else void this.reanexar();
+      else if (!this.anexado) void this.reanexar();
     };
     document.addEventListener('visibilitychange', aoVoltar);
     window.addEventListener('pageshow', aoVoltar);
@@ -162,24 +184,45 @@ class Jogo {
       this.retomando = false;
       return;
     }
+    if (this.timerRetomar) clearTimeout(this.timerRetomar);
     this.retomando = !this.sala;
+    // O estado pode chegar antes da resposta do resume: o id salvo já identifica de quem é a vez.
+    this.meuId ??= lerLocal(CHAVES.jogador);
+    this.avisarVezAoRetomar = true;
     const r = await this.pedir<{ jogador: JogadorId }>('resume', { sala, token });
     this.retomando = false;
     if (r.ok) {
+      this.anexado = true;
+      this.falhaRetomar = null;
       this.meuId = r.jogador;
       gravarLocal(CHAVES.jogador, r.jogador);
-    } else if (r.erro !== SEM_RESPOSTA) {
-      this.esquecerSala();
-      this.aviso(`Não deu para voltar à sala ${sala}: ${r.erro}`, 'erro');
+      return;
+    }
+    this.avisarVezAoRetomar = false;
+    if (r.erro === SEM_RESPOSTA) {
+      // Erro passageiro: tenta de novo sozinho (a reconexão do socket também chama reanexar).
+      this.timerRetomar = setTimeout(() => {
+        if (this.socket?.connected && !this.anexado) void this.reanexar();
+      }, 3000);
+    } else {
+      this.falhaRetomar = { sala, erro: r.erro };
     }
   }
 
-  private async pedir<T = {}>(evento: keyof ClienteParaServidor, ...args: unknown[]): Promise<Resposta<T>> {
+  /** Botão "Tentar de novo" da tela de falha ao voltar para a sala. */
+  tentarRetomar(): void {
+    this.falhaRetomar = null;
+    this.retomando = true;
+    if (this.socket?.connected) void this.reanexar();
+    else this.socket?.connect();
+  }
+
+  private async pedir<T = {}>(evento: keyof ClienteParaServidor, ...args: unknown[]): Promise<Ack<T>> {
     const s = this.socket;
     if (!s || !s.connected) return { ok: false, erro: SEM_RESPOSTA };
     try {
       // Tipagem do emitWithAck com eventos variados fica complexa: o contrato está em protocolo.ts.
-      const r = await (s.timeout(8000) as unknown as { emitWithAck: (e: string, ...a: unknown[]) => Promise<Resposta<T>> })
+      const r = await (s.timeout(8000) as unknown as { emitWithAck: (e: string, ...a: unknown[]) => Promise<Ack<T>> })
         .emitWithAck(evento, ...args);
       return r ?? { ok: false, erro: 'Resposta vazia do servidor.' };
     } catch {
@@ -198,26 +241,39 @@ class Jogo {
     if (anterior && anterior.id === novo.id && novo.versao < anterior.versao) return;
     this.publico = novo;
     if (pacote.privado) this.privado = pacote.privado;
+    const retomou = this.avisarVezAoRetomar;
+    this.avisarVezAoRetomar = false;
     // Reconexão chega sem eventos: o resumo começa pelo fim do histórico.
     if (this.feed.length === 0 && !pacote.eventos?.length) this.semearFeed(novo);
+    const alertou = this.processarEventos(pacote.eventos ?? []);
+    const agora = novo.jogadores[novo.vez]?.id;
+    if (alertou || !this.meuId || agora !== this.meuId || novo.fase === 'fim') return;
+    const trocouAVez = !!anterior && anterior.jogadores[anterior.vez]?.id !== agora;
+    if (retomou || trocouAVez) this.alertarSuaVez();
+  }
+
+  /**
+   * O motor escreve cada linha do histórico como evento 'mensagem', logo depois dos eventos estruturados
+   * daquele passo. A linha é "minha" quando o último evento estruturado antes dela me envolve.
+   * Devolve true se disparou o aviso de "Sua vez!".
+   */
+  private processarEventos(eventos: Evento[]): boolean {
     let alertou = false;
-    for (const ev of pacote.eventos ?? []) {
+    let envolveMe = false;
+    for (const ev of eventos) {
+      if (ev.tipo === 'mensagem') {
+        this.adicionarFeed(ev.texto, envolveMe);
+        continue;
+      }
+      envolveMe = !!this.meuId && eventoEnvolve(ev, this.meuId);
       if (this.processarEvento(ev)) alertou = true;
     }
-    if (!alertou && anterior && this.meuId && novo.fase !== 'fim') {
-      const antes = anterior.jogadores[anterior.vez]?.id;
-      const agora = novo.jogadores[novo.vez]?.id;
-      if (antes !== agora && agora === this.meuId) this.alertarSuaVez();
-    }
+    return alertou;
   }
 
   /** Devolve true se disparou o aviso de "Sua vez!". */
   private processarEvento(ev: Evento): boolean {
     switch (ev.tipo) {
-      // O motor já escreve cada linha do histórico como evento 'mensagem': o resumo vem dele.
-      case 'mensagem':
-        this.adicionarFeed(ev.texto, this.mencionaMeuNome(ev.texto));
-        break;
       case 'dados':
         this.rolagem++;
         somCurto('dados');
@@ -227,7 +283,14 @@ class Jogo {
         somCurto('carta');
         break;
       case 'roleta':
-        this.roleta = { resultado: ev.resultado, anterior: ev.anterior, jogador: ev.jogador, id: proximoId++ };
+        // Com tela principal, a roleta gira lá; o celular só mostra o resultado.
+        if (this.modoControle) {
+          const est = ESTACOES[ev.resultado];
+          const continua = ev.resultado === ev.anterior ? ' (continua)' : '';
+          this.aviso(`🎡 Roleta: ${est.emoji} ${est.nome}${continua}`, 'info');
+        } else {
+          this.roleta = { resultado: ev.resultado, anterior: ev.anterior, jogador: ev.jogador, id: proximoId++ };
+        }
         break;
       case 'recebeu':
       case 'passou_inicio':
@@ -246,13 +309,9 @@ class Jogo {
     return false;
   }
 
+  /** O histórico é só texto: sem eventos estruturados, nenhuma linha é marcada como minha. */
   private semearFeed(pub: EstadoPublico): void {
-    for (const linha of pub.historico.slice(-8)) this.adicionarFeed(linha, this.mencionaMeuNome(linha));
-  }
-
-  private mencionaMeuNome(texto: string): boolean {
-    const nome = this.eu?.nome;
-    return !!nome && texto.includes(nome);
+    for (const linha of pub.historico.slice(-8)) this.adicionarFeed(linha);
   }
 
   adicionarFeed(texto: string, minha = false): void {
@@ -270,17 +329,22 @@ class Jogo {
 
   aviso(texto: string, tipo: Toast['tipo'] = 'info'): void {
     const id = proximoId++;
-    this.toasts = [...this.toasts, { id, texto, tipo }].slice(-3);
+    const todos = [...this.toasts, { id, texto, tipo }];
+    for (const saiu of todos.slice(0, -3)) this.tirarToast(saiu.id);
+    this.toasts = todos.slice(-3);
     if (tipo === 'erro') {
       somCurto('erro');
       vibrar(60);
     }
-    setTimeout(() => {
-      this.toasts = this.toasts.filter((t) => t.id !== id);
-    }, tipo === 'erro' ? 4500 : 3200);
+    this.timersToast.set(id, setTimeout(() => this.tirarToast(id), tipo === 'erro' ? 4500 : 3200));
   }
 
-  // ------------------------------------------------------------ sala
+  private tirarToast(id: number): void {
+    const timer = this.timersToast.get(id);
+    if (timer) clearTimeout(timer);
+    this.timersToast.delete(id);
+    this.toasts = this.toasts.filter((t) => t.id !== id);
+  }
 
   private lembrarSala(sala: string, token: string, jogador: JogadorId, nome: string, peao: Peao): void {
     gravarLocal(CHAVES.token, token);
@@ -295,6 +359,8 @@ class Jogo {
     gravarLocal(CHAVES.token, null);
     gravarLocal(CHAVES.sala, null);
     gravarLocal(CHAVES.jogador, null);
+    this.anexado = false;
+    this.falhaRetomar = null;
     this.sala = null;
     this.publico = null;
     this.privado = null;
@@ -309,6 +375,7 @@ class Jogo {
       return false;
     }
     this.lembrarSala(r.sala, r.token, r.jogador, nome, peao);
+    this.anexado = true;
     return true;
   }
 
@@ -320,6 +387,7 @@ class Jogo {
       return false;
     }
     this.lembrarSala(codigo, r.token, r.jogador, nome, peao);
+    this.anexado = true;
     return true;
   }
 
@@ -350,21 +418,21 @@ class Jogo {
     if (!r.ok) this.aviso(r.erro, 'erro');
   }
 
-  /** Envia uma intenção de jogo. Devolve true se o servidor aceitou. */
+  /** Envia uma intenção de jogo e marca `enviando` até a resposta. Devolve true se o servidor aceitou. */
   async acao(acao: Acao): Promise<boolean> {
     if (this.demo) {
       this.avisoDemo();
       return false;
     }
+    this.enviando = true;
     const r = await this.pedir('acao', acao);
+    this.enviando = false;
     if (!r.ok) {
       this.aviso(r.erro === SEM_RESPOSTA ? 'Sem conexão com o servidor. Tentando de novo...' : r.erro, 'erro');
       return false;
     }
     return true;
   }
-
-  // ------------------------------------------------------------ tela principal
 
   async entrarComoTela(codigo: string): Promise<boolean> {
     const sala = codigo.trim().toUpperCase();
@@ -379,10 +447,12 @@ class Jogo {
       }
       return false;
     }
+    this.anexado = true;
     return true;
   }
 
   sairDaTela(): void {
+    this.anexado = false;
     this.telaSala = null;
     gravarLocal(CHAVES.telaSala, null);
     this.sala = null;
@@ -394,14 +464,12 @@ class Jogo {
     return lerLocal(CHAVES.telaSala);
   }
 
-  async listarSalas(): Promise<{ codigo: string; status: SalaPublica['status']; jogadores: number }[]> {
-    const r = await this.pedir<{ salas: { codigo: string; status: SalaPublica['status']; jogadores: number }[] }>('listar_salas');
+  async listarSalas(): Promise<ResumoSala[]> {
+    const r = await this.pedir<{ salas: ResumoSala[] }>('listar_salas');
     return r.ok ? r.salas : [];
   }
 
-  // ------------------------------------------------------------ demonstração
-
-  carregarDemo(cenario: string, tipo: 'jogador' | 'tela'): void {
+  carregarDemo(cenario: string, tipo: TipoCliente): void {
     this.tipo = tipo;
     this.demo = true;
     this.conectado = true;
@@ -412,7 +480,7 @@ class Jogo {
     this.privado = tipo === 'tela' ? null : d.privado;
     this.meuId = tipo === 'tela' ? null : d.meuId;
     if (d.publico) this.semearFeed(d.publico);
-    for (const ev of d.eventos) this.processarEvento(ev);
+    this.processarEventos(d.eventos);
   }
 
   private avisoDemo(): void {
@@ -421,6 +489,5 @@ class Jogo {
 }
 
 const SEM_RESPOSTA = 'Sem resposta do servidor.';
-
 
 export const jogo = new Jogo();

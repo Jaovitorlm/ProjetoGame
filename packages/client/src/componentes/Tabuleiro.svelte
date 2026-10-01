@@ -1,8 +1,8 @@
 <script lang="ts">
   // Tabuleiro em grade 11x11: o mesmo componente serve o celular (compacto) e a tela principal (grande).
   import type { Snippet } from 'svelte';
-  import { PEOES, TABULEIRO, formatarReais, seloEstacao, type EstadoPublico } from '@bi/shared';
-  import { corDaCasa, ehCompravel, iconeCasa, nomeCurto, posicaoNaGrade, textoConstrucoes } from '../lib/tabuleiro';
+  import { PEOES, TABULEIRO, ehCompravel, formatarReais, seloEstacao, type EstadoPublico } from '@bi/shared';
+  import { corDaCasa, iconeCasa, nomeCurto, posicaoNaGrade, textoConstrucoes } from '../lib/tabuleiro';
 
   let {
     publico,

@@ -1,8 +1,8 @@
 <script lang="ts">
   // Tela principal (PC, notebook, TV): só estado público, sem botões de jogo.
-  import { onMount } from 'svelte';
-  import { ESTACOES, PEOES } from '@bi/shared';
+  import { ESTACOES, PEOES, type ResumoSala } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
+  import { casaEmDestaque } from '../lib/tabuleiro';
   import Centro from './Centro.svelte';
   import Fim from './Fim.svelte';
   import Placar from './Placar.svelte';
@@ -10,34 +10,34 @@
 
   let { salaUrl }: { salaUrl: string } = $props();
 
-  let salas = $state<{ codigo: string; status: string; jogadores: number }[]>([]);
+  let salas = $state<ResumoSala[]>([]);
   // svelte-ignore state_referenced_locally
   let codigo = $state(salaUrl);
 
-  const STATUS: Record<string, string> = { lobby: 'esperando', jogo: 'em jogo', fim: 'terminada' };
+  const STATUS: Record<ResumoSala['status'], string> = { lobby: 'esperando', jogo: 'em jogo', fim: 'terminada' };
+  const INTERVALO_LISTA = 5000;
 
   async function atualizar() {
-    if (!jogo.demo) salas = await jogo.listarSalas();
+    salas = await jogo.listarSalas();
   }
 
-  onMount(() => {
+  let tentouInicial = false;
+  // A lista de salas só é consultada enquanto aparece (conectado e sem sala escolhida).
+  $effect(() => {
+    if (jogo.demo || !jogo.conectado || jogo.sala) return;
     const inicial = salaUrl || jogo.telaSalaSalva;
-    let tentouInicial = false;
-    const id = setInterval(() => {
-      if (!jogo.conectado || jogo.sala) return;
-      if (inicial && !tentouInicial) {
-        tentouInicial = true;
-        void jogo.entrarComoTela(inicial);
-      } else {
-        void atualizar();
-      }
-    }, 1500);
+    if (inicial && !tentouInicial) {
+      tentouInicial = true;
+      void jogo.entrarComoTela(inicial);
+    }
+    void atualizar();
+    const id = setInterval(atualizar, INTERVALO_LISTA);
     return () => clearInterval(id);
   });
 
   const pub = $derived(jogo.publico);
   const sala = $derived(jogo.sala);
-  const destaque = $derived(pub?.compraPendente?.pos ?? pub?.leilao?.pos ?? null);
+  const destaque = $derived(casaEmDestaque(pub));
 </script>
 
 {#if !sala}
@@ -63,7 +63,7 @@
         <li>
           <button class="btn sala" onclick={() => jogo.entrarComoTela(s.codigo)}>
             <b>{s.codigo}</b>
-            <span>{s.jogadores} jogador{s.jogadores === 1 ? '' : 'es'} · {STATUS[s.status] ?? s.status}</span>
+            <span>{s.jogadores} jogador{s.jogadores === 1 ? '' : 'es'} · {STATUS[s.status]}</span>
           </button>
         </li>
       {:else}

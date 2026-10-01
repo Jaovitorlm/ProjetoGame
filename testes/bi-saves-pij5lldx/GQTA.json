@@ -1,0 +1,380 @@
+{
+ "formato": 1,
+ "codigo": "GQTA",
+ "status": "jogo",
+ "jogadores": [
+  {
+   "id": "ja669cfa7",
+   "nome": "João",
+   "peao": "periquito",
+   "cor": "#e4572e",
+   "token": "vYLRukO_xuVrRQdHTpDRiuurVP6V_Xh5",
+   "anfitriao": true
+  },
+  {
+   "id": "ja606d3ce",
+   "nome": "Mônica",
+   "peao": "pabllo_vittar",
+   "cor": "#2e86de",
+   "token": "nxSzwdtJEmukCIzY2re-_MGLJ228Htn7",
+   "anfitriao": false
+  }
+ ],
+ "regras": {
+  "leilaoObrigatorio": true,
+  "propriedadesIniciais": true,
+  "construcaoPorIgual": true,
+  "aluguelDobroGrupoCompleto": true,
+  "condominioCom3Casas": true,
+  "incorporadora": true,
+  "lanceFantasma": true,
+  "minutosLimite": 60,
+  "fimNaPrimeiraFalencia": true,
+  "dinheiroInicial": 1500,
+  "honorarios": 200,
+  "segundosTurno": 120
+ },
+ "estado": {
+  "id": "GQTA-1790847867019",
+  "versao": 45,
+  "regras": {
+   "leilaoObrigatorio": true,
+   "propriedadesIniciais": true,
+   "construcaoPorIgual": true,
+   "aluguelDobroGrupoCompleto": true,
+   "condominioCom3Casas": true,
+   "incorporadora": true,
+   "lanceFantasma": true,
+   "minutosLimite": 60,
+   "fimNaPrimeiraFalencia": true,
+   "dinheiroInicial": 1500,
+   "honorarios": 200,
+   "segundosTurno": 120
+  },
+  "jogadores": [
+   {
+    "id": "ja669cfa7",
+    "nome": "João",
+    "peao": "periquito",
+    "cor": "#e4572e",
+    "dinheiro": 376,
+    "pos": 27,
+    "naCadeia": false,
+    "tentativasCadeia": 0,
+    "perderVezes": 0,
+    "duplasSeguidas": 0,
+    "incorporadoraUsada": false,
+    "falido": false
+   },
+   {
+    "id": "ja606d3ce",
+    "nome": "Mônica",
+    "peao": "pabllo_vittar",
+    "cor": "#2e86de",
+    "dinheiro": 594,
+    "pos": 22,
+    "naCadeia": false,
+    "tentativasCadeia": 0,
+    "perderVezes": 0,
+    "duplasSeguidas": 0,
+    "incorporadoraUsada": false,
+    "falido": false
+   }
+  ],
+  "vez": 1,
+  "fase": "pos_rolagem",
+  "estacao": "chuvas",
+  "posses": {
+   "1": {
+    "dono": null,
+    "construcoes": 0,
+    "hipotecada": false
+   },
+   "3": {
+    "dono": null,
+    "construcoes": 0,
+    "hipotecada": false
+   },
+   "5": {
+    "dono": null,
+    "construcoes": 0,
+    "hipotecada": false
+   },
+   "6": {
+    "dono": "ja669cfa7",
+    "construcoes": 0,
+    "hipotecada": false
+   },
+   "8": {
+    "dono": "ja669cfa7",
+    "construcoes": 0,
+    "hipotecada": false
+   },
+   "9": {
+    "dono": null,
+    "construcoes": 0,
+    "hipotecada": false
+   },
+   "11": {
+    "dono": null,
+    "construcoes": 0,
+    "hipotecada": false
+   },
+   "12": {
+    "dono": "ja669cfa7",
+    "construcoes": 0,
+    "hipotecada": false
+   },
+   "13": {
+    "dono": null,
+    "construcoes": 0,
+    "hipotecada": false
+   },
+   "14": {
+    "dono": null,
+    "construcoes": 0,
+    "hipotecada": false
+   },
+   "15": {
+    "dono": "ja606d3ce",
+    "construcoes": 0,
+    "hipotecada": false
+   },
+   "16": {
+    "dono": "ja606d3ce",
+    "construcoes": 0,
+    "hipotecada": false
+   },
+   "18": {
+    "dono": "ja669cfa7",
+    "construcoes": 0,
+    "hipotecada": false
+   },
+   "19": {
+    "dono": null,
+    "construcoes": 0,
+    "hipotecada": false
+   },
+   "21": {
+    "dono": "ja606d3ce",
+    "construcoes": 0,
+    "hipotecada": false
+   },
+   "23": {
+    "dono": "ja669cfa7",
+    "construcoes": 0,
+    "hipotecada": false
+   },
+   "24": {
+    "dono": "ja669cfa7",
+    "construcoes": 0,
+    "hipotecada": false
+   },
+   "25": {
+    "dono": null,
+    "construcoes": 0,
+    "hipotecada": false
+   },
+   "26": {
+    "dono": null,
+    "construcoes": 0,
+    "hipotecada": false
+   },
+   "27": {
+    "dono": "ja606d3ce",
+    "construcoes": 0,
+    "hipotecada": false
+   },
+   "28": {
+    "dono": null,
+    "construcoes": 0,
+    "hipotecada": false
+   },
+   "29": {
+    "dono": "ja606d3ce",
+    "construcoes": 0,
+    "hipotecada": false
+   },
+   "31": {
+    "dono": null,
+    "construcoes": 0,
+    "hipotecada": false
+   },
+   "32": {
+    "dono": null,
+    "construcoes": 0,
+    "hipotecada": false
+   },
+   "34": {
+    "dono": null,
+    "construcoes": 0,
+    "hipotecada": false
+   },
+   "35": {
+    "dono": null,
+    "construcoes": 0,
+    "hipotecada": false
+   },
+   "36": {
+    "dono": "ja669cfa7",
+    "construcoes": 0,
+    "hipotecada": false
+   },
+   "37": {
+    "dono": "ja669cfa7",
+    "construcoes": 0,
+    "hipotecada": false
+   },
+   "39": {
+    "dono": null,
+    "construcoes": 0,
+    "hipotecada": false
+   }
+  },
+  "ultimosDados": [
+   2,
+   5
+  ],
+  "compraPendente": null,
+  "leilao": null,
+  "divida": null,
+  "votacao": null,
+  "propostas": [],
+  "baralho": [
+   "turista",
+   "carne_iptu",
+   "nota_50",
+   "poste",
+   "rondon_rio",
+   "pequi",
+   "nelore",
+   "primeira_chuva",
+   "data_center",
+   "zona_azul",
+   "taxa_lixo",
+   "aeroporto",
+   "chope",
+   "sit",
+   "frente_fria",
+   "los_angeles",
+   "inmet",
+   "periquito",
+   "violeiro",
+   "aniversario",
+   "touro",
+   "placa_estadio",
+   "vestibular",
+   "superliga",
+   "habeas_corpus",
+   "nove_a_um",
+   "desafio",
+   "queimada",
+   "distrito"
+  ],
+  "cartasGuardadas": {
+   "ja669cfa7": [],
+   "ja606d3ce": []
+  },
+  "inicio": 1790847867019,
+  "prazoTurno": 1790848007714,
+  "vencedor": null,
+  "historico": [
+   "A partida começou! Estação inicial: Muitas chuvas. Rondon Pacheco alagada: não cobra aluguel nem aceita construção. CEMIG não cobra (falta de luz).",
+   "João recebeu Av. Afonso Pena, Jardim Karaíba, Luizote de Freitas (pagou o preço de tabela).",
+   "Mônica recebeu Santa Mônica, UFU (Campus Santa Mônica), Custódio Pereira (pagou o preço de tabela).",
+   "Vez de João.",
+   "João tirou 6 e 2.",
+   "João foi para Jardim Canaã.",
+   "Jardim Canaã está sem dono. Preço: R$ 100.",
+   "João comprou Jardim Canaã por R$ 100.",
+   "Vez de Mônica.",
+   "Mônica tirou 3 e 5.",
+   "Mônica foi para Jardim Canaã.",
+   "Mônica pagou R$ 6 para João (Aluguel de Jardim Canaã).",
+   "Vez de João.",
+   "João tirou 3 e 1.",
+   "João foi para CEMIG.",
+   "CEMIG está sem dono. Preço: R$ 150.",
+   "João comprou CEMIG por R$ 150.",
+   "Vez de Mônica.",
+   "Mônica tirou 2 e 5.",
+   "Mônica foi para Aeroporto César Bombonato.",
+   "Aeroporto César Bombonato está sem dono. Preço: R$ 200.",
+   "Mônica comprou Aeroporto César Bombonato por R$ 200.",
+   "Vez de João.",
+   "João tirou 5 e 6.",
+   "João foi para Av. João Naves de Ávila.",
+   "Av. João Naves de Ávila está sem dono. Preço: R$ 220.",
+   "João comprou Av. João Naves de Ávila por R$ 220.",
+   "Vez de Mônica.",
+   "Mônica tirou 5 e 1.",
+   "Mônica foi para Av. João Pinheiro.",
+   "Av. João Pinheiro está sem dono. Preço: R$ 220.",
+   "Mônica comprou Av. João Pinheiro por R$ 220.",
+   "Vez de João.",
+   "João tirou 4 e 2.",
+   "João foi para UFU (Campus Santa Mônica).",
+   "João pagou R$ 24 para Mônica (Aluguel de UFU (Campus Santa Mônica)).",
+   "Vez de Mônica.",
+   "Mônica tirou 2 e 6.",
+   "Mônica foi para UFU (Campus Santa Mônica).",
+   "Vez de João.",
+   "João tirou 6 e 1.",
+   "João foi para Praia Clube.",
+   "Praia Clube está sem dono. Preço: R$ 150.",
+   "João comprou Praia Clube por R$ 150.",
+   "Vez de Mônica.",
+   "Mônica tirou 4 e 6.",
+   "Mônica foi para Morada da Colina.",
+   "Morada da Colina está sem dono. Preço: R$ 400.",
+   "Mônica não quis comprar Morada da Colina.",
+   "Leilão de Morada da Colina (preço de tabela R$ 400)!",
+   "O Banco do Triângulo abriu com um lance-fantasma de R$ 232.",
+   "João saiu do leilão.",
+   "Mônica saiu do leilão.",
+   "Ninguém cobriu o lance do banco: Morada da Colina continua sem dono.",
+   "Vez de João.",
+   "João tirou 5 e 1.",
+   "João passou pelo Marco Zero e recebeu R$ 200 de honorários.",
+   "João foi para Sorte ou Revés.",
+   "João tirou Revés: O Estado do Triângulo foi aprovado! Acorde, foi só um sonho. Volte 3 casas.",
+   "João voltou 3 casas e foi para Morada da Colina.",
+   "Morada da Colina está sem dono. Preço: R$ 400.",
+   "João não quis comprar Morada da Colina.",
+   "Leilão de Morada da Colina (preço de tabela R$ 400)!",
+   "O Banco do Triângulo abriu com um lance-fantasma de R$ 208.",
+   "João saiu do leilão.",
+   "Mônica saiu do leilão.",
+   "Ninguém cobriu o lance do banco: Morada da Colina continua sem dono.",
+   "Vez de Mônica.",
+   "Mônica tirou 5 e 4.",
+   "Mônica passou pelo Marco Zero e recebeu R$ 200 de honorários.",
+   "Mônica foi para Jardim Canaã.",
+   "Mônica pagou R$ 6 para João (Aluguel de Jardim Canaã).",
+   "Vez de João.",
+   "João tirou 2 e 5.",
+   "João passou pelo Marco Zero e recebeu R$ 200 de honorários.",
+   "João foi para Luizote de Freitas.",
+   "Vez de Mônica.",
+   "Mônica tirou 3 e 4.",
+   "Mônica foi para Aeroporto César Bombonato.",
+   "Vez de João.",
+   "João tirou 6 e 6 (dupla!).",
+   "João foi para Segismundo Pereira.",
+   "Segismundo Pereira está sem dono. Preço: R$ 180.",
+   "João comprou Segismundo Pereira por R$ 180.",
+   "João tirou dupla e joga de novo.",
+   "João tirou 3 e 6.",
+   "João foi para Santa Mônica.",
+   "João pagou R$ 22 para Mônica (Aluguel de Santa Mônica).",
+   "Vez de Mônica.",
+   "Mônica tirou 2 e 5.",
+   "Mônica foi para Previsão do Tempo.",
+   "A roleta parou em Muitas chuvas: a estação continua."
+  ]
+ },
+ "criadaEm": 1790847865975,
+ "ultimaAtividade": 1790847888243,
+ "terminadaEm": null,
+ "pausadaEm": 1790847888243
+}

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { CARTAS, acoesDisponiveis, formatarReais } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
-  import { nomeJogador } from '../lib/eventos';
+  import { nomeJogador } from '../lib/jogadores';
   import Painel from './Painel.svelte';
 
   let { aoMinimizar }: { aoMinimizar: () => void } = $props();
@@ -14,13 +14,6 @@
   const souAlvo = $derived(votacao.alvo === jogo.meuId);
   const possoVotar = $derived(!!jogo.meuId && acoesDisponiveis(pub, jogo.meuId).includes('votar'));
   const votos = $derived(Object.entries(votacao.votos));
-
-  let enviando = $state(false);
-  async function votar(aprovar: boolean) {
-    enviando = true;
-    await jogo.acao({ tipo: 'votar', aprovar });
-    enviando = false;
-  }
 </script>
 
 <Painel titulo="🗳️ Desafio" aoFechar={aoMinimizar} rotuloFechar="Ver mesa">
@@ -34,8 +27,8 @@
     {#if possoVotar}
       <p class="pergunta">{nomeJogador(pub, votacao.alvo)} conseguiu?</p>
       <div class="botoes">
-        <button class="btn verde" disabled={enviando} onclick={() => votar(true)}>👍 Aprovar</button>
-        <button class="btn perigo" disabled={enviando} onclick={() => votar(false)}>👎 Reprovar</button>
+        <button class="btn verde" disabled={jogo.enviando} onclick={() => jogo.acao({ tipo: 'votar', aprovar: true })}>👍 Aprovar</button>
+        <button class="btn perigo" disabled={jogo.enviando} onclick={() => jogo.acao({ tipo: 'votar', aprovar: false })}>👎 Reprovar</button>
       </div>
     {:else if souAlvo}
       <p class="pergunta">Fale em voz alta, sem respirar! Os outros estão votando...</p>

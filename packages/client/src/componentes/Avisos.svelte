@@ -1,7 +1,7 @@
 <script lang="ts">
   import { ESTACOES, LISTA_ESTACOES, type Estacao } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
-  import { nomeJogador } from '../lib/eventos';
+  import { nomeJogador } from '../lib/jogadores';
   import { movimentoReduzido } from '../lib/som';
 
   // Roleta das estações: gira e desacelera até o resultado já sorteado pelo servidor.
@@ -62,6 +62,10 @@
   });
 
   const mostrarReconectando = $derived(jogo.jaConectou && !jogo.conectado && !jogo.demo && !jogo.derrubado);
+
+  function sairDaSala() {
+    void jogo.sairSala();
+  }
 </script>
 
 {#if mostrarReconectando}
@@ -77,6 +81,19 @@
       <h2>Você entrou por outro aparelho</h2>
       <p>Esta tela foi desconectada porque o mesmo jogador abriu o jogo em outro lugar.</p>
       <button class="btn primario" onclick={() => jogo.jogarAqui()}>Jogar neste aparelho</button>
+    </div>
+  </div>
+{/if}
+
+{#if jogo.falhaRetomar && !jogo.derrubado}
+  {@const f = jogo.falhaRetomar}
+  <div class="fundo-derrubado" role="alertdialog" aria-label="Não deu para voltar à sala">
+    <div class="derrubado">
+      <div class="grande">🔌</div>
+      <h2>Não deu para voltar à sala {f.sala}</h2>
+      <p>O servidor respondeu: {f.erro}</p>
+      <button class="btn primario" onclick={() => jogo.tentarRetomar()}>Tentar de novo</button>
+      <button class="btn perigo fantasma" onclick={sairDaSala}>Sair desta sala</button>
     </div>
   </div>
 {/if}
@@ -102,7 +119,7 @@
   </button>
 {/if}
 
-{#if mostrandoRoleta && jogo.roleta}
+{#if mostrandoRoleta && jogo.roleta && !jogo.modoControle}
   {@const est = ESTACOES[estacaoRoleta]}
   <button class="fundo-roleta" onclick={fecharRoleta} aria-label="Fechar roleta">
     <div class="roleta" class:parou>

@@ -6,7 +6,7 @@ import type {
 } from '../tipos';
 import { ESTACOES, formatarReais as rs, LISTA_ESTACOES } from '../meta';
 import {
-  calcularAluguel, construcaoAposVenda, custoDeshipoteca, custoIncorporacao, erroConstruir, erroDeshipotecar,
+  calcularAluguel, construcaoAposVenda, custoDeshipoteca, custoIncorporacao, lanceMinimo, erroConstruir, erroDeshipotecar,
   erroHipotecar, erroIncorporar, erroVenderConstrucao, patrimonio, proximaConstrucao, somaDados,
 } from './regras';
 import {
@@ -666,7 +666,7 @@ function darLance(x: Exec, j: number, valor: number): void {
   const p = x.s.jogadores[j];
   if (!Number.isInteger(valor) || valor <= 0) falha('O lance precisa ser um valor inteiro em reais.');
   if (L.lider === p.id) falha('Você já tem o maior lance.');
-  if (valor <= L.lanceAtual) falha(`O lance precisa ser maior que ${rs(L.lanceAtual)}.`);
+  if (valor < lanceMinimo(L)) falha(`O lance precisa ser maior que ${rs(L.lanceAtual)}.`);
   if (valor > p.dinheiro) falha(`Você só tem ${rs(p.dinheiro)}.`);
   L.lanceAtual = valor;
   L.lider = p.id;

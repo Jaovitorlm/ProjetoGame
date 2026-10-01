@@ -1,8 +1,8 @@
 <script lang="ts">
   import { ESTACOES, PEOES, TABULEIRO } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
-  import { corDaCasa, iconeCasa } from '../lib/tabuleiro';
-  import BarraAcao from './BarraAcao.svelte';
+  import { casaEmDestaque, corDaCasa, iconeCasa } from '../lib/tabuleiro';
+  import BarraAcao, { type Atalho } from './BarraAcao.svelte';
   import CasaDetalhe from './CasaDetalhe.svelte';
   import Centro from './Centro.svelte';
   import Cronometro from './Cronometro.svelte';
@@ -24,14 +24,15 @@
   const pub = $derived(jogo.publico!);
   const daVez = $derived(pub.jogadores[pub.vez]);
   const est = $derived(ESTACOES[pub.estacao]);
-  const modoControle = $derived(!!jogo.sala?.telaPrincipalAtiva);
+  const modoControle = $derived(jogo.modoControle);
   const eu = $derived(jogo.eu);
-  const destaque = $derived(pub.compraPendente?.pos ?? pub.leilao?.pos ?? null);
+  const destaque = $derived(casaEmDestaque(pub));
 
   let aberto = $state<Aberto | null>(null);
   let casaAberta = $state(0);
   let ampliado = $state(false);
-  let minimizado = $state<Automatico | null>(null);
+  /** Chave do painel automático que o jogador minimizou; um leilão, votação ou dívida nova reabre sozinho. */
+  let chaveMinimizada = $state<string | null>(null);
 
   // Leilão e votação abrem sozinhos para todos; a dívida, só para quem deve.
   const automatico = $derived.by((): Automatico | null => {
@@ -41,25 +42,33 @@
     return null;
   });
 
-  $effect(() => {
-    if (automatico !== minimizado && minimizado !== null) minimizado = null;
+  const chaveAutomatico = $derived.by((): string | null => {
+    if (automatico === 'leilao') return `leilao:${pub.leilao?.pos}`;
+    if (automatico === 'votacao') return `votacao:${pub.votacao?.alvo}`;
+    if (automatico === 'divida') return `divida:${pub.divida?.motivo}`;
+    return null;
   });
+  const minimizado = $derived(chaveAutomatico !== null && chaveMinimizada === chaveAutomatico);
 
-  const mostrarAutomatico = $derived(automatico !== null && minimizado !== automatico && aberto === null);
+  const mostrarAutomatico = $derived(automatico !== null && !minimizado && aberto === null);
   const rotuloAutomatico = $derived(
-    automatico && minimizado === automatico
+    automatico && minimizado
       ? { leilao: '🔨 Voltar ao leilão', votacao: '🗳️ Votar no desafio', divida: '⚠️ Resolver dívida' }[automatico]
       : null,
   );
+
+  function minimizar() {
+    chaveMinimizada = chaveAutomatico;
+  }
 
   function abrirCasa(pos: number) {
     casaAberta = pos;
     aberto = 'casa';
   }
 
-  function abrirAtalho(p: 'negociar' | 'jogadores' | 'historico' | 'automatico') {
+  function abrirAtalho(p: Atalho) {
     if (p === 'automatico') {
-      minimizado = null;
+      chaveMinimizada = null;
       aberto = null;
     } else {
       aberto = p;
@@ -83,7 +92,7 @@
       <span class="estacao-nome">{est.nome}</span>
     </button>
     <div class="direita">
-      <span class="dados-topo"><Dados dados={pub.ultimosDados} rolagem={jogo.rolagem} /></span>
+      <span class="dados-topo"><Dados dados={pub.ultimosDados} rolagem={jogo.rolagem} animar={!modoControle} /></span>
       <Cronometro prazo={pub.prazoTurno} />
     </div>
   </header>
@@ -153,11 +162,11 @@
 
 {#if mostrarAutomatico}
   {#if automatico === 'leilao'}
-    <Leilao aoMinimizar={() => (minimizado = 'leilao')} />
+    <Leilao aoMinimizar={minimizar} />
   {:else if automatico === 'votacao'}
-    <Votacao aoMinimizar={() => (minimizado = 'votacao')} />
+    <Votacao aoMinimizar={minimizar} />
   {:else if automatico === 'divida'}
-    <Divida aoMinimizar={() => (minimizado = 'divida')} aoNegociar={() => (aberto = 'negociar')} />
+    <Divida aoMinimizar={minimizar} aoNegociar={() => (aberto = 'negociar')} />
   {/if}
 {/if}
 

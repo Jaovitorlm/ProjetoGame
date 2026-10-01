@@ -3,7 +3,6 @@
   "short_name": "BI Uberlândia",
   "start_url": "/",
   "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#141821",
   "theme_color": "#141821",
   "lang": "pt-BR",

@@ -1,10 +1,8 @@
-// Modo de demonstração (?demo=1, ?demo=leilao, ...): monta um estado de exemplo à mão
-// para ver a interface sem servidor. Nenhuma ação é enviada.
+// Modo demonstração (?demo=1, ?demo=leilao, ...): estado de exemplo montado à mão para revisar telas e tirar screenshots sem servidor.
 import {
-  REGRAS_PADRAO, TABULEIRO, CARTAS,
-  type EstadoPrivado, type EstadoPublico, type Evento, type Posse,
+  REGRAS_PADRAO, TABULEIRO, CARTAS, ehCompravel,
+  type EstadoPrivado, type EstadoPublico, type Evento, type JogadorId, type Posse, type SalaPublica,
 } from '@bi/shared';
-import type { SalaPublica } from '@bi/shared';
 
 export type CenarioDemo =
   | 'rolar' | 'compra' | 'leilao' | 'votacao' | 'divida' | 'pos' | 'cadeia' | 'fim' | 'lobby' | 'controle' | 'outro';
@@ -13,7 +11,7 @@ export interface PacoteDemo {
   sala: SalaPublica;
   publico: EstadoPublico | null;
   privado: EstadoPrivado | null;
-  meuId: string;
+  meuId: JogadorId;
   eventos: Evento[];
 }
 
@@ -25,9 +23,7 @@ export function montarDemo(cenario: string): PacoteDemo {
   ];
   const posses: Record<number, Posse> = {};
   for (const casa of TABULEIRO) {
-    if (casa.tipo === 'propriedade' || casa.tipo === 'transporte' || casa.tipo === 'servico') {
-      posses[casa.pos] = { dono: null, construcoes: 0, hipotecada: false };
-    }
+    if (ehCompravel(casa)) posses[casa.pos] = { dono: null, construcoes: 0, hipotecada: false };
   }
   const dar = (pos: number, dono: string, construcoes = 0, hipotecada = false) => {
     posses[pos] = { dono, construcoes, hipotecada };

@@ -42,6 +42,10 @@ export interface Casa {
   /** Valor a receber/pagar (inicio, imposto, receba). */
   valor?: number;
   texto?: string;
+  /** Nome curto para as casas pequenas do tabuleiro no celular. */
+  curto?: string;
+  /** Ícone das casas sem grupo de cor (cantos, cartas, companhias). */
+  icone?: string;
 }
 
 // Cartas

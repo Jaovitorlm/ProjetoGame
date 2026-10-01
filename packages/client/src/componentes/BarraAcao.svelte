@@ -1,10 +1,13 @@
+<script lang="ts" module>
+  /** Painéis que a barra pede para abrir ('automatico' = voltar ao leilão, à votação ou à dívida minimizados). */
+  export type Atalho = 'negociar' | 'jogadores' | 'historico' | 'automatico';
+</script>
+
 <script lang="ts">
   // Barra de ação fixa embaixo: os botões vêm de acoesDisponiveis (o motor decide o que pode).
   import { acoesDisponiveis, formatarReais, type Acao } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
-  import { nomeJogador } from '../lib/eventos';
-
-  type Atalho = 'negociar' | 'jogadores' | 'historico' | 'automatico';
+  import { nomeJogador } from '../lib/jogadores';
 
   let { abrir, rotuloAutomatico }: { abrir: (p: Atalho) => void; rotuloAutomatico: string | null } = $props();
 
@@ -13,13 +16,10 @@
   const propostasRecebidas = $derived(jogo.privado?.propostas.filter((p) => p.para === jogo.meuId).length ?? 0);
   const daVez = $derived(pub.jogadores[pub.vez]);
 
-  let enviando = $state(false);
   let confirmandoFalencia = $state(false);
 
-  async function fazer(acao: Acao) {
-    enviando = true;
-    await jogo.acao(acao);
-    enviando = false;
+  async function falir() {
+    await jogo.acao({ tipo: 'declarar_falencia' });
     confirmandoFalencia = false;
   }
 
@@ -55,7 +55,7 @@
     <div class="confirma">
       <span>Declarar falência? Você sai da partida.</span>
       <div class="linha">
-        <button class="btn perigo" disabled={enviando} onclick={() => fazer({ tipo: 'declarar_falencia' })}>Sim, falir</button>
+        <button class="btn perigo" disabled={jogo.enviando} onclick={falir}>Sim, falir</button>
         <button class="btn" onclick={() => (confirmandoFalencia = false)}>Não</button>
       </div>
     </div>
@@ -65,7 +65,7 @@
         <button class="btn primario" onclick={() => abrir('automatico')}>{rotuloAutomatico}</button>
       {/if}
       {#each principais as b (b.acao.tipo)}
-        <button class="btn {b.classe}" disabled={enviando} onclick={() => fazer(b.acao)}>{b.rotulo}</button>
+        <button class="btn {b.classe}" disabled={jogo.enviando} onclick={() => jogo.acao(b.acao)}>{b.rotulo}</button>
       {/each}
       {#if acoes.has('declarar_falencia')}
         <button class="btn perigo pequeno-f" onclick={() => (confirmandoFalencia = true)}>Falência</button>

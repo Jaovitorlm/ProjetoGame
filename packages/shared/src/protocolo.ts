@@ -25,6 +25,13 @@ export interface SalaPublica {
   url: string;
 }
 
+/** Item da lista de salas abertas (tela principal escolhendo a sala). */
+export interface ResumoSala {
+  codigo: string;
+  status: SalaPublica['status'];
+  jogadores: number;
+}
+
 export interface PacoteEstado {
   publico: EstadoPublico;
   /** Ausente para a tela principal. */
@@ -46,7 +53,7 @@ export interface ClienteParaServidor {
   acao: (acao: Acao, ack: (r: Ack) => void) => void;
   /** Tela principal: só recebe estado público. */
   tela_entrar: (dados: { sala: string }, ack: (r: Ack) => void) => void;
-  listar_salas: (ack: (r: Ack<{ salas: { codigo: string; status: SalaPublica['status']; jogadores: number }[] }>) => void) => void;
+  listar_salas: (ack: (r: Ack<{ salas: ResumoSala[] }>) => void) => void;
 }
 
 /** Eventos que o servidor envia. */

@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { TABULEIRO, acoesDisponiveis, formatarReais, type Acao } from '@bi/shared';
+  import { TABULEIRO, acoesDisponiveis, acoesNaCasa, formatarReais } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
-  import { nomeJogador } from '../lib/eventos';
+  import { nomeJogador } from '../lib/jogadores';
   import { possesDe } from '../lib/tabuleiro';
   import ChipPosse from './ChipPosse.svelte';
   import Painel from './Painel.svelte';
@@ -17,12 +17,6 @@
   const minhas = $derived(jogo.meuId ? possesDe(pub, jogo.meuId) : []);
 
   let confirmandoFalencia = $state(false);
-  let enviando = $state(false);
-  async function fazer(acao: Acao) {
-    enviando = true;
-    await jogo.acao(acao);
-    enviando = false;
-  }
 </script>
 
 <Painel titulo="⚠️ Dívida" aoFechar={aoMinimizar} rotuloFechar="Ver mesa" cor="var(--vermelho)">
@@ -33,7 +27,7 @@
     </p>
     <ul class="credores">
       {#each divida.credores as c, i (i)}
-        <li>{formatarReais(c.valor)} para {nomeJogador(pub, c.para)}</li>
+        <li>{formatarReais(c.valor)} para {nomeJogador(pub, c.para ?? 'banco')}</li>
       {/each}
     </ul>
     {#if divida.motivo}<p class="fraco">{divida.motivo}</p>{/if}
@@ -47,15 +41,15 @@
       <h3>Levantar dinheiro</h3>
       <ul class="posses">
         {#each minhas as pos (pos)}
-          {@const p = pub.posses[pos]}
+          {@const naCasa = jogo.meuId ? acoesNaCasa(pub, jogo.meuId, pos) : []}
           <li>
             <ChipPosse {pos} />
-            {#if p.construcoes > 0 && acoes.has('vender_construcao')}
-              <button class="btn pequeno" disabled={enviando} onclick={() => fazer({ tipo: 'vender_construcao', pos })}>
+            {#if naCasa.includes('vender_construcao')}
+              <button class="btn pequeno" disabled={jogo.enviando} onclick={() => jogo.acao({ tipo: 'vender_construcao', pos })}>
                 Vender construção
               </button>
-            {:else if !p.hipotecada && acoes.has('hipotecar')}
-              <button class="btn pequeno" disabled={enviando} onclick={() => fazer({ tipo: 'hipotecar', pos })}>
+            {:else if naCasa.includes('hipotecar')}
+              <button class="btn pequeno" disabled={jogo.enviando} onclick={() => jogo.acao({ tipo: 'hipotecar', pos })}>
                 Hipotecar +{formatarReais(TABULEIRO[pos].hipoteca ?? 0)}
               </button>
             {/if}
@@ -66,14 +60,14 @@
       </ul>
 
       <button class="btn" onclick={aoNegociar}>🤝 Negociar com alguém</button>
-      <button class="btn verde" disabled={enviando || !acoes.has('pagar_divida')} onclick={() => fazer({ tipo: 'pagar_divida' })}>
+      <button class="btn verde" disabled={jogo.enviando || !acoes.has('pagar_divida')} onclick={() => jogo.acao({ tipo: 'pagar_divida' })}>
         Pagar dívida
       </button>
       {#if confirmandoFalencia}
         <div class="confirma">
           <p>Tem certeza? Você sai do jogo e suas posses vão para quem você deve.</p>
           <div class="linha">
-            <button class="btn perigo" disabled={enviando} onclick={() => fazer({ tipo: 'declarar_falencia' })}>Sim, falir</button>
+            <button class="btn perigo" disabled={jogo.enviando} onclick={() => jogo.acao({ tipo: 'declarar_falencia' })}>Sim, falir</button>
             <button class="btn" onclick={() => (confirmandoFalencia = false)}>Não</button>
           </div>
         </div>

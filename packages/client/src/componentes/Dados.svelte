@@ -1,5 +1,6 @@
 <script lang="ts">
-  let { dados, rolagem = 0 }: { dados: [number, number] | null; rolagem?: number } = $props();
+  // `animar` falso no modo controle: com tela principal, a rolagem anima na tela grande.
+  let { dados, rolagem = 0, animar = true }: { dados: [number, number] | null; rolagem?: number; animar?: boolean } = $props();
 
   const PONTOS: Record<number, number[]> = {
     1: [4],
@@ -15,7 +16,7 @@
   {#key rolagem}
     <span class="dados" aria-label={`Dados: ${dados[0]} e ${dados[1]}`}>
       {#each dados as d, i (i)}
-        <span class="dado">
+        <span class="dado" class:animar>
           {#each Array.from({ length: 9 }, (_, k) => k) as k (k)}
             <span class="casinha">{#if PONTOS[d]?.includes(k)}<span class="ponto"></span>{/if}</span>
           {/each}
@@ -37,9 +38,9 @@
     grid-template-rows: repeat(3, 1fr);
     padding: 0.18em;
     box-shadow: 0 0.1em 0 #b9ae95;
-    animation: rolar .5s ease-out;
   }
-  .dado:nth-child(2) { animation-delay: .05s; }
+  .dado.animar { animation: rolar .5s ease-out; }
+  .dado.animar:nth-child(2) { animation-delay: .05s; }
   .casinha { display: grid; place-items: center; }
   .ponto { width: 0.32em; height: 0.32em; border-radius: 50%; background: var(--tinta); }
   @keyframes rolar {

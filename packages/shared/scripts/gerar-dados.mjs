@@ -63,6 +63,26 @@ const board = [
 ];
 if (board.length !== 40 || board.some((c, i) => c.pos !== i)) throw new Error('tabuleiro inválido');
 
+// Nome curto (casas pequenas do tabuleiro no celular) e ícone das casas sem grupo de cor.
+const CURTOS = [
+  'Marco Zero', 'Cruzeiro', 'Sorte ou Revés', 'Tapuirama', 'IPTU', 'Terminal', 'Luizote', 'Previsão', 'Canaã', 'Planalto',
+  'Cadeia', 'Roosevelt', 'CEMIG', 'Pacaembu', 'Marta Helena', 'Aeroporto', 'Custódio', 'Sorte ou Revés', 'Segismundo', 'Tibery',
+  'Sabiá', 'João Pinheiro', 'Previsão', 'João Naves', 'Afonso Pena', 'Algar', 'Umuarama', 'Santa Mônica', 'DMAE', 'UFU',
+  'Vá p/ Cadeia', 'Patrimônio', 'Fundinho', 'Sorte ou Revés', 'Rondon', 'Rodoviária', 'Praia Clube', 'Karaíba', 'Camaru', 'Morada',
+];
+const ICONES_TIPO = {
+  inicio: '🏁', sorte_reves: '❓', previsao_tempo: '🌦️', imposto: '🧾', receba: '🐂',
+  cadeia: '🚔', parada_livre: '🌳', va_para_cadeia: '👮',
+};
+const ICONES_POS = { 5: '🚌', 15: '✈️', 35: '🚍', 12: '💡', 25: '📶', 28: '💧', 36: '🏐' };
+if (CURTOS.length !== 40) throw new Error('nomes curtos incompletos');
+for (const c of board) {
+  c.curto = CURTOS[c.pos];
+  const icone = ICONES_POS[c.pos] ?? ICONES_TIPO[c.tipo];
+  if (icone) c.icone = icone;
+  else if (c.tipo !== 'propriedade') throw new Error(`casa ${c.pos} sem ícone`);
+}
+
 const s = (id, texto, efeito) => ({ id, tipo: 'sorte', texto, efeito });
 const r = (id, texto, efeito) => ({ id, tipo: 'reves', texto, efeito });
 const cards = [

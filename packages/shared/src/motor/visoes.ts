@@ -1,7 +1,7 @@
 // O que cada cliente pode ver e fazer: visões pública e privada e a lista de ações disponíveis.
 import type { Acao, EstadoJogo, EstadoPrivado, EstadoPublico, Evento, JogadorId } from '../tipos';
 import {
-  erroConstruir, erroDeshipotecar, erroHipotecar, erroIncorporar, erroVenderConstrucao,
+  erroConstruir, erroDeshipotecar, erroHipotecar, erroIncorporar, erroVenderConstrucao, lanceMinimo,
 } from './regras';
 import { FIANCA, ID_HABEAS_CORPUS, POSICOES_COMPRAVEIS, type EstadoLeitura } from './tabuleiro';
 
@@ -73,7 +73,7 @@ export function acoesDisponiveis(estado: EstadoJogo | EstadoPublico, jogador: Jo
     case 'leilao': {
       const L = estado.leilao;
       if (!L || !L.ativos.includes(p.id) || L.lider === p.id) break;
-      if (p.dinheiro > L.lanceAtual) acoes.push('lance');
+      if (p.dinheiro >= lanceMinimo(L)) acoes.push('lance');
       acoes.push('desistir_leilao');
       break;
     }
@@ -105,4 +105,15 @@ export function acoesDisponiveis(estado: EstadoJogo | EstadoPublico, jogador: Jo
     if (estado.propostas.some((t) => t.de === p.id)) acoes.push('cancelar_troca');
   }
   return acoes;
+}
+
+/**
+ * Ações de gestão (construir, vender construção, hipotecar, tirar hipoteca, Incorporadora) que `jogador`
+ * pode fazer agora na casa `pos`. Vale a fase e a vez de `acoesDisponiveis` e as validações da casa.
+ */
+export function acoesNaCasa(estado: EstadoJogo | EstadoPublico, jogador: JogadorId, pos: number): Acao['tipo'][] {
+  const j = estado.jogadores.findIndex((p) => p.id === jogador);
+  if (j < 0) return [];
+  const disponiveis = acoesDisponiveis(estado, jogador);
+  return GESTAO.filter(([tipo, erro]) => disponiveis.includes(tipo) && erro(estado, j, pos) === null).map(([tipo]) => tipo);
 }

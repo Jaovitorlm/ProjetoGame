@@ -1,6 +1,6 @@
 // Regras de leitura: aluguel, estações, patrimônio e validações de construção, hipoteca e Incorporadora.
 // Nada aqui altera o estado; funciona com o estado completo e com o público.
-import type { Estacao, Grupo, JogadorId } from '../tipos';
+import type { Estacao, Grupo, JogadorId, Leilao } from '../tipos';
 import { formatarReais as rs, GRUPOS } from '../meta';
 import {
   casasDoGrupo, casasDoTipo, ehCompravel, nivel, POS, TABULEIRO, type EstadoLeitura,
@@ -98,6 +98,11 @@ export function custoDeshipoteca(pos: number): number {
  */
 export function custoIncorporacao(pos: number): number {
   return 2 * TABULEIRO[pos].preco!;
+}
+
+/** Menor lance aceito no leilão agora (precisa passar do lance atual). */
+export function lanceMinimo(leilao: Leilao): number {
+  return leilao.lanceAtual + 1;
 }
 
 /** Próximo valor de `construcoes` ao construir. */

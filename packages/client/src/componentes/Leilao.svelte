@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { PEOES, TABULEIRO, acoesDisponiveis, formatarReais } from '@bi/shared';
+  import { PEOES, TABULEIRO, acoesDisponiveis, formatarReais, lanceMinimo } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
-  import { nomeJogador } from '../lib/eventos';
+  import { nomeJogador } from '../lib/jogadores';
   import { corDaCasa } from '../lib/tabuleiro';
   import Painel from './Painel.svelte';
 
@@ -13,7 +13,9 @@
   const eu = $derived(jogo.eu);
   const acoes = $derived(jogo.meuId ? acoesDisponiveis(pub, jogo.meuId) : []);
   const possoDarLance = $derived(acoes.includes('lance'));
+  const possoDesistir = $derived(acoes.includes('desistir_leilao'));
   const souLider = $derived(leilao.lider === jogo.meuId);
+  const minimo = $derived(lanceMinimo(leilao));
   const nomesAtivos = $derived(
     leilao.ativos
       .map((id) => pub.jogadores.find((x) => x.id === id))
@@ -23,22 +25,10 @@
   );
 
   let livre = $state<number | null>(null);
-  let enviando = $state(false);
 
+  // O botão só desabilita abaixo do mínimo; quem valida o lance é o servidor.
   async function lance(valor: number) {
-    if (!valor || valor <= leilao.lanceAtual) {
-      jogo.aviso(`O lance precisa passar de ${formatarReais(leilao.lanceAtual)}.`, 'erro');
-      return;
-    }
-    enviando = true;
     if (await jogo.acao({ tipo: 'lance', valor })) livre = null;
-    enviando = false;
-  }
-
-  async function desistir() {
-    enviando = true;
-    await jogo.acao({ tipo: 'desistir_leilao' });
-    enviando = false;
   }
 </script>
 
@@ -65,7 +55,7 @@
       <p class="saldo">Seu dinheiro: <span class="dinheiro">{formatarReais(eu?.dinheiro ?? 0)}</span></p>
       <div class="rapidos">
         {#each [10, 50, 100] as inc (inc)}
-          <button class="btn primario" disabled={enviando || souLider} onclick={() => lance(leilao.lanceAtual + inc)}>
+          <button class="btn primario" disabled={jogo.enviando || souLider} onclick={() => lance(leilao.lanceAtual + inc)}>
             +{inc}
           </button>
         {/each}
@@ -75,16 +65,22 @@
           class="campo"
           type="number"
           inputmode="numeric"
-          min={leilao.lanceAtual + 1}
+          min={minimo}
           placeholder="Outro valor"
           bind:value={livre}
           aria-label="Valor do lance"
         />
-        <button class="btn verde" disabled={enviando || !livre || souLider} onclick={() => lance(livre ?? 0)}>Dar lance</button>
+        <button class="btn verde" disabled={jogo.enviando || !livre || livre < minimo || souLider} onclick={() => lance(livre ?? 0)}>
+          Dar lance
+        </button>
       </div>
-      <button class="btn perigo" disabled={enviando} onclick={desistir}>Desistir</button>
+    {:else if possoDesistir}
+      <p class="espera">Seu dinheiro não passa de {formatarReais(leilao.lanceAtual)}.</p>
+    {/if}
+    {#if possoDesistir}
+      <button class="btn perigo" disabled={jogo.enviando} onclick={() => jogo.acao({ tipo: 'desistir_leilao' })}>Desistir</button>
     {:else}
-      <p class="espera">Você está fora deste leilão. Aguarde os outros...</p>
+      <p class="espera">{souLider ? 'Seu lance está na frente. Aguarde os outros...' : 'Você está fora deste leilão. Aguarde os outros...'}</p>
     {/if}
   </div>
 </Painel>

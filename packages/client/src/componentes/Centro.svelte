@@ -2,7 +2,7 @@
   // Centro do tabuleiro: estação atual, dados e o último acontecimento.
   import { ESTACOES } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
-  import { nomeJogador } from '../lib/eventos';
+  import { nomeJogador } from '../lib/jogadores';
   import Dados from './Dados.svelte';
 
   let { grande = false, aoTocarEstacao }: { grande?: boolean; aoTocarEstacao?: () => void } = $props();
