@@ -4,7 +4,7 @@ cd /d "%~dp0"
 title Banco Imobiliario Uberlandia
 chcp 65001 >nul
 
-where pnpm >/dev/null 2>nul
+where pnpm >nul 2>nul
 if errorlevel 1 (
   echo.
   echo O pnpm nao foi encontrado. Instale o Node.js LTS e depois rode: npm install -g pnpm
