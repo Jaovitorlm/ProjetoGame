@@ -99,6 +99,7 @@ Os bots são simples; servem para comparar regras, não para prever a duração 
 
 ## Próximos passos
 
+- **Interrompido no fim da sessão (limite de uso):** a mesa 3D tinha começado num git worktree separado (`.claude/worktrees/`, branch própria), mas o agente foi parado antes de terminar. Esse trabalho está incompleto e possivelmente sem commit: confira com `git worktree list`; se não servir, apague com `git worktree remove --force <caminho>`. O `main` não foi afetado. Também não deu tempo de testar no WebKit (motor do Safari) pelo Playwright.
 - Etapa 5/6: mesa 3D com Three.js/Threlte e arte provisória, visão POV no celular e mesa inteira na tela principal (base do `prototipos/conceito-3d.html`).
 - Etapa 7: estações com clima, partículas e roleta animada.
 - Etapa 9: PWA com `vite-plugin-pwa`, sons.
