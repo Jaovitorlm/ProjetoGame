@@ -26,8 +26,6 @@ export function planejar(eventos: Evento[]): Passo[] {
         break;
       }
       case 'passou_inicio':
-        passos.push({ tipo: 'moedas', de: null, para: ev.jogador, valor: ev.valor });
-        break;
       case 'recebeu':
         passos.push({ tipo: 'moedas', de: null, para: ev.jogador, valor: ev.valor });
         break;
@@ -110,7 +108,11 @@ export class FilaAnimacoes {
 
   enfileirar(lote: Lote): void {
     if (!this.rodando && lote.passos.length === 0) {
-      this.deps.aplicarFinal(lote.publico);
+      try {
+        this.deps.aplicarFinal(lote.publico);
+      } catch (erro) {
+        this.deps.aoErro(erro);
+      }
       return;
     }
     this.lotes.push(lote);
@@ -129,20 +131,25 @@ export class FilaAnimacoes {
     return this.aceleracao * (atrasados >= LOTES_PARA_ACELERAR ? 2 + atrasados : 1 + atrasados * 0.5);
   }
 
+  /** Um erro (de animação ou ao mostrar o estado) é relatado, mas não pode travar a fila. */
+  private async tentar(trabalho: () => Promise<void> | void): Promise<void> {
+    try {
+      await trabalho();
+    } catch (erro) {
+      this.deps.aoErro(erro);
+    }
+  }
+
   private async rodar(): Promise<void> {
     this.rodando = true;
     try {
       while (this.lotes.length) {
         const lote = this.lotes[0];
         for (const passo of lote.passos) {
-          try {
-            await this.deps.executar(passo, { instantaneo: this.pulando, velocidade: this.velocidade() });
-          } catch (erro) {
-            this.deps.aoErro(erro);
-          }
+          await this.tentar(() => this.deps.executar(passo, { instantaneo: this.pulando, velocidade: this.velocidade() }));
         }
         this.lotes.shift();
-        this.deps.aplicarFinal(lote.publico);
+        await this.tentar(() => this.deps.aplicarFinal(lote.publico));
       }
     } finally {
       this.rodando = false;

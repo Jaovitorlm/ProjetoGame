@@ -4,5 +4,6 @@ export { TABULEIRO, CARTAS, ehCompravel } from './motor/tabuleiro';
 export { criarPartida, aplicarAcao } from './motor/nucleo';
 export { acoesDisponiveis, acoesNaCasa, eventosVisiveis, visaoPublica, visaoPrivada } from './motor/visoes';
 export {
-  calcularAluguel, custoDeshipoteca, custoIncorporacao, patrimonio, seloEstacao, somaDados,
+  calcularAluguel, custoDeshipoteca, custoIncorporacao, patrimonio, seloEstacao, somaDados, tomSeloEstacao,
+  type TomSelo,
 } from './motor/regras';

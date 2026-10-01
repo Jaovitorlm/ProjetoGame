@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calcularAluguel, patrimonio, seloEstacao } from '../src/index';
+import { calcularAluguel, patrimonio, seloEstacao, tomSeloEstacao } from '../src/index';
 import { ctxCom, dados, dar, eventosDo, jog, ok, partida } from './ajuda';
 
 describe('calcularAluguel', () => {
@@ -121,5 +121,16 @@ describe('cair em casa com dono', () => {
     s.posses[6].construcoes = 2;
     s.posses[8].hipotecada = true;
     expect(patrimonio(s, 'ana')).toBe(1500 + 100 + 100 + 100 - 50);
+  });
+});
+
+describe('tomSeloEstacao', () => {
+  it('diz se o efeito aumenta, reduz, zera ou dá bônus', () => {
+    const em = (estacao: 'seco' | 'chuvas' | 'camaru') => partida({}, 2, (e) => { e.estacao = estacao; });
+    expect(tomSeloEstacao(em('seco'), 28)).toBe('aumenta');
+    expect(tomSeloEstacao(em('seco'), 1)).toBe('reduz');
+    expect(tomSeloEstacao(em('chuvas'), 34)).toBe('zera');
+    expect(tomSeloEstacao(em('camaru'), 38)).toBe('bonus');
+    expect(tomSeloEstacao(em('seco'), 6)).toBeNull();
   });
 });

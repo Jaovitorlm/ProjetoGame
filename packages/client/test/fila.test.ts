@@ -137,4 +137,35 @@ describe('FilaAnimacoes', () => {
     expect(registro).toEqual(['erro', 'final:3']);
     expect(fila.ocupada).toBe(false);
   });
+
+  it('erro ao aplicar o estado final é relatado e o próximo lote continua', async () => {
+    const registro: string[] = [];
+    const fila = new FilaAnimacoes({
+      executar: () => Promise.resolve(),
+      aplicarFinal: (p) => {
+        registro.push(`final:${p.versao}`);
+        if (p.versao === 1) throw new Error('falhou');
+      },
+      aoPular: () => {},
+      aoErro: () => registro.push('erro'),
+    });
+    fila.enfileirar(lote(1, 'dados'));
+    fila.enfileirar(lote(2, 'dados'));
+    await tick();
+    expect(registro).toEqual(['final:1', 'erro', 'final:2']);
+    expect(fila.ocupada).toBe(false);
+  });
+
+  it('pular no meio de um movimento marca a fila como pulada e ainda entrega o estado final', async () => {
+    const { fila, registro, liberar } = montar();
+    fila.enfileirar(lote(5, 'mover'));
+    await tick();
+    expect(fila.pulada).toBe(false);
+    fila.pular();
+    expect(fila.pulada).toBe(true);
+    liberar.splice(0).forEach((l) => l());
+    await tick();
+    expect(registro.at(-1)).toBe('final:5');
+    expect(fila.pulada).toBe(false);
+  });
 });

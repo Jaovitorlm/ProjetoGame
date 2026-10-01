@@ -1,6 +1,6 @@
 // Aparência de cada estação na mesa. A etapa 7 (clima completo) estende `AmbienteDaEstacao`
 // com partículas, objetos 3D e som; por ora a mesa só muda céu, luz e cor da mesa.
-import type { Estacao } from '@bi/shared';
+import type { Estacao, TomSelo } from '@bi/shared';
 
 export interface AmbienteDaEstacao {
   ceu: number;
@@ -20,7 +20,13 @@ export const AMBIENTES: Record<Estacao, AmbienteDaEstacao> = {
   aulas: { ceu: 0x8ec5e8, mesa: 0x4f7a4a, luzAmbiente: 0xffffff, intensidadeAmbiente: 1.8, sol: 0xfff4dc, intensidadeSol: 3.4, rachaduras: 0 },
 };
 
-/** Selos que reduzem o aluguel aparecem em vermelho; os que aumentam, em verde. */
-export function corDoSelo(texto: string): string {
-  return texto === '½' || texto === 'R$ 0' ? '#c0392b' : '#1f9d55';
+const COR_DO_TOM: Record<TomSelo, string> = {
+  aumenta: '#1f9d55',
+  bonus: '#1f9d55',
+  reduz: '#c0392b',
+  zera: '#c0392b',
+};
+
+export function corDoTom(tom: TomSelo): string {
+  return COR_DO_TOM[tom];
 }

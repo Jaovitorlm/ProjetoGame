@@ -13,7 +13,6 @@ describe('Animador', () => {
     await Promise.resolve();
     expect(vistos.at(-1)).toBe(1);
     expect(resolvido).toBe(true);
-    expect(a.ocupado).toBe(false);
   });
 
   it('respeita o atraso antes de começar', () => {
@@ -34,6 +33,5 @@ describe('Animador', () => {
     a.completarTudo();
     await p;
     expect(ultimo).toBe(1);
-    expect(a.ocupado).toBe(false);
   });
 });

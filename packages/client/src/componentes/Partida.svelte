@@ -36,6 +36,9 @@
   let verGrade = $state(false);
   let mesaFalhou = $state(false);
   const mesa3d = $derived(!modoControle && !verGrade && !mesaFalhou);
+  /** Mesa 3D ou modo controle: as duas telas ocupam a altura toda e têm a mão de cartas embaixo. */
+  const palco = $derived(mesa3d || modoControle);
+  let chipDinheiro = $state<HTMLElement | null>(null);
   /** Chave do painel automático que o jogador minimizou; uma votação ou dívida nova reabre sozinha. */
   let chaveMinimizada = $state<string | null>(null);
 
@@ -86,7 +89,7 @@
   }
 </script>
 
-<div class="partida" class:minha-vez={jogo.minhaVez} class:mesa3d>
+<div class="partida" class:minha-vez={jogo.minhaVez} class:mesa3d={palco}>
   <header class="topo">
     <div class="vez" style:--cor={daVez?.cor}>
       <span class="emoji">{daVez ? PEOES[daVez.peao].emoji : ''}</span>
@@ -105,23 +108,54 @@
     </div>
   </header>
 
-  {#if mesa3d}
+  {#if palco}
     <div class="palco">
-      <Mesa3D layout="pov" aoTocarCasa={abrirCasa} aoFalhar={falhaNaMesa} />
-      <p class="ticker" aria-live="polite">{jogo.feed[0]?.texto ?? 'Rolem os dados, uai!'}</p>
-      <div class="atalhos">
-        {#if eu}
-          <button class="btn pequeno dinheiro-chip" onclick={() => (aberto = 'carteira')} aria-label="Minha carteira e posses">
-            💰 {formatarReais(eu.dinheiro)}
-          </button>
-        {/if}
-        <button class="btn pequeno" onclick={() => (verGrade = true)}>▦ Ver em grade</button>
-      </div>
+      {#if mesa3d}
+        <Mesa3D layout="pov" aoTocarCasa={abrirCasa} aoFalhar={falhaNaMesa} alvoDasMoedas={() => chipDinheiro} />
+        <p class="ticker" aria-live="polite">{jogo.feed[0]?.texto ?? 'Rolem os dados, uai!'}</p>
+        <div class="atalhos">
+          {#if eu}
+            <button bind:this={chipDinheiro} class="btn pequeno dinheiro-chip" onclick={() => (aberto = 'carteira')} aria-label="Minha carteira e posses">
+              💰 {formatarReais(eu.dinheiro)}
+            </button>
+          {/if}
+          <button class="btn pequeno" onclick={() => (verGrade = true)}>▦ Ver em grade</button>
+        </div>
+      {:else}
+        <div class="controle-rolagem">
+          <section class="controle">
+            <p class="tela-ativa">📺 O tabuleiro está na tela principal</p>
+            {#if eu}
+              {@const c = TABULEIRO[eu.pos]}
+              <button class="onde" style:--grupo={corDaCasa(c) ?? '#9aa3b5'} onclick={() => abrirCasa(eu.pos)}>
+                <span class="rotulo">Você está em</span>
+                <span class="onde-nome">{iconeCasa(c)} {c.nome}</span>
+              </button>
+              <button bind:this={chipDinheiro} class="btn dinheiro-chip" onclick={() => (aberto = 'carteira')} aria-label="Minha carteira e posses">
+                💰 {formatarReais(eu.dinheiro)}
+              </button>
+            {/if}
+            <button class="estacao-card" onclick={() => (aberto = 'estacoes')}>
+              <span class="emoji">{est.emoji}</span>
+              <span><b>{est.nome}</b><small>{est.efeito}</small></span>
+            </button>
+          </section>
+          <section class="feed" aria-label="Últimos acontecimentos">
+            <h3>Acontecendo agora</h3>
+            <ul>
+              {#each jogo.feed.slice(0, 8) as item (item.id)}
+                <li class:minha={item.minha}>{item.texto}</li>
+              {:else}
+                <li class="fraco">Rolem os dados, uai!</li>
+              {/each}
+            </ul>
+          </section>
+        </div>
+      {/if}
       <MaoCartas aoAbrirCasa={abrirCasa} />
     </div>
   {:else}
-  <main class="conteudo">
-    {#if !modoControle}
+    <main class="conteudo">
       <div class="mesa-barra">
         <span class="fraco dica">Toque numa casa para ver os detalhes</span>
         <span class="mesa-botoes">
@@ -138,39 +172,23 @@
           </Tabuleiro>
         </div>
       </div>
-    {:else}
-      <section class="controle">
-        <p class="tela-ativa">📺 O tabuleiro está na tela principal</p>
-        {#if eu}
-          {@const c = TABULEIRO[eu.pos]}
-          <button class="onde" style:--grupo={corDaCasa(c) ?? '#9aa3b5'} onclick={() => abrirCasa(eu.pos)}>
-            <span class="rotulo">Você está em</span>
-            <span class="onde-nome">{iconeCasa(c)} {c.nome}</span>
-          </button>
-        {/if}
-        <button class="estacao-card" onclick={() => (aberto = 'estacoes')}>
-          <span class="emoji">{est.emoji}</span>
-          <span><b>{est.nome}</b><small>{est.efeito}</small></span>
-        </button>
+
+      <section class="feed" aria-label="Últimos acontecimentos">
+        <h3>Acontecendo agora</h3>
+        <ul>
+          {#each jogo.feed.slice(0, 4) as item (item.id)}
+            <li class:minha={item.minha}>{item.texto}</li>
+          {:else}
+            <li class="fraco">Rolem os dados, uai!</li>
+          {/each}
+        </ul>
       </section>
-    {/if}
 
-    <section class="feed" aria-label="Últimos acontecimentos">
-      <h3>Acontecendo agora</h3>
-      <ul>
-        {#each jogo.feed.slice(0, modoControle ? 8 : 4) as item (item.id)}
-          <li class:minha={item.minha}>{item.texto}</li>
-        {:else}
-          <li class="fraco">Rolem os dados, uai!</li>
-        {/each}
-      </ul>
-    </section>
-
-    <PainelPrivado aoTocarCasa={abrirCasa} />
-  </main>
+      <PainelPrivado aoTocarCasa={abrirCasa} />
+    </main>
   {/if}
 
-  <BarraAcao abrir={abrirAtalho} {rotuloAutomatico} fixa={!mesa3d} />
+  <BarraAcao abrir={abrirAtalho} {rotuloAutomatico} fixa={!palco} />
 </div>
 
 {#if aberto === 'casa'}
@@ -264,6 +282,7 @@
   }
   .atalhos .btn { background: var(--vidro); min-height: 38px; }
   .dinheiro-chip { color: var(--sol); font-family: var(--f-display); font-size: 17px; }
+  .controle-rolagem { position: absolute; inset: 0; overflow-y: auto; padding: 8px calc(var(--seg-dir) + 8px) 150px calc(var(--seg-esq) + 8px); display: flex; flex-direction: column; gap: 10px; }
   .mesa-botoes { display: flex; gap: 6px; }
   .conteudo {
     max-width: 640px;

@@ -28,14 +28,24 @@ export function multiplicadorEstacao(estacao: Estacao, pos: number): number {
   }
 }
 
+export type TomSelo = 'aumenta' | 'reduz' | 'zera' | 'bonus';
+
+const SELOS: Record<TomSelo, string> = { aumenta: 'x2', reduz: '½', zera: 'R$ 0', bonus: 'R$ 400' };
+
+/** Efeito da estação na casa: aumenta (x2), reduz (metade), zera (sem aluguel) ou bônus (Camaru), ou null. */
+export function tomSeloEstacao(estado: EstadoLeitura, pos: number): TomSelo | null {
+  if (estado.estacao === 'camaru' && pos === POS.camaru) return 'bonus';
+  const m = multiplicadorEstacao(estado.estacao, pos);
+  if (m === 2) return 'aumenta';
+  if (m === 0.5) return 'reduz';
+  if (m === 0) return 'zera';
+  return null;
+}
+
 /** Selo da estação para a casa (ex.: "x2", "½", "R$ 0", "R$ 400"), ou null. */
 export function seloEstacao(estado: EstadoLeitura, pos: number): string | null {
-  if (estado.estacao === 'camaru' && pos === POS.camaru) return 'R$ 400';
-  const m = multiplicadorEstacao(estado.estacao, pos);
-  if (m === 2) return 'x2';
-  if (m === 0.5) return '½';
-  if (m === 0) return 'R$ 0';
-  return null;
+  const tom = tomSeloEstacao(estado, pos);
+  return tom ? SELOS[tom] : null;
 }
 
 export function grupoCompleto(s: EstadoLeitura, grupo: Grupo, dono: JogadorId): boolean {

@@ -5,14 +5,19 @@
   import { gravarLocal, jogo, lerLocal } from '../lib/conexao.svelte';
   import type { LayoutMesa } from '../mesa/camera';
   import type { CenaMesa } from '../mesa/Cena';
+  import { movimentoReduzido } from '../lib/som';
 
   let {
     layout,
     aoTocarCasa,
     aoFalhar,
+    alvoDasMoedas,
   }: {
     layout: LayoutMesa;
+    /** Abre o detalhe da casa em que a mesa está aproximada. */
     aoTocarCasa?: (pos: number) => void;
+    /** Chip de dinheiro do jogador local: as moedas que ele recebe voam até ele. */
+    alvoDasMoedas?: () => HTMLElement | null;
     /** WebGL indisponível ou cena quebrada: quem usa mostra a grade 2D. */
     aoFalhar: (erro: unknown) => void;
   } = $props();
@@ -25,7 +30,10 @@
   let ocupada = $state(false);
   let aproximado = $state(false);
   let rapido = $state(false);
-  let giroAutomatico = $state(lerLocal(CHAVE_GIRO) !== 'desligado');
+  let casaAproximada = $state<number | null>(null);
+  // Sem preferência salva, o giro segue o sistema: desligado com prefers-reduced-motion. O jogador pode ligar de propósito.
+  const preferenciaGiro = lerLocal(CHAVE_GIRO);
+  let giroAutomatico = $state(preferenciaGiro ? preferenciaGiro === 'ligado' : !movimentoReduzido());
 
   interface Lote {
     publico: EstadoPublico;
@@ -48,8 +56,12 @@
           canvas,
           layout,
           giroAutomatico,
-          aoTocarCasa,
-          aoMudarZoom: (z) => (aproximado = z),
+          jogadorLocal: () => jogo.meuId,
+          alvoDasMoedas,
+          aoMudarZoom: (z, casa) => {
+            aproximado = z;
+            casaAproximada = casa;
+          },
           aoOcupar: (o) => (ocupada = o),
           // Um passo de animação que falha não derruba a partida, mas o erro não pode sumir.
           aoErro: (erro) => queueMicrotask(() => { throw erro; }),
@@ -77,7 +89,7 @@
 
   function alternarGiro() {
     giroAutomatico = !giroAutomatico;
-    gravarLocal(CHAVE_GIRO, giroAutomatico ? null : 'desligado');
+    gravarLocal(CHAVE_GIRO, giroAutomatico ? 'ligado' : 'desligado');
     cena?.definirGiroAutomatico(giroAutomatico);
   }
 
@@ -98,15 +110,21 @@
       {/if}
       {#if aproximado}
         <button class="btn pequeno destaque" onclick={() => cena?.voltarMesa()}>↩ Voltar à mesa</button>
+        {#if casaAproximada !== null}
+          <button class="btn pequeno" onclick={() => aoTocarCasa?.(casaAproximada!)}>🔎 Detalhes da casa</button>
+        {/if}
       {/if}
       <button class="btn pequeno" aria-pressed={rapido} onclick={alternarVelocidade}>⏩ {rapido ? 'Rápido' : 'Normal'}</button>
       <button class="btn pequeno" aria-pressed={giroAutomatico} onclick={alternarGiro}>
         🔄 Giro {giroAutomatico ? 'ligado' : 'desligado'}
       </button>
     </div>
-  {:else if ocupada}
+  {:else}
     <div class="controles">
-      <button class="btn pequeno destaque" onclick={() => cena?.pular()}>⏭ Pular animação</button>
+      {#if ocupada}
+        <button class="btn pequeno destaque" onclick={() => cena?.pular()}>⏭ Pular animação</button>
+      {/if}
+      <button class="btn pequeno" aria-pressed={rapido} onclick={alternarVelocidade}>⏩ {rapido ? 'Rápido' : 'Normal'}</button>
     </div>
   {/if}
 </div>

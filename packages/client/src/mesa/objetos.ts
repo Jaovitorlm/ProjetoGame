@@ -145,40 +145,58 @@ export function criarPeao(rec: Recursos, tipo: Peao, cor: number): Group {
   return g;
 }
 
-export interface Geometrias {
+/** Geometrias e materiais das construções e das moedas: criados uma vez e só referenciados a cada uso. */
+export interface Kit {
   casa: BufferGeometry;
   telhado: BufferGeometry;
   predio: BufferGeometry;
+  topo: BufferGeometry;
   janela: BufferGeometry;
+  moeda: BufferGeometry;
+  parede: Material;
+  telhadoMat: Material;
+  predioMat: Material;
+  janelaMat: Material;
+  moedaMat: Material;
 }
 
-export function criarGeometriasDeConstrucao(rec: Recursos): Geometrias {
+export function criarKit(rec: Recursos): Kit {
   return {
     casa: rec.geo(new BoxGeometry(0.17, 0.13, 0.17)),
     telhado: rec.geo(new ConeGeometry(0.15, 0.11, 4)),
     predio: rec.geo(new BoxGeometry(0.5, 0.46, 0.2)),
+    topo: rec.geo(new BoxGeometry(0.54, 0.05, 0.24)),
     janela: rec.geo(new BoxGeometry(0.06, 0.07, 0.02)),
+    moeda: rec.geo(new CylinderGeometry(0.11, 0.11, 0.035, 16)),
+    parede: rec.material(0xfff1d0),
+    telhadoMat: rec.material(0xd64035),
+    predioMat: rec.material(0x9fb4d6),
+    janelaMat: rec.material(0xfff3b0),
+    moedaMat: rec.seguir(new MeshLambertMaterial({ color: 0xf5c542, emissive: 0x6b4a00 })),
   };
 }
 
 /** Casinha de brinquedo: paredes claras e telhado vermelho. */
-export function criarCasinha(rec: Recursos, geo: Geometrias): Group {
+export function criarCasinha(kit: Kit): Group {
   const g = new Group();
-  parte(g, geo.casa, rec.material(0xfff1d0), 0, 0.065, 0);
-  parte(g, geo.telhado, rec.material(0xd64035), 0, 0.185, 0, (m) => (m.rotation.y = Math.PI / 4));
+  parte(g, kit.casa, kit.parede, 0, 0.065, 0);
+  parte(g, kit.telhado, kit.telhadoMat, 0, 0.185, 0, (m) => (m.rotation.y = Math.PI / 4));
   return g;
 }
 
 /** Condomínio: prédio azul com janelinhas e topo vermelho. */
-export function criarCondominio(rec: Recursos, geo: Geometrias): Group {
+export function criarCondominio(kit: Kit): Group {
   const g = new Group();
-  parte(g, geo.predio, rec.material(0x9fb4d6), 0, 0.23, 0);
-  parte(g, rec.geo(new BoxGeometry(0.54, 0.05, 0.24)), rec.material(0xd64035), 0, 0.485, 0);
-  const jan = rec.material(0xfff3b0);
+  parte(g, kit.predio, kit.predioMat, 0, 0.23, 0);
+  parte(g, kit.topo, kit.telhadoMat, 0, 0.485, 0);
   for (const x of [-0.16, 0, 0.16]) {
-    for (const y of [0.14, 0.32]) parte(g, geo.janela, jan, x, y, 0.105);
+    for (const y of [0.14, 0.32]) parte(g, kit.janela, kit.janelaMat, x, y, 0.105);
   }
   return g;
+}
+
+export function criarMoeda(kit: Kit): Mesh {
+  return malha(kit.moeda, kit.moedaMat);
 }
 
 export const LADO_DADO = 0.62;
@@ -201,11 +219,3 @@ export function geometriaDoDado(rec: Recursos): BufferGeometry {
   return rec.geo(new RoundedBoxGeometry(LADO_DADO, LADO_DADO, LADO_DADO, 3, 0.09));
 }
 
-export function criarMoeda(rec: Recursos): Mesh {
-  const m = new Mesh(
-    rec.geo(new CylinderGeometry(0.11, 0.11, 0.035, 16)),
-    rec.seguir(new MeshLambertMaterial({ color: 0xf5c542, emissive: 0x6b4a00 })),
-  );
-  m.castShadow = true;
-  return m;
-}

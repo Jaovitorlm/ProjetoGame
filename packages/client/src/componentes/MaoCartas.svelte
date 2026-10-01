@@ -3,12 +3,11 @@
   import { TABULEIRO, formatarReais } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
   import { anguloDoLeque, cartasDaMao, sobreposicaoDaMao, type CartaDaMao } from '../lib/mao';
-  import { corDaCasa, iconeCasa, nomeCurto, textoConstrucoes } from '../lib/tabuleiro';
+  import { corDaCasa, iconeCasa, nomeCurto, textoConstrucoes, NIVEIS_CONSTRUCAO } from '../lib/tabuleiro';
 
   let { aoAbrirCasa }: { aoAbrirCasa: (pos: number) => void } = $props();
 
   const LARGURA_CARTA = 66;
-  const NIVEIS = ['Sem casa', '1 casa', '2 casas', '3 casas', '4 casas', 'Condomínio'];
 
   const pub = $derived(jogo.publico!);
   const mao = $derived(cartasDaMao(pub, jogo.privado, jogo.meuId));
@@ -87,7 +86,7 @@
           <table>
             <tbody>
               {#each casaAmpliada.alugueis as valor, n (n)}
-                <tr class:atual={posseAmpliada?.construcoes === n}><td>{NIVEIS[n]}</td><td>{formatarReais(valor)}</td></tr>
+                <tr class:atual={posseAmpliada?.construcoes === n}><td>{NIVEIS_CONSTRUCAO[n]}</td><td>{formatarReais(valor)}</td></tr>
               {/each}
             </tbody>
           </table>

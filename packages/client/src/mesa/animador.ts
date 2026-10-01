@@ -23,10 +23,6 @@ export class Animador {
     return this.tween(segundos, () => {});
   }
 
-  get ocupado(): boolean {
-    return this.ativos.length > 0;
-  }
-
   atualizar(dt: number): void {
     const prontos: Tween[] = [];
     for (const tw of [...this.ativos]) {

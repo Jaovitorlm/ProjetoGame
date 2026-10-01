@@ -4,7 +4,7 @@
     formatarReais, seloEstacao, somaDados, type Acao,
   } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
-  import { corDaCasa, iconeCasa, textoConstrucoes } from '../lib/tabuleiro';
+  import { corDaCasa, iconeCasa, textoConstrucoes, NIVEIS_CONSTRUCAO } from '../lib/tabuleiro';
   import Painel from './Painel.svelte';
 
   let { pos, aoFechar }: { pos: number; aoFechar: () => void } = $props();
@@ -16,7 +16,6 @@
   const selo = $derived(seloEstacao(pub, pos));
   const acoes = $derived(new Set(jogo.tipo === 'jogador' && jogo.meuId ? acoesNaCasa(pub, jogo.meuId, pos) : []));
   const aluguel = $derived(ehCompravel(casa) && posse?.dono ? calcularAluguel(pub, pos, somaDados(pub)) : null);
-  const NIVEIS = ['Sem casa', '1 casa', '2 casas', '3 casas', '4 casas', 'Condomínio'];
 
   // O motor diz o que vale nesta casa agora (acoesNaCasa); aqui só se monta o rótulo de cada botão.
   const botoes = $derived.by(() => {
@@ -81,7 +80,7 @@
           <tbody>
             {#each casa.alugueis as v, i (i)}
               <tr class:atual={posse?.construcoes === i && !!posse?.dono}>
-                <td>{NIVEIS[i]}</td>
+                <td>{NIVEIS_CONSTRUCAO[i]}</td>
                 <td>{formatarReais(v)}</td>
               </tr>
             {/each}

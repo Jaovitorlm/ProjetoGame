@@ -53,3 +53,6 @@ export function possesDe(pub: EstadoPublico, jogador: JogadorId): number[] {
     .map(([k]) => Number(k))
     .sort((a, b) => a - b);
 }
+
+/** Nomes dos níveis de construção na ordem de `Casa.alugueis`. */
+export const NIVEIS_CONSTRUCAO = ['Sem casa', '1 casa', '2 casas', '3 casas', '4 casas', 'Condomínio'];
