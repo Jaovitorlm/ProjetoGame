@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CORES_JOGADORES, REGRAS_PADRAO } from '@bi/shared';
-import { GerenciadorSalas, type SalaSalva } from '../src/salas';
+import { ERRO_INTERNO, GerenciadorSalas, type SalaSalva } from '../src/salas';
 import { motorFalso } from './motorFalso';
 
 function novo(opcoes: { agora?: () => number } = {}) {
@@ -16,8 +16,8 @@ function novo(opcoes: { agora?: () => number } = {}) {
   return { g, salvos, apagados };
 }
 
-function salaCom2() {
-  const ctx = novo();
+function salaCom2(opcoes: { agora?: () => number } = {}) {
+  const ctx = novo(opcoes);
   const a = ctx.g.criarSala('João', 'sabia');
   if (!a.ok) throw new Error(a.erro);
   const b = ctx.g.entrarSala(a.sala.codigo, 'Maria', 'viola');
@@ -213,6 +213,20 @@ describe('partida', () => {
     expect(JSON.stringify(tela)).not.toContain('carta-de-');
   });
 
+  it('erro inesperado do motor vai para o log e o jogador recebe uma mensagem genérica', () => {
+    const { g, sala, anfitriao } = salaCom2();
+    g.iniciarPartida(sala.codigo, anfitriao.id);
+    const quebrado = new GerenciadorSalas({
+      motor: { ...motorFalso, aplicarAcao: () => { throw new Error('detalhe interno secreto'); } },
+    });
+    quebrado.carregar([JSON.parse(JSON.stringify(g.paraSalvar(sala)))]);
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const r = quebrado.aplicarAcaoJogador(sala.codigo, anfitriao.id, { tipo: 'rolar' });
+    expect(r).toEqual({ ok: false, erro: ERRO_INTERNO });
+    expect(log).toHaveBeenCalled();
+    log.mockRestore();
+  });
+
   it('o responsável pelo cronômetro é o devedor numa dívida, senão o jogador da vez', () => {
     const { g, sala, anfitriao, segundo } = salaCom2();
     g.iniciarPartida(sala.codigo, anfitriao.id);
@@ -249,6 +263,55 @@ describe('salvamento e limpeza', () => {
     expect(recarregada.estado).toEqual(sala.estado);
     expect(recarregada.jogadores.every((j) => !j.conectado)).toBe(true);
     expect(outro.porToken(sala.codigo, anfitriao.token).ok).toBe(true);
+  });
+
+  it('com todos desconectados a partida pausa, e ao voltar o relógio anda pelo tempo parado', () => {
+    let agora = 1_000_000;
+    const H = 60 * 60 * 1000;
+    const { g, sala, anfitriao, segundo, salvos } = salaCom2({ agora: () => agora });
+    g.iniciarPartida(sala.codigo, anfitriao.id);
+    const { inicio, prazoTurno } = sala.estado!;
+
+    agora += 10_000;
+    g.marcarConexao(sala, anfitriao.id, false);
+    expect(sala.pausadaEm).toBeNull();
+    g.marcarConexao(sala, segundo.id, false);
+    expect(sala.pausadaEm).toBe(agora);
+    expect(salvos[salvos.length - 1].pausadaEm).toBe(agora);
+
+    agora += 5 * H;
+    g.marcarConexao(sala, segundo.id, true);
+    expect(sala.pausadaEm).toBeNull();
+    expect(sala.estado!.inicio).toBe(inicio + 5 * H);
+    expect(sala.estado!.prazoTurno).toBe(prazoTurno! + 5 * H);
+    expect(salvos[salvos.length - 1].estado?.inicio).toBe(inicio + 5 * H);
+  });
+
+  it('servidor reinicia horas depois: todos desconectados desde o carregamento e a partida não perde o tempo parado', () => {
+    let agora = 1_000_000;
+    const H = 60 * 60 * 1000;
+    const { g, sala, anfitriao, salvos } = salaCom2({ agora: () => agora });
+    g.iniciarPartida(sala.codigo, anfitriao.id);
+    agora += 60_000;
+    g.aplicarAcaoJogador(sala.codigo, anfitriao.id, { tipo: 'rolar' });
+    const salvo = JSON.parse(JSON.stringify(salvos[salvos.length - 1])) as SalaSalva;
+    const { inicio, prazoTurno } = salvo.estado!;
+
+    // O servidor caiu com os dois conectados (nada de pausa no save) e volta 8 horas depois.
+    agora += 8 * H;
+    const outro = new GerenciadorSalas({ motor: motorFalso, agora: () => agora });
+    outro.carregar([salvo]);
+    const recarregada = outro.obter(sala.codigo)!;
+    expect(recarregada.jogadores.every((j) => !j.conectado && j.desconectadoEm === agora)).toBe(true);
+    expect(recarregada.pausadaEm).toBe(salvo.ultimaAtividade);
+
+    agora += 30_000;
+    outro.marcarConexao(recarregada, anfitriao.id, true);
+    const parado = agora - salvo.ultimaAtividade;
+    expect(recarregada.estado!.inicio).toBe(inicio + parado);
+    expect(recarregada.estado!.prazoTurno).toBe(prazoTurno! + parado);
+    expect(agora - recarregada.estado!.inicio).toBeLessThan(2 * 60_000);
+    expect(recarregada.estado!.prazoTurno!).toBeGreaterThan(agora);
   });
 
   it('ignora código inválido ao carregar', () => {

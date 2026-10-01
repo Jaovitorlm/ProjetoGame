@@ -6,6 +6,7 @@ import {
   REGRAS_PADRAO,
   aplicarAcao as aplicarAcaoMotor,
   criarPartida as criarPartidaMotor,
+  eventosVisiveis,
   visaoPrivada as visaoPrivadaMotor,
   visaoPublica as visaoPublicaMotor,
 } from '@bi/shared';
@@ -29,7 +30,10 @@ export const MIN_JOGADORES = 2;
 /** Letras sem as confusas (I, O, L, U/V parecidas na fonte do celular). */
 const LETRAS_CODIGO = 'ABCDEFGHJKMNPQRSTWXYZ';
 
-// ---------------------------------------------------------------- Tipos internos
+export const SALA_NAO_ENCONTRADA = 'Sala não encontrada. Confira o código de 4 letras.';
+/** O que o jogador vê quando algo inesperado acontece no servidor (o detalhe vai só para o log). */
+export const ERRO_INTERNO = 'Deu um problema aqui no servidor, uai. Tente de novo.';
+
 
 export interface JogadorInterno {
   id: JogadorId;
@@ -57,6 +61,11 @@ export interface Sala {
   terminadaEm: number | null;
   /** Quantas telas principais estão conectadas (não é salvo). */
   telas: number;
+  /**
+   * Desde quando a partida está pausada (nenhum jogador conectado), ou null se está correndo.
+   * Enquanto pausada, o relógio da partida (fim por tempo e prazo do turno) não anda.
+   */
+  pausadaEm: number | null;
 }
 
 /** Formato salvo em disco. */
@@ -70,6 +79,8 @@ export interface SalaSalva {
   criadaEm: number;
   ultimaAtividade: number;
   terminadaEm: number | null;
+  /** Ausente em saves antigos. */
+  pausadaEm?: number | null;
 }
 
 /** As funções do motor que o servidor usa (injetáveis nos testes). */
@@ -101,7 +112,6 @@ export interface OpcoesGerenciador {
 
 const erro = (texto: string): { ok: false; erro: string } => ({ ok: false, erro: texto });
 
-// ---------------------------------------------------------------- Gerenciador
 
 export class GerenciadorSalas {
   readonly salas = new Map<string, Sala>();
@@ -141,7 +151,6 @@ export class GerenciadorSalas {
     return proxima;
   }
 
-  // ------------------------------------------------------------ Consulta
 
   obter(codigo: unknown): Sala | undefined {
     return this.salas.get(normalizarCodigo(codigo));
@@ -170,11 +179,11 @@ export class GerenciadorSalas {
   pacote(sala: Sala, jogador: JogadorId | null, eventos: Evento[] = []): PacoteEstado | null {
     if (!sala.estado) return null;
     const publico = this.motor.visaoPublica(sala.estado);
-    if (jogador === null) return { publico, eventos };
-    return { publico, privado: this.motor.visaoPrivada(sala.estado, jogador), eventos };
+    const visiveis = eventosVisiveis(eventos, jogador);
+    if (jogador === null) return { publico, eventos: visiveis };
+    return { publico, privado: this.motor.visaoPrivada(sala.estado, jogador), eventos: visiveis };
   }
 
-  // ------------------------------------------------------------ Lobby
 
   criarSala(nome: unknown, peao: unknown): Ack<{ sala: Sala; jogador: JogadorInterno }> {
     const nomeOk = validarNome(nome);
@@ -192,6 +201,7 @@ export class GerenciadorSalas {
       ultimaAtividade: agora,
       terminadaEm: null,
       telas: 0,
+      pausadaEm: null,
     };
     const jogador = this.novoJogador(sala, nomeOk.nome, peao, true);
     sala.jogadores.push(jogador);
@@ -202,7 +212,7 @@ export class GerenciadorSalas {
 
   entrarSala(codigo: unknown, nome: unknown, peao: unknown): Ack<{ sala: Sala; jogador: JogadorInterno }> {
     const sala = this.obter(codigo);
-    if (!sala) return erro('Sala não encontrada. Confira o código de 4 letras.');
+    if (!sala) return erro(SALA_NAO_ENCONTRADA);
     if (sala.status !== 'lobby') {
       return erro('A partida desta sala já começou. Se você já está nela, abra pelo mesmo aparelho para voltar.');
     }
@@ -220,10 +230,9 @@ export class GerenciadorSalas {
   }
 
   trocarPeao(codigo: string, jogadorId: JogadorId, peao: unknown): Ack {
-    const sala = this.obter(codigo);
-    if (!sala) return erro('Sala não encontrada.');
-    const jogador = sala.jogadores.find((j) => j.id === jogadorId);
-    if (!jogador) return erro('Você não está nesta sala.');
+    const q = this.salaDoJogador(codigo, jogadorId);
+    if (!q.ok) return q;
+    const { sala, jogador } = q;
     if (sala.status !== 'lobby') return erro('Só dá para trocar de peão antes de a partida começar.');
     if (!peaoValido(peao)) return erro('Peão inválido.');
     const dono = sala.jogadores.find((j) => j.peao === peao && j.id !== jogadorId);
@@ -235,10 +244,9 @@ export class GerenciadorSalas {
   }
 
   configurarRegras(codigo: string, jogadorId: JogadorId, regras: unknown): Ack {
-    const sala = this.obter(codigo);
-    if (!sala) return erro('Sala não encontrada.');
-    const jogador = sala.jogadores.find((j) => j.id === jogadorId);
-    if (!jogador) return erro('Você não está nesta sala.');
+    const q = this.salaDoJogador(codigo, jogadorId);
+    if (!q.ok) return q;
+    const { sala, jogador } = q;
     if (!jogador.anfitriao) return erro('Só quem criou a sala pode mudar as regras.');
     if (sala.status !== 'lobby') return erro('As regras só podem mudar antes de a partida começar.');
     if (!regras || typeof regras !== 'object' || Array.isArray(regras)) return erro('Regras inválidas.');
@@ -264,10 +272,9 @@ export class GerenciadorSalas {
   }
 
   iniciarPartida(codigo: string, jogadorId: JogadorId): Ack<{ sala: Sala }> {
-    const sala = this.obter(codigo);
-    if (!sala) return erro('Sala não encontrada.');
-    const jogador = sala.jogadores.find((j) => j.id === jogadorId);
-    if (!jogador) return erro('Você não está nesta sala.');
+    const q = this.salaDoJogador(codigo, jogadorId);
+    if (!q.ok) return q;
+    const { sala, jogador } = q;
     if (!jogador.anfitriao) return erro('Só quem criou a sala pode iniciar a partida.');
     if (sala.status !== 'lobby') return erro('A partida já começou.');
     if (sala.jogadores.length < MIN_JOGADORES) return erro(`São precisos pelo menos ${MIN_JOGADORES} jogadores.`);
@@ -280,7 +287,8 @@ export class GerenciadorSalas {
         this.contexto(),
       );
     } catch (e) {
-      return erro(`Não foi possível iniciar a partida: ${(e as Error).message}`);
+      console.error(`[sala ${sala.codigo}] erro do motor ao iniciar a partida:`, e);
+      return erro(ERRO_INTERNO);
     }
     sala.estado = estado;
     sala.status = estado.fase === 'fim' ? 'fim' : 'jogo';
@@ -291,15 +299,14 @@ export class GerenciadorSalas {
 
   /** No lobby remove o jogador; durante a partida apenas o marca como desconectado. */
   sairSala(codigo: string, jogadorId: JogadorId): Ack<{ removido: boolean; salaApagada: boolean }> {
-    const sala = this.obter(codigo);
-    if (!sala) return erro('Sala não encontrada.');
-    const i = sala.jogadores.findIndex((j) => j.id === jogadorId);
-    if (i < 0) return erro('Você não está nesta sala.');
+    const q = this.salaDoJogador(codigo, jogadorId);
+    if (!q.ok) return q;
+    const { sala } = q;
     if (sala.status !== 'lobby') {
       this.marcarConexao(sala, jogadorId, false);
       return { ok: true, removido: false, salaApagada: false };
     }
-    const [saiu] = sala.jogadores.splice(i, 1);
+    const [saiu] = sala.jogadores.splice(sala.jogadores.indexOf(q.jogador), 1);
     if (sala.jogadores.length === 0 && sala.telas === 0) {
       this.apagarSala(sala.codigo);
       return { ok: true, removido: true, salaApagada: true };
@@ -312,7 +319,6 @@ export class GerenciadorSalas {
     return { ok: true, removido: true, salaApagada: false };
   }
 
-  // ------------------------------------------------------------ Conexão
 
   /** Encontra o jogador pelo token (reconexão). */
   porToken(codigo: unknown, token: unknown): Ack<{ sala: Sala; jogador: JogadorInterno }> {
@@ -324,7 +330,7 @@ export class GerenciadorSalas {
     return { ok: true, sala, jogador };
   }
 
-  /** Marca conectado/desconectado. Devolve true se mudou. */
+  /** Marca conectado/desconectado e pausa ou retoma o relógio da partida. Devolve true se mudou. */
   marcarConexao(sala: Sala, jogadorId: JogadorId, conectado: boolean): boolean {
     const j = sala.jogadores.find((x) => x.id === jogadorId);
     if (!j) return false;
@@ -335,10 +341,30 @@ export class GerenciadorSalas {
     if (conectado) {
       j.desconectadoEm = null;
       j.reconectadoEm = agora;
+      if (sala.pausadaEm !== null) this.retomarRelogio(sala, agora);
     } else {
       j.desconectadoEm = agora;
+      if (sala.status === 'jogo' && sala.pausadaEm === null && !sala.jogadores.some((x) => x.conectado)) {
+        sala.pausadaEm = agora;
+        this.persistir(sala);
+      }
     }
     return true;
+  }
+
+  /**
+   * Ajuste de relógio (não é regra): o motor guarda horários absolutos (início da partida e prazo do turno),
+   * então, ao voltar de uma pausa, os dois andam para frente pelo tempo parado. Assim uma partida retomada
+   * no dia seguinte não termina no primeiro tique nem vira jogada automática na hora.
+   */
+  private retomarRelogio(sala: Sala, agora: number): void {
+    const pausa = Math.max(0, agora - (sala.pausadaEm ?? agora));
+    sala.pausadaEm = null;
+    const e = sala.estado;
+    if (e && pausa > 0) {
+      sala.estado = { ...e, inicio: e.inicio + pausa, prazoTurno: e.prazoTurno === null ? null : e.prazoTurno + pausa };
+    }
+    this.persistir(sala);
   }
 
   /** Soma ou subtrai uma tela principal. Devolve true se `telaPrincipalAtiva` mudou. */
@@ -348,12 +374,11 @@ export class GerenciadorSalas {
     return antes !== sala.telas > 0;
   }
 
-  // ------------------------------------------------------------ Partida
 
   /** Aplica a ação de um jogador. Nunca deixa o cliente se passar por outro jogador ou mandar ação de sistema. */
   aplicarAcaoJogador(codigo: string, jogadorId: JogadorId, acao: unknown): Ack<{ sala: Sala; eventos: Evento[] }> {
     const sala = this.obter(codigo);
-    if (!sala) return erro('Sala não encontrada.');
+    if (!sala) return erro(SALA_NAO_ENCONTRADA);
     if (!sala.jogadores.some((j) => j.id === jogadorId)) return erro('Você não está nesta sala.');
     if (!sala.estado || sala.status === 'lobby') return erro('A partida ainda não começou.');
     if (!acao || typeof acao !== 'object' || typeof (acao as { tipo?: unknown }).tipo !== 'string') {
@@ -378,7 +403,7 @@ export class GerenciadorSalas {
       r = this.motor.aplicarAcao(sala.estado!, acao, this.contexto());
     } catch (e) {
       console.error(`[sala ${sala.codigo}] erro do motor na ação ${acao.tipo}:`, e);
-      return erro(`Erro interno ao aplicar a ação: ${(e as Error).message}`);
+      return erro(ERRO_INTERNO);
     }
     if (!r.ok) return erro(r.erro);
     sala.estado = r.estado;
@@ -399,7 +424,6 @@ export class GerenciadorSalas {
     return sala.jogadores.find((j) => j.id === id) ?? null;
   }
 
-  // ------------------------------------------------------------ Persistência e limpeza
 
   paraSalvar(sala: Sala): SalaSalva {
     return {
@@ -412,25 +436,33 @@ export class GerenciadorSalas {
       criadaEm: sala.criadaEm,
       ultimaAtividade: sala.ultimaAtividade,
       terminadaEm: sala.terminadaEm,
+      pausadaEm: sala.pausadaEm,
     };
   }
 
-  /** Recoloca na memória as salas lidas do disco. Todos começam desconectados. */
+  /**
+   * Recoloca na memória as salas lidas do disco. Todos começam desconectados desde agora, e a partida
+   * em jogo fica pausada desde a última atividade salva (o tempo com o servidor desligado não conta).
+   */
   carregar(salvas: SalaSalva[]): number {
+    const agora = this.agora();
     let n = 0;
     for (const s of salvas) {
       const codigo = normalizarCodigo(s.codigo);
-      if (!/^[A-Z]{4}$/.test(codigo) || this.salas.has(codigo)) continue;
+      if (!codigoValido(codigo) || this.salas.has(codigo)) continue;
+      const status = s.status ?? (s.estado ? 'jogo' : 'lobby');
+      const ultimaAtividade = s.ultimaAtividade ?? agora;
       this.salas.set(codigo, {
         codigo,
-        status: s.status ?? (s.estado ? 'jogo' : 'lobby'),
-        jogadores: s.jogadores.map((j) => ({ ...j, conectado: false, desconectadoEm: null, reconectadoEm: null })),
+        status,
+        jogadores: s.jogadores.map((j) => ({ ...j, conectado: false, desconectadoEm: agora, reconectadoEm: null })),
         regras: { ...REGRAS_PADRAO, ...(s.regras ?? {}) },
         estado: s.estado ?? null,
-        criadaEm: s.criadaEm ?? Date.now(),
-        ultimaAtividade: s.ultimaAtividade ?? Date.now(),
+        criadaEm: s.criadaEm ?? agora,
+        ultimaAtividade,
         terminadaEm: s.terminadaEm ?? null,
         telas: 0,
+        pausadaEm: status === 'jogo' ? (s.pausadaEm ?? Math.min(ultimaAtividade, agora)) : null,
       });
       n++;
     }
@@ -468,7 +500,20 @@ export class GerenciadorSalas {
     this.salvarFn(this.paraSalvar(sala));
   }
 
-  // ------------------------------------------------------------ Auxiliares
+
+  /** Relógio do servidor (injetável nos testes). */
+  agoraMs(): number {
+    return this.agora();
+  }
+
+  /** Sala e jogador, ou o erro que o jogador vê. */
+  private salaDoJogador(codigo: string, jogadorId: JogadorId): Ack<{ sala: Sala; jogador: JogadorInterno }> {
+    const sala = this.obter(codigo);
+    if (!sala) return erro(SALA_NAO_ENCONTRADA);
+    const jogador = sala.jogadores.find((j) => j.id === jogadorId);
+    if (!jogador) return erro('Você não está nesta sala.');
+    return { ok: true, sala, jogador };
+  }
 
   private tocar(sala: Sala): void {
     sala.ultimaAtividade = this.agora();
@@ -503,6 +548,11 @@ export class GerenciadorSalas {
 
 export function normalizarCodigo(codigo: unknown): string {
   return typeof codigo === 'string' ? codigo.trim().toUpperCase() : '';
+}
+
+/** Código de sala bem formado (4 letras maiúsculas). Também protege o nome do arquivo de salvamento. */
+export function codigoValido(codigo: string): boolean {
+  return /^[A-Z]{4}$/.test(codigo);
 }
 
 function peaoValido(peao: unknown): peao is Peao {

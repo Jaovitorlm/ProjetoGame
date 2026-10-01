@@ -18,7 +18,7 @@ const LIMITE_ACOES = 20_000;
 
 type Entrada = (Acao & { jogador: JogadorId }) | AcaoSistema;
 
-// ---------------------------------------------------------------- Bots
+// Bots
 
 function minhas(s: EstadoJogo, id: JogadorId): number[] {
   return POSICOES_COMPRAVEIS.filter((pos) => s.posses[pos].dono === id);
@@ -32,7 +32,7 @@ function gestaoDoBot(s: EstadoJogo, j: number): Entrada | null {
     if (!erroDeshipotecar(s, j, pos) && p.dinheiro - custoDeshipoteca(pos) > 400) return { tipo: 'deshipotecar', jogador, pos };
   }
   for (const pos of POSICOES_COMPRAVEIS) {
-    if (!erroIncorporar(s, j, pos) && p.dinheiro - custoIncorporacao(s, pos) >= RESERVA) return { tipo: 'incorporar', jogador, pos };
+    if (!erroIncorporar(s, j, pos) && p.dinheiro - custoIncorporacao(pos) >= RESERVA) return { tipo: 'incorporar', jogador, pos };
   }
   for (const pos of minhas(s, jogador)) {
     if (!erroConstruir(s, j, pos) && p.dinheiro - TABULEIRO[pos].construcao! >= RESERVA) return { tipo: 'construir', jogador, pos };
@@ -113,7 +113,7 @@ function acaoDoBot(s: EstadoJogo, rng: (max: number) => number): Entrada {
   }
 }
 
-// ---------------------------------------------------------------- Validação do estado
+// Validação do estado
 
 const FASES = new Set(['rolar', 'decisao_compra', 'leilao', 'votacao', 'divida', 'pos_rolagem', 'fim']);
 
@@ -147,7 +147,7 @@ function problemas(s: EstadoJogo): string[] {
   return erros;
 }
 
-// ---------------------------------------------------------------- Uma partida
+// Uma partida
 
 interface ResultadoPartida {
   acoes: number;
@@ -222,7 +222,7 @@ function jogarPartida(semente: number, nJogadores: number, regras: Regras): Resu
   return r;
 }
 
-// ---------------------------------------------------------------- Relatório
+// Relatório
 
 function media(xs: number[]): number {
   return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { OfertaTroca } from '../src/index';
+import { eventosVisiveis, type OfertaTroca } from '../src/index';
 import { ctxCom, erro, eventosDo, jog, ok, partida } from './ajuda';
 
 const oferta = (o: Partial<OfertaTroca>): OfertaTroca => ({ dinheiro: 0, posses: [], habeasCorpus: 0, ...o });
@@ -35,6 +35,20 @@ describe('negociação', () => {
     expect(r.s.cartasGuardadas.beto).toEqual([]);
     expect(r.s.propostas).toHaveLength(0);
     expect(eventosDo(r.ev, 'troca_aceita')[0].id).toBe(t.id);
+  });
+
+  it('o evento da proposta só chega a quem propôs e a quem recebeu (nunca a terceiros nem à tela)', () => {
+    const p = ok(base(), {
+      tipo: 'propor_troca', jogador: 'ana', para: 'beto',
+      oferece: oferta({ dinheiro: 100 }), pede: oferta({ posses: [12] }),
+    });
+    const comProposta = (jogador: string | null) => eventosDo(eventosVisiveis(p.ev, jogador), 'troca_proposta');
+    expect(comProposta('ana')).toHaveLength(1);
+    expect(comProposta('beto')).toHaveLength(1);
+    expect(comProposta('caio')).toHaveLength(0);
+    expect(comProposta(null)).toHaveLength(0);
+    // Os demais eventos passam para todos.
+    expect(eventosVisiveis(p.ev, 'caio')).toEqual(p.ev.filter((e) => e.tipo !== 'troca_proposta'));
   });
 
   it('qualquer jogador pode propor fora da vez', () => {

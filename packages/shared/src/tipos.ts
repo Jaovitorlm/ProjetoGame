@@ -1,7 +1,7 @@
 // Contrato de tipos do jogo. Servidor, cliente e motor de regras dependem daqui.
 // Mudanças neste arquivo afetam os três pacotes: atualize todos juntos.
 
-// ---------------------------------------------------------------- Tabuleiro
+// Tabuleiro
 
 export type TipoCasa =
   | 'inicio'
@@ -44,7 +44,7 @@ export interface Casa {
   texto?: string;
 }
 
-// ---------------------------------------------------------------- Cartas
+// Cartas
 
 export type EfeitoCarta =
   | { tipo: 'receber'; valor: number }
@@ -65,11 +65,11 @@ export interface Carta {
   efeito: EfeitoCarta;
 }
 
-// ---------------------------------------------------------------- Estações
+// Estações
 
 export type Estacao = 'seco' | 'chuvas' | 'camaru' | 'aulas';
 
-// ---------------------------------------------------------------- Regras configuráveis
+// Regras configuráveis
 
 export interface Regras {
   /** 1. Leilão obrigatório quando alguém recusa uma compra. */
@@ -111,7 +111,7 @@ export const REGRAS_PADRAO: Regras = {
   segundosTurno: 120,
 };
 
-// ---------------------------------------------------------------- Peões
+// Peões
 
 export type Peao =
   | 'periquito'
@@ -125,7 +125,7 @@ export type Peao =
   | 'concha'
   | 'bola_volei';
 
-// ---------------------------------------------------------------- Estado
+// Estado
 
 export type JogadorId = string;
 
@@ -246,7 +246,7 @@ export interface EstadoJogo {
   historico: string[];
 }
 
-// ---------------------------------------------------------------- Ações (intenções dos jogadores)
+// Ações (intenções dos jogadores)
 
 export type Acao =
   | { tipo: 'rolar' }
@@ -279,7 +279,7 @@ export type AcaoSistema =
 
 export type AcaoJogador = Acao & { jogador: JogadorId };
 
-// ---------------------------------------------------------------- Eventos (para animações e resumo)
+// Eventos (para animações e resumo)
 
 export type Evento =
   | { tipo: 'dados'; jogador: JogadorId; dados: [number, number]; dupla: boolean }
@@ -311,7 +311,7 @@ export type Evento =
   | { tipo: 'fim'; vencedor: JogadorId | null; motivo: string; patrimonios: Record<JogadorId, number> }
   | { tipo: 'mensagem'; texto: string };
 
-// ---------------------------------------------------------------- Motor
+// Motor
 
 /** Contexto injetado no motor: sorteio e relógio vêm de fora para manter a função pura. */
 export interface Contexto {
@@ -332,7 +332,7 @@ export interface JogadorInicial {
   cor: string;
 }
 
-// ---------------------------------------------------------------- Visões (o que vai para cada cliente)
+// Visões (o que vai para cada cliente)
 
 /** Estado público: igual para todos os celulares e para a tela principal. */
 export type EstadoPublico = Omit<EstadoJogo, 'baralho' | 'cartasGuardadas' | 'propostas'> & {

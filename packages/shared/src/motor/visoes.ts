@@ -1,5 +1,5 @@
 // O que cada cliente pode ver e fazer: visões pública e privada e a lista de ações disponíveis.
-import type { Acao, EstadoJogo, EstadoPrivado, EstadoPublico, JogadorId } from '../tipos';
+import type { Acao, EstadoJogo, EstadoPrivado, EstadoPublico, Evento, JogadorId } from '../tipos';
 import {
   erroConstruir, erroDeshipotecar, erroHipotecar, erroIncorporar, erroVenderConstrucao,
 } from './regras';
@@ -18,6 +18,14 @@ export function visaoPrivada(estado: EstadoJogo, jogador: JogadorId): EstadoPriv
     cartasGuardadas: [...(estado.cartasGuardadas[jogador] ?? [])],
     propostas: structuredClone(estado.propostas.filter((t) => t.de === jogador || t.para === jogador)),
   };
+}
+
+/**
+ * Eventos que um destinatário pode receber (`null` = tela principal). A proposta de troca é privada:
+ * só quem propôs e quem recebeu veem o evento; os outros ficam sabendo pelo histórico, sem o conteúdo.
+ */
+export function eventosVisiveis(eventos: Evento[], jogador: JogadorId | null): Evento[] {
+  return eventos.filter((e) => e.tipo !== 'troca_proposta' || e.proposta.de === jogador || e.proposta.para === jogador);
 }
 
 function qtdHabeasCorpus(estado: EstadoLeitura, id: JogadorId): number {

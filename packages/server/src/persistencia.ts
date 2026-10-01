@@ -2,7 +2,7 @@
 import { promises as fs, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { SalaSalva } from './salas';
+import { codigoValido, type SalaSalva } from './salas';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 
@@ -10,8 +10,6 @@ const AQUI = path.dirname(fileURLToPath(import.meta.url));
 export function pastaSavesPadrao(): string {
   return process.env.SAVES_DIR?.trim() || path.resolve(AQUI, '../../../saves');
 }
-
-const CODIGO_VALIDO = /^[A-Z]{4}$/;
 
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -25,7 +23,7 @@ export class Persistencia {
 
   /** O código vira nome de arquivo: só 4 letras maiúsculas, para nunca escrever fora da pasta de saves. */
   private arquivo(codigo: string): string {
-    if (!CODIGO_VALIDO.test(codigo)) throw new Error(`Código de sala inválido para salvar: ${JSON.stringify(codigo)}`);
+    if (!codigoValido(codigo)) throw new Error(`Código de sala inválido para salvar: ${JSON.stringify(codigo)}`);
     return path.join(this.pasta, `${codigo}.json`);
   }
 
@@ -97,7 +95,7 @@ export class Persistencia {
     }
     const salas: SalaSalva[] = [];
     for (const nome of readdirSync(this.pasta)) {
-      if (!/^[A-Z]{4}\.json$/.test(nome)) continue;
+      if (!nome.endsWith('.json') || !codigoValido(nome.slice(0, -'.json'.length))) continue;
       try {
         const dados = JSON.parse(readFileSync(path.join(this.pasta, nome), 'utf8')) as SalaSalva;
         if (!dados || typeof dados.codigo !== 'string' || !Array.isArray(dados.jogadores)) {

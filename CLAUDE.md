@@ -32,7 +32,7 @@ Este arquivo é a especificação do jogo: tudo que já foi decidido está aqui.
 - **Tela principal (opcional):** é um terceiro tipo de cliente, além de jogador. Entra pelo endereço `/tela` (ou por um botão "Usar como tela principal" na página inicial), escolhe a sala e recebe só o estado público, nunca o privado de ninguém. O servidor mantém na sala um indicador `telaPrincipalAtiva` e avisa os celulares quando ele muda, para trocarem entre modo completo e modo controle. A tela principal não joga, não tem token de jogador e pode ser aberta ou fechada a qualquer momento sem afetar a partida. Pode haver mais de uma (por exemplo, TV da sala e notebook).
 - **Salvamento:** o estado da partida é salvo em JSON no disco a cada ação, e a partida pode ser retomada depois de um reinício.
 - **Salas:** código de 4 letras e QR code com `http://<IP-da-rede>:3000/?sala=ABCD`. O servidor escuta em `0.0.0.0`.
-- **Lógica separada da comunicação:** o motor de regras é uma função pura `applyAction(estado, acao) -> novoEstado` em TypeScript, sem rede e sem tela, testada isoladamente. Assim o mesmo jogo roda no PC, no Termux, na nuvem ou até num modo P2P futuro sem reescrever as regras.
+- **Lógica separada da comunicação:** o motor de regras é uma função pura `aplicarAcao(estado, acao, ctx) -> { estado, eventos }` em TypeScript, sem rede e sem tela, testada isoladamente. Assim o mesmo jogo roda no PC, no Termux, na nuvem ou até num modo P2P futuro sem reescrever as regras.
 
 ## Ferramentas (tudo gratuito)
 

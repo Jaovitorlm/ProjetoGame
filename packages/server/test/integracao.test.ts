@@ -272,6 +272,35 @@ describe('partida pela rede (motor simplificado)', () => {
   });
 });
 
+describe('pausa e reinício', () => {
+  it('servidor reinicia horas depois e a partida não termina nem vira jogada automática ao voltar', async () => {
+    const H = 60 * 60 * 1000;
+    let agora = Date.now();
+    const relogio = () => agora;
+    const pastaSaves = pastaTemp();
+    const s1 = await subir({ motor: motorFalso, pastaSaves, agora: relogio });
+    const { a, codigo, tokenA, idA } = await salaCom2(s1);
+    await a.emitWithAck('iniciar_partida');
+    await a.emitWithAck('acao', { tipo: 'rolar' });
+    await s1.fechar();
+    servidores.splice(servidores.indexOf(s1), 1);
+
+    agora += 20 * H;
+    const s2 = await subir({ motor: motorFalso, pastaSaves, agora: relogio });
+    const c = await cliente(s2);
+    const est = proximoEstado(c);
+    expect(await c.emitWithAck('resume', { sala: codigo, token: tokenA })).toEqual({ ok: true, jogador: idA });
+    const pacote = await est;
+    expect(pacote.publico.prazoTurno!).toBeGreaterThan(agora);
+
+    s2.rede.verificarCronometros();
+    await espera(50);
+    const sala = s2.gerenciador.obter(codigo)!;
+    expect(sala.status).toBe('jogo');
+    expect(sala.estado!.versao).toBe(1);
+  });
+});
+
 describe('partida pela rede (motor real)', () => {
   let pronto = false;
   beforeAll(() => {
@@ -296,5 +325,30 @@ describe('partida pela rede (motor real)', () => {
     expect(r).toEqual({ ok: true });
     const pacote = await depois;
     expect(pacote.eventos.some((e) => e.tipo === 'dados')).toBe(true);
+  });
+
+  it.skipIf(!motorRealPronto())('a proposta de troca só chega a quem propôs e a quem recebeu', async () => {
+    const s = await subir();
+    const { a, b, codigo, idB } = await salaCom2(s);
+    const c = await cliente(s);
+    const entrou = await c.emitWithAck('entrar_sala', { sala: codigo, nome: 'Caio', peao: 'concha' });
+    expect(entrou.ok).toBe(true);
+    const tela = await cliente(s);
+    await tela.emitWithAck('tela_entrar', { sala: codigo });
+    const comecou = proximoEstado(c);
+    expect(await a.emitWithAck('iniciar_partida')).toEqual({ ok: true });
+    await comecou;
+
+    const [ea, eb, ec, et] = [a, b, c, tela].map(proximoEstado);
+    const oferta = { dinheiro: 77, posses: [], habeasCorpus: 0 };
+    const vazia = { dinheiro: 0, posses: [], habeasCorpus: 0 };
+    expect(await a.emitWithAck('acao', { tipo: 'propor_troca', para: idB, oferece: oferta, pede: vazia })).toEqual({ ok: true });
+    const [pa, pb, pc, pt] = await Promise.all([ea, eb, ec, et]);
+    expect(pa.eventos.some((e) => e.tipo === 'troca_proposta')).toBe(true);
+    expect(pb.eventos.some((e) => e.tipo === 'troca_proposta')).toBe(true);
+    for (const p of [pc, pt]) {
+      expect(p.eventos.some((e) => e.tipo === 'troca_proposta')).toBe(false);
+      expect(JSON.stringify(p)).not.toContain('"oferece"');
+    }
   });
 });

@@ -56,7 +56,7 @@ function embaralhar<T>(lista: T[], rng: (max: number) => number): T[] {
   return a;
 }
 
-// ================================================================ Criação
+// Criação
 
 /** Cria uma partida nova (sorteia estação inicial, embaralha cartas, aplica regras de início). */
 export function criarPartida(id: string, jogadores: JogadorInicial[], regras: Regras, ctx: Contexto): EstadoJogo {
@@ -128,7 +128,7 @@ export function criarPartida(id: string, jogadores: JogadorInicial[], regras: Re
   };
 }
 
-// ================================================================ Aplicar ação
+// Aplicar ação
 
 const SEM_MUDANCA = Symbol('sem_mudanca');
 
@@ -151,7 +151,6 @@ export function aplicarAcao(estado: EstadoJogo, acao: AcaoJogador | AcaoSistema,
   }
   return { ok: true, estado: s, eventos: x.ev };
 }
-export const applyAction = aplicarAcao;
 
 function despachar(x: Exec, acao: AcaoJogador | AcaoSistema): void | typeof SEM_MUDANCA {
   const s = x.s;
@@ -225,7 +224,7 @@ function despachar(x: Exec, acao: AcaoJogador | AcaoSistema): void | typeof SEM_
   }
 }
 
-// ================================================================ Validação de vez e fase
+// Validação de vez e fase
 
 const DESCRICAO_FASE: Record<Fase, string> = {
   rolar: 'agora é hora de rolar os dados',
@@ -255,7 +254,7 @@ function exigirDevedor(x: Exec, j: number): void {
   if (s.divida.devedor !== s.jogadores[j].id) falha(`Quem está devendo é ${nomeJogador(s, s.divida.devedor)}.`);
 }
 
-// ================================================================ Dinheiro
+// Dinheiro
 
 function receber(x: Exec, j: number, valor: number, motivo: string): void {
   if (valor <= 0) return;
@@ -300,7 +299,7 @@ function totalDivida(x: Exec): number {
   return x.s.divida ? x.s.divida.credores.reduce((a, c) => a + c.valor, 0) : 0;
 }
 
-// ================================================================ Movimento e casas
+// Movimento e casas
 
 function rolarDados(x: Exec, j: number): void {
   const s = x.s;
@@ -465,7 +464,7 @@ function girarRoleta(x: Exec, j: number): void {
   log(x, `Mudou o tempo! Agora é ${ESTACOES[resultado].nome}. ${ESTACOES[resultado].efeito}`);
 }
 
-// ================================================================ Cartas
+// Cartas
 
 function tirarCarta(x: Exec, j: number): boolean {
   const s = x.s;
@@ -539,7 +538,7 @@ function tirarCarta(x: Exec, j: number): boolean {
   }
 }
 
-// ================================================================ Fluxo do turno
+// Fluxo do turno
 
 /** Depois de resolver tudo: joga de novo (dupla) ou vai para o pós-rolagem. */
 function concluir(x: Exec): void {
@@ -612,7 +611,7 @@ function encerrarPartida(x: Exec, motivo: string): void {
   log(x, `${motivo} Fim de jogo! ${vencedor ? `${nomeJogador(s, vencedor)} venceu com patrimônio de ${rs(melhor)}.` : 'Ninguém venceu.'}`);
 }
 
-// ================================================================ Compra e leilão
+// Compra e leilão
 
 function comprar(x: Exec, j: number): void {
   exigirVez(x, j, ['decisao_compra']);
@@ -711,7 +710,7 @@ function finalizarLeilao(x: Exec): void {
   concluir(x);
 }
 
-// ================================================================ Votação (carta de desafio)
+// Votação (carta de desafio)
 
 function votar(x: Exec, j: number, aprovar: boolean): void {
   const s = x.s;
@@ -744,7 +743,7 @@ function resolverVotacao(x: Exec): void {
   }
 }
 
-// ================================================================ Cadeia
+// Cadeia
 
 function pagarFianca(x: Exec, j: number): void {
   exigirVez(x, j, ['rolar']);
@@ -769,7 +768,7 @@ function usarHabeasCorpus(x: Exec, j: number): void {
   sairCadeia(x, j, 'habeas_corpus');
 }
 
-// ================================================================ Construção, hipoteca, Incorporadora
+// Construção, hipoteca, Incorporadora
 
 function fazerConstrucao(x: Exec, j: number, pos: number): void {
   const s = x.s;
@@ -830,7 +829,7 @@ function incorporar(x: Exec, j: number, pos: number): void {
   const p = s.jogadores[j];
   const posse = s.posses[pos];
   const de = posse.dono!;
-  const valor = custoIncorporacao(s, pos);
+  const valor = custoIncorporacao(pos);
   p.dinheiro -= valor;
   s.jogadores[idxJogador(s, de)].dinheiro += valor;
   posse.dono = p.id;
@@ -839,7 +838,7 @@ function incorporar(x: Exec, j: number, pos: number): void {
   log(x, `Incorporadora! ${p.nome} comprou ${TABULEIRO[pos].nome} de ${nomeJogador(s, de)} à força por ${rs(valor)}.`);
 }
 
-// ================================================================ Dívida e falência
+// Dívida e falência
 
 function quitarDivida(x: Exec): void {
   const s = x.s;
@@ -920,7 +919,7 @@ function liquidarAte(x: Exec, j: number, alvo: number): void {
   }
 }
 
-// ================================================================ Negociação
+// Negociação
 
 function contarHC(s: EstadoJogo, id: JogadorId): number {
   return (s.cartasGuardadas[id] ?? []).filter((c) => c === ID_HABEAS_CORPUS).length;
@@ -1053,7 +1052,7 @@ function cancelarTroca(x: Exec, j: number, id: string): void {
   log(x, `${p.nome} cancelou a proposta para ${nomeJogador(x.s, t.para)}.`);
 }
 
-// ================================================================ Tempo esgotado
+// Tempo esgotado
 
 function tempoEsgotado(x: Exec): void {
   const s = x.s;

@@ -92,8 +92,12 @@ export function custoDeshipoteca(pos: number): number {
   return Math.round(TABULEIRO[pos].hipoteca! * 1.1);
 }
 
-export function custoIncorporacao(estado: EstadoLeitura, pos: number): number {
-  return 2 * TABULEIRO[pos].preco! + valorConstrucoes(estado, pos);
+/**
+ * Incorporadora: 2 vezes o preço. O lote nunca tem construção aqui, porque o grupo está dividido entre
+ * dois donos (só se constrói com o grupo completo, e lote de grupo com construção não entra em troca).
+ */
+export function custoIncorporacao(pos: number): number {
+  return 2 * TABULEIRO[pos].preco!;
 }
 
 /** Próximo valor de `construcoes` ao construir. */
@@ -183,7 +187,7 @@ export function erroIncorporar(estado: EstadoLeitura, j: number, pos: number): s
   if (!grupo.filter((p) => p !== pos).every((p) => estado.posses[p].dono === jog.id)) {
     return 'Para usar a Incorporadora, você precisa ter os outros 2 lotes do grupo.';
   }
-  const custo = custoIncorporacao(estado, pos);
+  const custo = custoIncorporacao(pos);
   if (jog.dinheiro < custo) return `Dinheiro insuficiente: a Incorporadora custa ${rs(custo)} por ${casa.nome}.`;
   return null;
 }

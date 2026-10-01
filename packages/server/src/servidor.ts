@@ -11,7 +11,7 @@ import { PORTA_PADRAO } from '@bi/shared';
 import { ipPrincipal, origemDaRedeLocal, urlsLocais } from './enderecos';
 import { Persistencia } from './persistencia';
 import { ligarRede, type Io, type Rede } from './rede';
-import { GerenciadorSalas, normalizarCodigo, type Motor } from './salas';
+import { GerenciadorSalas, codigoValido, normalizarCodigo, type Motor } from './salas';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 
@@ -24,6 +24,8 @@ export interface OpcoesServidor {
   /** Pasta do build do cliente. Padrão: packages/client/dist. */
   pastaCliente?: string;
   motor?: Motor;
+  /** Relógio do servidor (os testes injetam um relógio falso). */
+  agora?: () => number;
   /** Liga o cronômetro de turno e a limpeza periódica (padrão: true). */
   cronometro?: boolean;
 }
@@ -71,18 +73,18 @@ export async function iniciarServidor(opcoes: OpcoesServidor = {}): Promise<Serv
   const urlEntrada = (sala?: string) => {
     const base = `http://${ipPrincipal()}:${porta}/`;
     const codigo = normalizarCodigo(sala);
-    return /^[A-Z]{4}$/.test(codigo) ? `${base}?sala=${codigo}` : base;
+    return codigoValido(codigo) ? `${base}?sala=${codigo}` : base;
   };
 
   const gerenciador = new GerenciadorSalas({
     motor: opcoes.motor,
+    agora: opcoes.agora,
     salvar: (s) => void persistencia.salvar(s),
     apagar: (c) => void persistencia.apagar(c),
     urlSala: (c) => urlEntrada(c),
   });
   const salasCarregadas = gerenciador.carregar(persistencia.carregarTodas());
 
-  // ---------------------------------------------------------- HTTP
   const app = express();
   app.disable('x-powered-by');
 

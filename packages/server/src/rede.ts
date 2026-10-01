@@ -1,7 +1,7 @@
 // Ligação entre o Socket.IO e a lógica das salas: identidade por token, salas, tela principal e cronômetro.
 import type { Server, Socket } from 'socket.io';
 import type { Ack, ClienteParaServidor, Evento, JogadorId, ServidorParaCliente } from '@bi/shared';
-import { GerenciadorSalas, normalizarCodigo, type JogadorInterno, type Sala } from './salas';
+import { ERRO_INTERNO, GerenciadorSalas, SALA_NAO_ENCONTRADA, normalizarCodigo, type JogadorInterno, type Sala } from './salas';
 
 interface DadosSocket {
   sala?: string;
@@ -47,7 +47,7 @@ function tratar<T extends object>(
     .then(() => fn(responder))
     .catch((e: unknown) => {
       console.error(`[socket] erro em ${nome}:`, e);
-      responder({ ok: false, erro: 'Erro interno no servidor.' });
+      responder({ ok: false, erro: ERRO_INTERNO });
     });
 }
 
@@ -56,7 +56,6 @@ export function ligarRede(io: Io, g: GerenciadorSalas, opcoes: { cronometro?: bo
   const socketDoJogador = new Map<string, string>();
   const chave = (codigo: string, jogador: JogadorId) => `${codigo}:${jogador}`;
 
-  // ---------------------------------------------------------- Envio
 
   function emitirSala(sala: Sala) {
     io.to(salaRoom(sala.codigo)).emit('sala', g.publica(sala));
@@ -71,7 +70,7 @@ export function ligarRede(io: Io, g: GerenciadorSalas, opcoes: { cronometro?: bo
     io.to(telaRoom(sala.codigo)).emit('aviso', texto);
   }
 
-  /** Cada jogador recebe o público e só o próprio privado; as telas recebem só o público. */
+  /** Cada jogador recebe o público e só o próprio privado (e só os eventos que pode ver); as telas recebem só o público. */
   function emitirEstado(sala: Sala, eventos: Evento[]) {
     if (!sala.estado) return;
     for (const j of sala.jogadores) {
@@ -93,29 +92,40 @@ export function ligarRede(io: Io, g: GerenciadorSalas, opcoes: { cronometro?: bo
     }
   }
 
-  // ---------------------------------------------------------- Identidade do socket
 
-  /** Desfaz o vínculo do socket com a sala atual (jogador ou tela). */
-  function soltar(socket: Sock) {
+  /**
+   * Desfaz só o vínculo do socket com a sala (rooms, mapa de jogadores e dados do socket), sem mexer na sala.
+   * Devolve o que o socket era, com `atual` = era o socket vigente do jogador.
+   */
+  function desvincular(socket: Sock): { codigo: string; jogador?: JogadorId; tela: boolean; atual: boolean } | null {
     const d = socket.data;
-    if (!d.sala) return;
-    const sala = g.obter(d.sala);
+    socket.data = {};
+    if (!d.sala) return null;
     socket.leave(salaRoom(d.sala));
     socket.leave(telaRoom(d.sala));
+    let atual = false;
     if (d.jogador) {
       const k = chave(d.sala, d.jogador);
-      if (socketDoJogador.get(k) === socket.id) {
-        socketDoJogador.delete(k);
-        if (sala && g.marcarConexao(sala, d.jogador, false)) {
-          const j = sala.jogadores.find((x) => x.id === d.jogador);
-          if (j) avisar(sala, `${j.nome} desconectou.`, j.id);
-          emitirSala(sala);
-        }
+      atual = socketDoJogador.get(k) === socket.id;
+      if (atual) socketDoJogador.delete(k);
+    }
+    return { codigo: d.sala, jogador: d.jogador, tela: d.tela === true, atual };
+  }
+
+  /** Desvincula o socket e marca a saída na sala: jogador desconectado ou uma tela a menos. */
+  function soltar(socket: Sock) {
+    const v = desvincular(socket);
+    const sala = v && g.obter(v.codigo);
+    if (!v || !sala) return;
+    if (v.jogador && v.atual) {
+      if (g.marcarConexao(sala, v.jogador, false)) {
+        const j = sala.jogadores.find((x) => x.id === v.jogador);
+        if (j) avisar(sala, `${j.nome} desconectou.`, j.id);
+        emitirSala(sala);
       }
-    } else if (d.tela && sala) {
+    } else if (v.tela) {
       if (g.mudarTelas(sala, -1)) emitirSala(sala);
     }
-    socket.data = {};
   }
 
   /** Liga o socket ao jogador. Um socket antigo do mesmo jogador é descartado. */
@@ -126,8 +136,7 @@ export function ligarRede(io: Io, g: GerenciadorSalas, opcoes: { cronometro?: bo
     if (antigo && antigo !== socket.id) {
       const s = io.sockets.sockets.get(antigo) as Sock | undefined;
       if (s) {
-        s.data = {};
-        s.leave(salaRoom(sala.codigo));
+        desvincular(s);
         s.emit('aviso', 'Você entrou por outro aparelho ou aba. Esta conexão foi encerrada.');
         s.disconnect(true);
       }
@@ -135,8 +144,14 @@ export function ligarRede(io: Io, g: GerenciadorSalas, opcoes: { cronometro?: bo
     socketDoJogador.set(k, socket.id);
     socket.data = { sala: sala.codigo, jogador: jogador.id };
     socket.join(salaRoom(sala.codigo));
+    const estavaPausada = sala.pausadaEm !== null;
     const mudou = g.marcarConexao(sala, jogador.id, true);
     if (mudou && avisarVolta) avisar(sala, `${jogador.nome} voltou.`, jogador.id);
+    // A volta da pausa mexe no relógio do estado: as telas abertas precisam do prazo novo.
+    if (estavaPausada && sala.pausadaEm === null) {
+      const pacoteTela = g.pacote(sala, null);
+      if (pacoteTela) io.to(telaRoom(sala.codigo)).emit('estado', pacoteTela);
+    }
   }
 
   /** Jogador e sala do socket, ou erro. */
@@ -151,7 +166,6 @@ export function ligarRede(io: Io, g: GerenciadorSalas, opcoes: { cronometro?: bo
     return { sala, jogador: j };
   }
 
-  // ---------------------------------------------------------- Eventos
 
   io.on('connection', (socket: Sock) => {
     socket.data = {};
@@ -209,9 +223,7 @@ export function ligarRede(io: Io, g: GerenciadorSalas, opcoes: { cronometro?: bo
             soltar(socket);
             return responder({ ok: true });
           }
-          socketDoJogador.delete(chave(sala.codigo, jogador.id));
-          socket.leave(salaRoom(sala.codigo));
-          socket.data = {};
+          desvincular(socket);
           const r = g.sairSala(sala.codigo, jogador.id);
           if (!r.ok) return responder(r);
           responder({ ok: true });
@@ -281,7 +293,7 @@ export function ligarRede(io: Io, g: GerenciadorSalas, opcoes: { cronometro?: bo
         const codigo = normalizarCodigo(dados?.sala);
         await g.executar(codigo, () => {
           const sala = g.obter(codigo);
-          if (!sala) return responder({ ok: false, erro: 'Sala não encontrada. Confira o código de 4 letras.' });
+          if (!sala) return responder({ ok: false, erro: SALA_NAO_ENCONTRADA });
           const jaEra = socket.data.tela === true && socket.data.sala === sala.codigo;
           if (!jaEra) {
             soltar(socket);
@@ -311,7 +323,6 @@ export function ligarRede(io: Io, g: GerenciadorSalas, opcoes: { cronometro?: bo
     });
   });
 
-  // ---------------------------------------------------------- Cronômetro e fim por tempo
 
   /** Versão do estado em que já tentamos a ação de sistema (evita repetir a cada segundo). */
   const tentado = new Map<string, number>();
@@ -336,7 +347,7 @@ export function ligarRede(io: Io, g: GerenciadorSalas, opcoes: { cronometro?: bo
   }
 
   function verificarCronometros() {
-    const agora = Date.now();
+    const agora = g.agoraMs();
     for (const sala of g.salas.values()) {
       const e = sala.estado;
       if (sala.status !== 'jogo' || !e) continue;
