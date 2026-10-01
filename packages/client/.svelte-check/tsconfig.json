@@ -1,0 +1,50 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDirs": [
+      "..",
+      "svelte"
+    ],
+    "allowArbitraryExtensions": true,
+    "noEmit": true,
+    "incremental": false,
+    "tsBuildInfoFile": "tsbuildinfo.json"
+  },
+  "files": [
+    "../../../node_modules/.pnpm/svelte-check@4.7.6_picomatc_21adca7c218645b318b43a19cb6b3341/node_modules/svelte-check/dist/src/svelte-shims-v4.d.ts",
+    "../../../node_modules/.pnpm/svelte-check@4.7.6_picomatc_21adca7c218645b318b43a19cb6b3341/node_modules/svelte-check/dist/src/svelte-jsx-v4.d.ts"
+  ],
+  "include": [
+    "../src/**/*.ts",
+    "../src/**/*.svelte",
+    "../vite.config.ts",
+    "svelte/src/**/*.ts",
+    "svelte/src/**/*.d.svelte.ts",
+    "svelte/vite.config.ts"
+  ],
+  "exclude": [
+    "../src/App.svelte",
+    "../src/componentes/Avisos.svelte",
+    "../src/componentes/BarraAcao.svelte",
+    "../src/componentes/CasaDetalhe.svelte",
+    "../src/componentes/Centro.svelte",
+    "../src/componentes/ChipPosse.svelte",
+    "../src/componentes/Cronometro.svelte",
+    "../src/componentes/Dados.svelte",
+    "../src/componentes/Divida.svelte",
+    "../src/componentes/Estacoes.svelte",
+    "../src/componentes/Fim.svelte",
+    "../src/componentes/Historico.svelte",
+    "../src/componentes/Inicio.svelte",
+    "../src/componentes/Leilao.svelte",
+    "../src/componentes/Lobby.svelte",
+    "../src/componentes/Negociar.svelte",
+    "../src/componentes/Painel.svelte",
+    "../src/componentes/PainelPrivado.svelte",
+    "../src/componentes/Partida.svelte",
+    "../src/componentes/Placar.svelte",
+    "../src/componentes/Tabuleiro.svelte",
+    "../src/componentes/Tela.svelte",
+    "../src/componentes/Votacao.svelte"
+  ]
+}

@@ -1,0 +1,132 @@
+:root {
+  --fundo: #141821;
+  --fundo-2: #1b2030;
+  --painel: #20263a;
+  --vidro: rgba(16, 18, 24, .86);
+  --vidro-borda: rgba(255, 255, 255, .14);
+  --texto: #f6f1e7;
+  --texto-suave: #cfc7b8;
+  --texto-fraco: #8f8a80;
+  --sol: #f4a83a;
+  --sol-escuro: #3a2408;
+  --sol-sombra: #b46d12;
+  --papel: #fbf5e6;
+  --tinta: #24211c;
+  --verde: #2fbf71;
+  --vermelho: #e5484d;
+  --azul: #3b82f6;
+  --f-display: 'Baloo 2', 'Trebuchet MS', system-ui, sans-serif;
+  --f-corpo: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --seg-topo: env(safe-area-inset-top, 0px);
+  --seg-baixo: env(safe-area-inset-bottom, 0px);
+  --seg-esq: env(safe-area-inset-left, 0px);
+  --seg-dir: env(safe-area-inset-right, 0px);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: var(--f-corpo);
+  font-size: 16px;
+  line-height: 1.35;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+body {
+  overflow-x: hidden;
+  background:
+    radial-gradient(120% 60% at 50% 0%, #22304a 0%, rgba(20, 24, 33, 0) 60%),
+    var(--fundo);
+  background-attachment: fixed;
+}
+
+#app { min-height: 100dvh; }
+
+button, input, select { font: inherit; color: inherit; }
+
+button {
+  touch-action: manipulation;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input[type='text'], input[type='number'], input:not([type]) {
+  font-size: 16px; /* evita zoom automático do Safari ao focar */
+}
+
+h1, h2, h3 { font-family: var(--f-display); font-weight: 800; line-height: 1.05; margin: 0; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  border: 1.5px solid var(--vidro-borda);
+  background: #2a3146;
+  color: var(--texto);
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.1;
+  text-align: center;
+  transition: transform .08s ease, filter .1s;
+}
+.btn:active:not(:disabled) { transform: translateY(2px); filter: brightness(.95); }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn.primario {
+  background: var(--sol);
+  color: var(--sol-escuro);
+  border-color: transparent;
+  font-family: var(--f-display);
+  font-size: 19px;
+  font-weight: 800;
+  box-shadow: 0 4px 0 var(--sol-sombra);
+}
+.btn.verde { background: var(--verde); color: #062314; border-color: transparent; box-shadow: 0 4px 0 #1a7d48; font-family: var(--f-display); font-weight: 800; font-size: 18px; }
+.btn.perigo { background: var(--vermelho); color: #fff; border-color: transparent; box-shadow: 0 4px 0 #8f2226; }
+.btn.fantasma { background: transparent; }
+.btn.pequeno { min-height: 38px; padding: 6px 12px; font-size: 14px; border-radius: 11px; }
+
+.cartao {
+  background: var(--painel);
+  border: 1px solid var(--vidro-borda);
+  border-radius: 16px;
+  padding: 14px;
+}
+
+.campo {
+  width: 100%;
+  min-height: 50px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--vidro-borda);
+  background: #10131b;
+  color: var(--texto);
+  outline: none;
+}
+.campo:focus { border-color: var(--sol); }
+
+.rotulo { display: block; font-size: 13px; font-weight: 700; color: var(--texto-suave); margin: 0 0 6px; text-transform: uppercase; letter-spacing: .04em; }
+
+.dinheiro { font-family: var(--f-display); font-weight: 800; color: var(--sol); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.suave { color: var(--texto-suave); }
+.fraco { color: var(--texto-fraco); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+  }
+}
