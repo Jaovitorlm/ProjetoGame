@@ -2,8 +2,9 @@
   // Monta o canvas da mesa 3D. Toda a cena fica em ../mesa/Cena (carregada sob demanda, em arquivo separado).
   import { onMount } from 'svelte';
   import { ESTACOES, type EstadoPublico, type Evento } from '@bi/shared';
-  import { gravarLocal, jogo, lerLocal } from '../lib/conexao.svelte';
-  import { definirMudo, estaMudo, movimentoReduzido } from '../lib/som';
+  import { jogo } from '../lib/conexao.svelte';
+  import { guarda } from '../lib/navegacao';
+  import { opcoes } from '../lib/opcoes.svelte';
   import type { LayoutMesa } from '../mesa/camera';
   import type { AvisoDeEstacao, CenaMesa } from '../mesa/Cena';
   import { EXTRAS_DA_ESTACAO } from '../mesa/estacoes';
@@ -23,28 +24,16 @@
     aoFalhar: (erro: unknown) => void;
   } = $props();
 
-  const CHAVE_GIRO = 'bi.giroAutomatico';
-  const CHAVE_EFEITOS = 'bi.efeitosReduzidos';
   const MILISSEGUNDOS_DO_AVISO = 7000;
 
   let canvas: HTMLCanvasElement;
-  let cena: CenaMesa | null = null;
+  let cena = $state.raw<CenaMesa | null>(null);
   let carregando = $state(true);
   let ocupada = $state(false);
   let aproximado = $state(false);
-  let rapido = $state(false);
   let casaAproximada = $state<number | null>(null);
   let aviso = $state<AvisoDeEstacao | null>(null);
   let timerDoAviso: ReturnType<typeof setTimeout> | null = null;
-
-  // Sem preferência salva, giro e efeitos seguem o sistema: desligado/reduzido com prefers-reduced-motion.
-  // O jogador pode mudar de propósito e a escolha fica lembrada.
-  const reduzirMovimento = movimentoReduzido();
-  const preferenciaGiro = lerLocal(CHAVE_GIRO);
-  const preferenciaEfeitos = lerLocal(CHAVE_EFEITOS);
-  let giroAutomatico = $state(preferenciaGiro ? preferenciaGiro === 'ligado' : !reduzirMovimento);
-  let efeitosReduzidos = $state(preferenciaEfeitos ? preferenciaEfeitos === 'sim' : reduzirMovimento);
-  let mudo = $state(estaMudo());
 
   interface Lote {
     publico: EstadoPublico;
@@ -66,8 +55,9 @@
         const nova = await CenaMesa.criar({
           canvas,
           layout,
-          giroAutomatico,
-          efeitosReduzidos,
+          giroAutomatico: opcoes.giroAutomatico,
+          efeitosReduzidos: opcoes.efeitosReduzidos,
+          cameraAutomatica: opcoes.cameraAutomatica,
           jogadorLocal: () => jogo.meuId,
           alvoDasMoedas,
           aoMudarZoom: (z, casa) => {
@@ -109,27 +99,16 @@
     timerDoAviso = setTimeout(() => (aviso = null), MILISSEGUNDOS_DO_AVISO);
   }
 
-  function alternarGiro() {
-    giroAutomatico = !giroAutomatico;
-    gravarLocal(CHAVE_GIRO, giroAutomatico ? 'ligado' : 'desligado');
-    cena?.definirGiroAutomatico(giroAutomatico);
-  }
+  // As opções do menu da partida chegam à cena por aqui.
+  $effect(() => cena?.definirGiroAutomatico(opcoes.giroAutomatico));
+  $effect(() => cena?.definirEfeitosReduzidos(opcoes.efeitosReduzidos));
+  $effect(() => cena?.definirVelocidade(opcoes.rapido ? 2 : 1));
+  $effect(() => cena?.definirCameraAutomatica(opcoes.cameraAutomatica));
 
-  function alternarEfeitos() {
-    efeitosReduzidos = !efeitosReduzidos;
-    gravarLocal(CHAVE_EFEITOS, efeitosReduzidos ? 'sim' : 'nao');
-    cena?.definirEfeitosReduzidos(efeitosReduzidos);
-  }
-
-  function alternarSom() {
-    mudo = !mudo;
-    definirMudo(mudo);
-  }
-
-  function alternarVelocidade() {
-    rapido = !rapido;
-    cena?.definirVelocidade(rapido ? 2 : 1);
-  }
+  // O botão voltar do aparelho desfaz o zoom antes de qualquer outra coisa.
+  $effect(() => {
+    if (aproximado) return guarda.adicionarCamada(() => cena?.voltarMesa());
+  });
 </script>
 
 <div class="mesa" class:tela={layout === 'tela'}>
@@ -158,14 +137,6 @@
         <button class="btn pequeno" onclick={() => aoTocarCasa?.(casaAproximada!)}>🔎 Detalhes da casa</button>
       {/if}
     {/if}
-    <div class="icones">
-      <button class="btn pequeno" aria-pressed={rapido} aria-label="Animações rápidas" title="Animações rápidas" onclick={alternarVelocidade}>⏩</button>
-      {#if layout === 'pov'}
-        <button class="btn pequeno" aria-pressed={giroAutomatico} aria-label="Giro automático da mesa" title="Giro automático da mesa" onclick={alternarGiro}>🔄</button>
-      {/if}
-      <button class="btn pequeno" aria-pressed={!efeitosReduzidos} aria-label="Efeitos de clima" title="Efeitos de clima (desligue para economizar bateria)" onclick={alternarEfeitos}>✨</button>
-      <button class="btn pequeno" aria-pressed={!mudo} aria-label="Som" title="Som" onclick={alternarSom}>{mudo ? '🔇' : '🔊'}</button>
-    </div>
   </div>
 </div>
 
@@ -184,11 +155,8 @@
     gap: 6px;
     z-index: 5;
   }
-  .icones { display: flex; gap: 6px; }
   .controles :global(.btn) { background: var(--vidro); min-height: 38px; }
   .controles :global(.btn.destaque) { background: var(--sol); color: var(--sol-escuro); border-color: var(--sol); }
-  .controles :global(.btn[aria-pressed='true']) { border-color: var(--sol); }
-  .icones :global(.btn) { min-width: 44px; padding: 4px 8px; font-size: 18px; }
 
   .aviso-estacao {
     position: absolute;

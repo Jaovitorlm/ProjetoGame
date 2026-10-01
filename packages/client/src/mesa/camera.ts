@@ -36,11 +36,14 @@ export function poseDaCamera(e: EntradaCamera): PoseCamera {
   const zoom = Math.min(1, Math.max(0, e.zoom));
   const meio = LADO / 2;
   if (e.layout === 'tela') {
-    const dist = distanciaParaCaber(meio * 1.2, e.aspecto, FOV);
-    const el = ELEVACAO_TELA;
+    // O zoom da tela principal é moderado: aproxima e inclina um pouco, mas o tabuleiro continua à vista.
+    const dist = distanciaParaCaber(meio * 1.2, e.aspecto, FOV) * (1 - 0.5 * zoom);
+    const el = ELEVACAO_TELA - 0.4 * zoom;
+    const alvoX = e.foco.x * zoom;
+    const alvoZ = e.foco.z * zoom;
     return {
-      posicao: [Math.sin(e.giro) * Math.cos(el) * dist, Math.sin(el) * dist, Math.cos(e.giro) * Math.cos(el) * dist],
-      alvo: [0, TOPO, 0],
+      posicao: [alvoX + Math.sin(e.giro) * Math.cos(el) * dist, TOPO + Math.sin(el) * dist, alvoZ + Math.cos(e.giro) * Math.cos(el) * dist],
+      alvo: [alvoX, TOPO, alvoZ],
       fov: FOV,
     };
   }

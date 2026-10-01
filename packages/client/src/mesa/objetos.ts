@@ -199,7 +199,8 @@ export function criarMoeda(kit: Kit): Mesh {
   return malha(kit.moeda, kit.moedaMat);
 }
 
-export const LADO_DADO = 0.62;
+/** Grande de propósito: na tela do celular o tabuleiro inteiro cabe em ~390 px, e o dado precisa ser visto rolando. */
+export const LADO_DADO = 1.05;
 
 /** Materiais das seis faces do dado, na ordem de `FACES_DO_CUBO`; os dois dados dividem os mesmos. */
 export function materiaisDoDado(rec: Recursos, faces: readonly number[]): Material[] {
@@ -216,6 +217,6 @@ export function criarDado(geometria: BufferGeometry, materiais: Material[]): Gro
 }
 
 export function geometriaDoDado(rec: Recursos): BufferGeometry {
-  return rec.geo(new RoundedBoxGeometry(LADO_DADO, LADO_DADO, LADO_DADO, 3, 0.09));
+  return rec.geo(new RoundedBoxGeometry(LADO_DADO, LADO_DADO, LADO_DADO, 3, 0.14));
 }
 

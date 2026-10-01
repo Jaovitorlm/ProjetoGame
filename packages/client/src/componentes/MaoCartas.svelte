@@ -2,6 +2,7 @@
   // Mão de cartas em leque (HTML/CSS por cima do canvas): escrituras e Habeas Corpus guardado. Tocar amplia.
   import { TABULEIRO, formatarReais } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
+  import { guarda } from '../lib/navegacao';
   import { anguloDoLeque, cartasDaMao, sobreposicaoDaMao, type CartaDaMao } from '../lib/mao';
   import { corDaCasa, iconeCasa, nomeCurto, textoConstrucoes, NIVEIS_CONSTRUCAO } from '../lib/tabuleiro';
 
@@ -17,6 +18,10 @@
   const sobreposicao = $derived(sobreposicaoDaMao(mao.length, LARGURA_CARTA, larguraMao - 24));
   const casaAmpliada = $derived(ampliada?.tipo === 'posse' ? TABULEIRO[ampliada.pos] : null);
   const posseAmpliada = $derived(ampliada?.tipo === 'posse' ? pub.posses[ampliada.pos] : null);
+
+  $effect(() => {
+    if (ampliada) return guarda.adicionarCamada(() => (ampliada = null));
+  });
 
   function abrirCasaDaCarta() {
     if (ampliada?.tipo !== 'posse') return;

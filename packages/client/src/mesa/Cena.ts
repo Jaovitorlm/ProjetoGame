@@ -15,6 +15,7 @@ import { Clima } from './clima/clima';
 import { Onda } from './clima/onda';
 import { orcamentoDeParticulas } from './clima/orcamento';
 import { ControleDeCamera } from './controle';
+import { DiretorDeCamera, enquadramentoDoPasso } from './diretor';
 import { FACES_DO_CUBO, rotacaoFaceCima } from './dados';
 import { EXTRAS_DA_ESTACAO } from './estacoes';
 import { FilaAnimacoes, planejar, type OpcoesDoPasso, type Passo } from './fila';
@@ -38,6 +39,8 @@ export interface OpcoesDaCena {
   giroAutomatico: boolean;
   /** Menos partículas e sem flash nem tremor de tela. */
   efeitosReduzidos: boolean;
+  /** A câmera segue o que está acontecendo (dados, peão, compras, roleta). */
+  cameraAutomatica: boolean;
   /** `casa` é a casa em que a mesa aproximou (para o botão de detalhes), ou null ao voltar. */
   aoMudarZoom?: (aproximado: boolean, casa: number | null) => void;
   /** Id do jogador deste aparelho e o elemento (chip de dinheiro) para onde voam as moedas que ele recebe. */
@@ -66,7 +69,9 @@ interface Partes {
   controle: ControleDeCamera;
 }
 
-const REPOUSO_DADOS: [number, number][] = [[-0.75, 0.35], [0.75, -0.1]];
+const REPOUSO_DADOS: [number, number][] = [[-1.05, 0.5], [1.05, -0.3]];
+/** De onde os dados saem: de fora da mesa, pela borda de perto, e passam por cima do tabuleiro até o centro. */
+const LARGADA_DOS_DADOS = { x: 2.4, y: 3.2, z: 8.5 };
 const LOTES_PARA_PULAR = 4;
 const MAXIMO_POEIRA = 32;
 const MAXIMO_MOEDAS = 14;
@@ -113,7 +118,6 @@ export class CenaMesa {
   private proximaMoeda = 0;
 
   private publico: EstadoPublico | null = null;
-  private seguir: Group | null = null;
   private efeitosReduzidos: boolean;
   private tempo = 0;
 
@@ -121,6 +125,7 @@ export class CenaMesa {
   private ultimoQuadro = 0;
   private descartada = false;
   private readonly observador: ResizeObserver;
+  private readonly diretor: DiretorDeCamera;
   private readonly raio = new Raycaster();
   private readonly ndc = new Vector2();
 
@@ -131,6 +136,7 @@ export class CenaMesa {
   private constructor(private readonly opcoes: OpcoesDaCena) {
     this.layout = opcoes.layout;
     this.efeitosReduzidos = opcoes.efeitosReduzidos;
+    this.diretor = new DiretorDeCamera(opcoes.layout, { ativo: opcoes.cameraAutomatica, reduzido: opcoes.efeitosReduzidos });
     try {
       this.renderer = new WebGLRenderer({ canvas: opcoes.canvas, antialias: true, powerPreference: 'high-performance' });
     } catch (erro) {
@@ -165,6 +171,7 @@ export class CenaMesa {
       layout: this.layout,
       giroAutomatico: this.opcoes.giroAutomatico,
       aoMudarZoom: this.opcoes.aoMudarZoom,
+      aoInteragir: () => this.diretor.interagir(),
     });
     this.partesMontadas = {
       ambiente,
@@ -199,6 +206,7 @@ export class CenaMesa {
   }
 
   pular(): void {
+    this.diretor.soltarTudo();
     this.fila.pular();
   }
 
@@ -211,8 +219,13 @@ export class CenaMesa {
     this.partes.controle.definirGiroAutomatico(ligado);
   }
 
+  definirCameraAutomatica(ligada: boolean): void {
+    this.diretor.definirAtivo(ligada);
+  }
+
   definirEfeitosReduzidos(reduzidos: boolean): void {
     this.efeitosReduzidos = reduzidos;
+    this.diretor.definirReduzido(reduzidos);
     this.partes.clima.definirOrcamento(this.orcamento());
   }
 
@@ -338,6 +351,16 @@ export class CenaMesa {
       return;
     }
     this.velocidade = o.velocidade;
+    // A câmera olha para o passo enquanto ele toca e segura um instante depois, para não ir e voltar entre passos seguidos.
+    const token = this.diretor.iniciar(enquadramentoDoPasso(passo));
+    try {
+      await this.tocar(passo);
+    } finally {
+      this.diretor.encerrar(token);
+    }
+  }
+
+  private tocar(passo: Passo): Promise<void> {
     const { tabuleiro } = this.partes;
     switch (passo.tipo) {
       case 'dados': return this.rolarDados(passo.dados);
@@ -350,8 +373,9 @@ export class CenaMesa {
       case 'construir': return tabuleiro.mostrarConstrucoes(passo.pos, passo.construcoes, true);
       case 'hipoteca':
         tabuleiro.definirHipoteca(passo.pos, passo.ativa);
-        return;
+        return Promise.resolve();
       case 'roleta': return this.girarRoleta(passo);
+      case 'destaque': return this.animador.espera(passo.segundos / this.velocidade);
     }
   }
 
@@ -369,15 +393,15 @@ export class CenaMesa {
 
   private async rolarDados(valores: [number, number]): Promise<void> {
     somCurto('dados');
-    const duracao = 1.05 / this.velocidade;
+    const duracao = 1.2 / this.velocidade;
     await Promise.all(
       this.dados.map((dado, i) => {
         const [rx, rz] = REPOUSO_DADOS[i];
         const ry = TOPO + LADO_DADO / 2;
         const sinal = i ? -1 : 1;
-        const ox = -3.2 * sinal;
-        const oy = 3.6;
-        const oz = 2.6 + i;
+        const ox = LARGADA_DOS_DADOS.x * -sinal;
+        const oy = LARGADA_DOS_DADOS.y;
+        const oz = LARGADA_DOS_DADOS.z + i * 0.8;
         const alvo = rotacaoFaceCima(valores[i]);
         const giros: [number, number, number] = [sinal * 9.4, 6.3 * (i + 1), -sinal * 7.8];
         dado.visible = true;
@@ -395,14 +419,9 @@ export class CenaMesa {
   private async moverPeao(id: JogadorId, caminho: number[], direto: boolean): Promise<void> {
     const peao = this.peoes.get(id);
     if (!peao) return;
-    this.seguir = peao.grupo;
-    try {
-      for (let i = 0; i < caminho.length; i++) {
-        if (this.fila.pulada) break;
-        await this.saltar(peao, caminho[i], direto, i === caminho.length - 1);
-      }
-    } finally {
-      this.seguir = null;
+    for (let i = 0; i < caminho.length; i++) {
+      if (this.fila.pulada) break;
+      await this.saltar(peao, caminho[i], direto, i === caminho.length - 1);
     }
   }
 
@@ -524,13 +543,22 @@ export class CenaMesa {
     this.animador.atualizar(dt);
     ambiente.atualizar(dt);
     clima.atualizar(dt);
-    controle.atualizar(dt, agora, this.seguir, this.fila.ocupada);
+    const alvo = this.diretor.atualizar(dt, this.posicaoDoPeao);
+    controle.atualizar(dt, agora, alvo, this.fila.ocupada, this.taxaDaCamera());
     this.balancarPeaoDaVez();
     if (this.fila.ocupada !== this.avisouOcupada) {
       this.avisouOcupada = this.fila.ocupada;
       this.opcoes.aoOcupar?.(this.avisouOcupada);
     }
     tabuleiro.flutuarSelos(this.tempo);
+  }
+
+  /** Posição ao vivo do peão (o diretor acompanha o peão pulando sem alocar nada por quadro). */
+  private readonly posicaoDoPeao = (id: JogadorId): { x: number; z: number } | null => this.peoes.get(id)?.grupo.position ?? null;
+
+  /** Pressa da câmera: maior com animações rápidas e com efeitos reduzidos (movimentos mais curtos). */
+  private taxaDaCamera(): number {
+    return 5 * Math.min(this.velocidade, 3) * (this.efeitosReduzidos ? 1.4 : 1);
   }
 
   private balancarPeaoDaVez(): void {

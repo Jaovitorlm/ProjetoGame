@@ -6,6 +6,8 @@
   import Centro from './Centro.svelte';
   import Fim from './Fim.svelte';
   import Mesa3D from './Mesa3D.svelte';
+  import MenuPartida from './MenuPartida.svelte';
+  import { guarda } from '../lib/navegacao';
   import Placar from './Placar.svelte';
   import Tabuleiro from './Tabuleiro.svelte';
 
@@ -40,6 +42,7 @@
   const sala = $derived(jogo.sala);
   const destaque = $derived(casaEmDestaque(pub));
   let mesaFalhou = $state(false);
+  let menuAberto = $state(false);
 </script>
 
 {#if !sala}
@@ -108,6 +111,7 @@
       {/if}
     </div>
     <aside class="lateral">
+      <button class="menu-botao" onclick={() => (menuAberto = true)} aria-label="Menu da tela principal">☰</button>
       <div class="cabecalho">
         <div>
           <h1>Banco Imobiliário <span>Uberlândia</span></h1>
@@ -132,6 +136,10 @@
       </section>
     </aside>
   </main>
+{/if}
+
+{#if menuAberto && sala}
+  <MenuPartida tela aoFechar={() => (menuAberto = false)} aoSair={() => { menuAberto = false; guarda.solicitarSaida(); }} />
 {/if}
 
 <style>
@@ -185,6 +193,19 @@
     flex-direction: column;
     gap: 1.6vh;
     overflow: hidden;
+  }
+  .menu-botao {
+    position: fixed;
+    bottom: 10px;
+    right: 10px;
+    z-index: 20;
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    border: 1px solid var(--vidro-borda);
+    background: var(--vidro);
+    font-size: 24px;
+    line-height: 1;
   }
   .cabecalho { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
   .cabecalho h1 { font-size: clamp(22px, 2.2vw, 40px); }

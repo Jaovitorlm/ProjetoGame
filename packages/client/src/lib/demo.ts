@@ -102,6 +102,7 @@ export function montarDemo(cenario: string): PacoteDemo {
     inicio: Date.now() - 23 * 60_000,
     prazoTurno: Date.now() + 95_000,
     vencedor,
+    encerrarPedidos: [],
     historico: [
       'A partida começou na estação Volta às aulas da UFU.',
       'João comprou Cruzeiro dos Peixotos por R$ 60.',

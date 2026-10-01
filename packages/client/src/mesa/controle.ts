@@ -1,6 +1,7 @@
 // Controle da câmera da mesa: arrastar gira, pinça e toque aproximam, giro ocioso, acompanhar o peão e tremor.
-import { Plane, Raycaster, Vector2, Vector3, type Object3D, type PerspectiveCamera } from 'three';
+import { Plane, Raycaster, Vector2, Vector3, type PerspectiveCamera } from 'three';
 import { poseDaCamera, type LayoutMesa } from './camera';
+import type { AlvoDaCamera } from './diretor';
 import { TOPO, casaNoPonto, poseDaCasa } from './geometria';
 import { misturar } from './trajetoria';
 
@@ -11,12 +12,13 @@ export interface OpcoesDoControle {
   giroAutomatico: boolean;
   /** `casa` é a casa em que a mesa aproximou (para o botão de detalhes), ou null ao voltar. */
   aoMudarZoom?: (aproximado: boolean, casa: number | null) => void;
+  /** O jogador mexeu na câmera: o diretor espera ele ficar parado antes de voltar a dirigir. */
+  aoInteragir?: () => void;
 }
 
 const PX_ARRASTE = 8;
 const SEGUNDOS_OCIOSO = 3;
 const GIRO_OCIOSO = 0.05;
-const ZOOM_SEGUINDO = 0.6;
 const DECAIMENTO_TREMOR = 3.2;
 
 export class ControleDeCamera {
@@ -74,19 +76,22 @@ export class ControleDeCamera {
     this.ultimaInteracao = performance.now();
   }
 
-  /** Posiciona a câmera. `seguindo` é o peão que está pulando; `ocupado` pausa o giro ocioso. */
-  atualizar(dt: number, agora: number, seguindo: Object3D | null, ocupado: boolean): void {
+  /**
+   * Posiciona a câmera. `alvo` é o que o diretor quer mostrar agora (null = visão padrão); o jogador mexendo
+   * na câmera sempre ganha. `ocupado` pausa o giro ocioso e `taxa` é a pressa da transição (maior = mais rápido).
+   */
+  atualizar(dt: number, agora: number, alvo: AlvoDaCamera | null, ocupado: boolean, taxa: number): void {
     const { camera, layout } = this.opcoes;
     const pov = layout === 'pov';
-    const acompanhar = pov && seguindo !== null;
+    const automatico = alvo !== null && this.zoomAlvo === 0 && this.ponteiros.size === 0;
     const ocioso = agora - this.ultimaInteracao > SEGUNDOS_OCIOSO * 1000;
     if (pov && this.giroAutomatico && ocioso && !ocupado && this.zoomAlvo === 0 && this.ponteiros.size === 0) {
       this.giro += dt * GIRO_OCIOSO;
     }
-    const zoomAlvo = acompanhar ? ZOOM_SEGUINDO : this.zoomAlvo;
-    const focoX = acompanhar ? seguindo.position.x : this.focoAlvo.x;
-    const focoZ = acompanhar ? seguindo.position.z : this.focoAlvo.y;
-    const k = 1 - Math.exp(-dt * 5);
+    const zoomAlvo = automatico ? alvo.zoom : this.zoomAlvo;
+    const focoX = automatico ? alvo.x : this.focoAlvo.x;
+    const focoZ = automatico ? alvo.z : this.focoAlvo.y;
+    const k = 1 - Math.exp(-dt * taxa);
     this.zoom = misturar(this.zoom, zoomAlvo, k);
     this.focoAtual.x = misturar(this.focoAtual.x, focoX, k);
     this.focoAtual.y = misturar(this.focoAtual.y, focoZ, k);
@@ -113,6 +118,7 @@ export class ControleDeCamera {
   private readonly aoPressionar = (e: PointerEvent): void => {
     this.opcoes.canvas.setPointerCapture(e.pointerId);
     this.ponteiros.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    this.opcoes.aoInteragir?.();
     this.arrastou = this.ponteiros.size > 1;
     this.distanciaPinca = this.distanciaEntrePonteiros();
     this.ultimaInteracao = performance.now();
@@ -122,6 +128,7 @@ export class ControleDeCamera {
     const anterior = this.ponteiros.get(e.pointerId);
     if (!anterior || this.opcoes.layout !== 'pov') return;
     this.ultimaInteracao = performance.now();
+    this.opcoes.aoInteragir?.();
     if (this.ponteiros.size >= 2) {
       this.ponteiros.set(e.pointerId, { x: e.clientX, y: e.clientY });
       const dist = this.distanciaEntrePonteiros();

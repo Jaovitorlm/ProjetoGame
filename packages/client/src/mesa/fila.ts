@@ -10,6 +10,8 @@ export type Passo =
   | { tipo: 'comprar'; jogador: JogadorId; pos: number }
   | { tipo: 'construir'; pos: number; construcoes: number }
   | { tipo: 'hipoteca'; pos: number; ativa: boolean }
+  /** Só segura o olhar da câmera num jogador por um instante (carta, Cadeia, falência). */
+  | { tipo: 'destaque'; jogador: JogadorId; motivo: 'carta' | 'cadeia' | 'falencia'; segundos: number }
   /** A roleta gira até o resultado; se a estação mudou, a mesa troca céu, luz e clima. */
   | { tipo: 'roleta'; jogador: JogadorId; resultado: Estacao; anterior: Estacao };
 
@@ -49,6 +51,15 @@ export function planejar(eventos: Evento[]): Passo[] {
         break;
       case 'deshipotecou':
         passos.push({ tipo: 'hipoteca', pos: ev.pos, ativa: false });
+        break;
+      case 'carta':
+        passos.push({ tipo: 'destaque', jogador: ev.jogador, motivo: 'carta', segundos: 1 });
+        break;
+      case 'cadeia_entrou':
+        passos.push({ tipo: 'destaque', jogador: ev.jogador, motivo: 'cadeia', segundos: 1 });
+        break;
+      case 'falencia':
+        passos.push({ tipo: 'destaque', jogador: ev.jogador, motivo: 'falencia', segundos: 1.4 });
         break;
       case 'roleta':
         // O evento 'estacao' que vem logo depois já está contido neste passo.

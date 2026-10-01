@@ -255,6 +255,8 @@ Não usar a regra caseira de juntar dinheiro na Parada Livre: deixa o jogo bem m
 
 **Efeitos que se somam:** os multiplicadores de aluguel (estação, grupo completo sem casas, cartas) se multiplicam entre si. Exemplo: Distritos completos no Camaru cobram 2 x 2 = 4 vezes; Distritos completos no tempo seco cobram 2 x ½ = 1 vez.
 
+**Encerrar a partida (decidido em 02/10/2026):** pelo menu da partida. Com 2 jogadores ativos, qualquer um encerra na hora (com confirmação forte). Com 3 ou mais, a partida só acaba quando todos os ativos concordarem. Vence o maior patrimônio, como no fim por tempo. Sair da partida é diferente: só volta à tela inicial e dá para retomar.
+
 **Negociação:** jogadores podem trocar propriedades, companhias, cartas guardadas e dinheiro entre si, com proposta e aceite. Faz parte do motor de regras desde a etapa 2.
 
 ## Ideias extras (para depois da versão 1.0)

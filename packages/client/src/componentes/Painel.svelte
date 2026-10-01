@@ -1,6 +1,7 @@
 <script lang="ts">
   // Painel que abre por cima da mesa (folha que sobe de baixo no celular).
   import type { Snippet } from 'svelte';
+  import { guarda } from '../lib/navegacao';
 
   let {
     titulo,
@@ -16,6 +17,11 @@
     rotuloFechar?: string;
     children: Snippet;
   } = $props();
+
+  // O botão voltar do aparelho fecha o painel antes de pedir para sair da partida.
+  $effect(() => {
+    if (aoFechar) return guarda.adicionarCamada(aoFechar);
+  });
 
   function teclado(e: KeyboardEvent) {
     if (e.key === 'Escape') aoFechar?.();

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { ESTACOES, PEOES, TABULEIRO, formatarReais } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
+  import { guarda } from '../lib/navegacao';
   import { casaEmDestaque, corDaCasa, iconeCasa } from '../lib/tabuleiro';
   import BarraAcao, { type Atalho } from './BarraAcao.svelte';
   import CasaDetalhe from './CasaDetalhe.svelte';
@@ -11,6 +12,7 @@
   import Estacoes from './Estacoes.svelte';
   import Historico from './Historico.svelte';
   import MaoCartas from './MaoCartas.svelte';
+  import MenuPartida from './MenuPartida.svelte';
   import Mesa3D from './Mesa3D.svelte';
   import Negociar from './Negociar.svelte';
   import Painel from './Painel.svelte';
@@ -19,7 +21,7 @@
   import Tabuleiro from './Tabuleiro.svelte';
   import Votacao from './Votacao.svelte';
 
-  type Aberto = 'casa' | 'negociar' | 'jogadores' | 'historico' | 'estacoes' | 'carteira';
+  type Aberto = 'casa' | 'negociar' | 'jogadores' | 'historico' | 'estacoes' | 'carteira' | 'menu';
   type Automatico = 'votacao' | 'divida';
 
   const pub = $derived(jogo.publico!);
@@ -91,6 +93,7 @@
 
 <div class="partida" class:minha-vez={jogo.minhaVez} class:mesa3d={palco}>
   <header class="topo">
+    <button class="menu-botao" onclick={() => (aberto = 'menu')} aria-label="Menu da partida">☰</button>
     <div class="vez" style:--cor={daVez?.cor}>
       <span class="emoji">{daVez ? PEOES[daVez.peao].emoji : ''}</span>
       <span class="vez-texto">
@@ -203,6 +206,8 @@
   <Historico aoFechar={fechar} />
 {:else if aberto === 'estacoes'}
   <Estacoes aoFechar={fechar} />
+{:else if aberto === 'menu'}
+  <MenuPartida aoFechar={fechar} aoSair={() => { fechar(); guarda.solicitarSaida(); }} />
 {:else if aberto === 'carteira'}
   <Painel titulo="💰 Minha carteira" aoFechar={fechar}>
     <PainelPrivado aoTocarCasa={abrirCasa} />
@@ -236,6 +241,16 @@
     border-bottom: 2px solid var(--vidro-borda);
     -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
+  }
+  .menu-botao {
+    flex: none;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    border: 1px solid var(--vidro-borda);
+    background: #262c40;
+    font-size: 22px;
+    line-height: 1;
   }
   .vez { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1 1 auto; }
   .vez .emoji { font-size: 28px; line-height: 1; filter: drop-shadow(0 0 4px var(--cor)); }

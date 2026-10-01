@@ -2,6 +2,8 @@
   import { onMount } from 'svelte';
   import { jogo } from './lib/conexao.svelte';
   import { destravarAudio } from './lib/som';
+  import { guarda } from './lib/navegacao';
+  import ConfirmarSaida from './componentes/ConfirmarSaida.svelte';
   import Inicio from './componentes/Inicio.svelte';
   import Lobby from './componentes/Lobby.svelte';
   import Partida from './componentes/Partida.svelte';
@@ -13,8 +15,15 @@
   const ehTela = location.pathname.replace(/\/+$/, '') === '/tela';
   const salaUrl = (params.get('sala') ?? '').toUpperCase().slice(0, 4);
   const demo = params.get('demo');
+  let confirmandoSaida = $state(false);
 
   onMount(() => {
+    // Link "jogar como eu" do menu: a identidade vem na URL e é tirada do endereço logo em seguida.
+    const retomar = params.get('retomar');
+    if (retomar && salaUrl && !ehTela) {
+      jogo.adotarIdentidade(salaUrl, retomar);
+      history.replaceState(null, '', `${location.pathname}?sala=${salaUrl}`);
+    }
     if (demo) jogo.carregarDemo(demo === '1' ? 'rolar' : demo, ehTela ? 'tela' : 'jogador');
     else jogo.iniciar(ehTela ? 'tela' : 'jogador');
 
@@ -25,11 +34,39 @@
     };
     window.addEventListener('pointerdown', destravar);
     window.addEventListener('touchend', destravar);
+
+    guarda.definirPedidoDeSaida(() => (confirmandoSaida = true));
+    const aoVoltar = () => guarda.aoVoltar();
+    // Sair, recarregar ou fechar durante a partida pede confirmação do navegador.
+    const aoSair = (e: BeforeUnloadEvent) => {
+      if (!guarda.estaAtiva) return;
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('popstate', aoVoltar);
+    window.addEventListener('beforeunload', aoSair);
+    return () => {
+      window.removeEventListener('popstate', aoVoltar);
+      window.removeEventListener('beforeunload', aoSair);
+    };
   });
 
   const emJogo = $derived(
     !!jogo.sala && jogo.sala.status !== 'lobby' && !!jogo.publico,
   );
+  // Na sala (lobby, partida ou tela principal com sala escolhida) o botão voltar não pode sair do site.
+  const protegida = $derived(!demo && !!jogo.sala && !jogo.suspenso && jogo.sala.status !== 'fim');
+  $effect(() => {
+    if (protegida) guarda.ativar();
+    else guarda.desativar();
+  });
+
+  function sairConfirmado() {
+    confirmandoSaida = false;
+    if (ehTela) jogo.sairDaTela();
+    else jogo.suspender();
+  }
+
   const fim = $derived(emJogo && (jogo.publico?.fase === 'fim' || jogo.sala?.status === 'fim'));
 </script>
 
@@ -52,6 +89,18 @@
 {/if}
 
 <Avisos />
+
+{#if confirmandoSaida}
+  <ConfirmarSaida
+    titulo={ehTela ? 'Sair da tela principal?' : 'Sair da partida?'}
+    texto={ehTela
+      ? 'A partida continua nos celulares. Para voltar, escolha a sala de novo.'
+      : 'Você pode voltar depois pelo mesmo aparelho.'}
+    rotuloSair={ehTela ? 'Sair da tela' : 'Sair da partida'}
+    aoConfirmar={sairConfirmado}
+    aoCancelar={() => (confirmandoSaida = false)}
+  />
+{/if}
 
 <style>
   .carregando {

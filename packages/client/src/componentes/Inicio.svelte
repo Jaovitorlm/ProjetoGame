@@ -9,6 +9,8 @@
   // svelte-ignore state_referenced_locally
   let codigo = $state(salaUrl);
   let ocupado = $state(false);
+  /** Partida guardada neste aparelho (a identidade fica salva mesmo depois de sair da partida). */
+  let salva = $state(jogo.token ? jogo.salaSalva : null);
 
   const nomeOk = $derived(nome.trim().length > 0);
   const codigoOk = $derived(/^[A-Za-z]{4}$/.test(codigo.trim()));
@@ -20,9 +22,16 @@
     ocupado = false;
   }
 
+  function esquecer() {
+    jogo.esquecerSala();
+    salva = null;
+  }
+
   async function entrar() {
     if (!nomeOk) return jogo.aviso('Digite seu nome primeiro, uai.', 'erro');
     if (!codigoOk) return jogo.aviso('O código da sala tem 4 letras.', 'erro');
+    // Código da partida em andamento que este aparelho já joga: é retomar, não entrar de novo.
+    if (salva && codigo.trim().toUpperCase() === salva) return jogo.retomarSalva();
     ocupado = true;
     await jogo.entrarSala(codigo, nome.trim(), peao);
     ocupado = false;
@@ -35,6 +44,15 @@
     <h1>Banco Imobiliário<br /><span>Uberlândia</span></h1>
     <p class="suave">Bão demais da conta: junte a turma no mesmo Wi-Fi.</p>
   </header>
+
+  {#if salva}
+    <section class="cartao retomar">
+      <span class="rotulo">Partida guardada neste aparelho</span>
+      <div class="codigo-salvo">{salva}</div>
+      <button class="btn primario largo" onclick={() => jogo.retomarSalva()} disabled={!jogo.conectado}>▶ Retomar partida</button>
+      <button class="btn fantasma pequeno" onclick={esquecer}>Esquecer esta partida</button>
+    </section>
+  {/if}
 
   <section class="cartao">
     <label class="rotulo" for="nome">Seu nome</label>
@@ -74,6 +92,10 @@
       />
       <button class="btn verde" onclick={entrar} disabled={ocupado || !jogo.conectado || !codigoOk}>Entrar na sala</button>
     </div>
+    {#if codigoOk}
+      <a class="btn fantasma largo" href={`/tela?sala=${codigo.trim().toUpperCase()}`}>📺 Abrir a sala {codigo.trim().toUpperCase()} como tela principal</a>
+      <p class="fraco centro">Partida já começou? Retome pelo aparelho que jogou ou abra como tela principal.</p>
+    {/if}
     {#if !jogo.conectado}
       <p class="fraco centro">Conectando ao servidor...</p>
     {/if}
@@ -91,6 +113,8 @@
     flex-direction: column;
     gap: 14px;
   }
+  .retomar { text-align: center; border: 2px solid var(--sol); }
+  .codigo-salvo { font-family: var(--f-display); font-weight: 800; font-size: 52px; line-height: 1; letter-spacing: .12em; color: var(--sol); margin: 4px 0 8px; }
   header { text-align: center; }
   .logo { font-size: 46px; }
   h1 { font-size: 30px; }

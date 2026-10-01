@@ -39,6 +39,7 @@ const CHAVES = {
   nome: 'bi.nome',
   peao: 'bi.peao',
   telaSala: 'bi.telaSala',
+  suspenso: 'bi.suspenso',
 };
 
 export function lerLocal(chave: string): string | null {
@@ -67,6 +68,8 @@ class Jogo {
   /** Já conectou ao menos uma vez (para não mostrar "Reconectando..." na abertura). */
   jaConectou = $state(false);
   retomando = $state(false);
+  /** O jogador saiu da partida de propósito (continua com a identidade salva e pode retomar). */
+  suspenso = $state(lerLocal(CHAVES.suspenso) === 'sim');
   /** O servidor derrubou esta conexão porque o mesmo jogador entrou por outro aparelho ou aba. */
   derrubado = $state(false);
   /**
@@ -166,12 +169,12 @@ class Jogo {
     s.on('estado', (pacote) => this.receberEstado(pacote));
     s.on('aviso', (texto) => this.aviso(texto, 'info'));
 
-    if (tipo === 'jogador' && this.token && this.salaSalva) this.retomando = true;
+    if (tipo === 'jogador' && this.token && this.salaSalva && !this.suspenso) this.retomando = true;
 
     const aoVoltar = () => {
       if (document.visibilityState !== 'visible' || this.derrubado) return;
       if (!s.connected) s.connect();
-      else if (!this.anexado) void this.reanexar();
+      else if (!this.anexado && !this.suspenso) void this.reanexar();
     };
     document.addEventListener('visibilitychange', aoVoltar);
     window.addEventListener('pageshow', aoVoltar);
@@ -192,6 +195,7 @@ class Jogo {
     }
     const token = this.token;
     const sala = this.salaSalva;
+    if (this.suspenso) return;
     if (!token || !sala) {
       this.retomando = false;
       return;
@@ -243,11 +247,13 @@ class Jogo {
   }
 
   private receberSala(sala: SalaPublica): void {
+    if (this.suspenso) return;
     this.sala = sala;
     if (sala.status === 'lobby') this.publico = null;
   }
 
   private receberEstado(pacote: PacoteEstado): void {
+    if (this.suspenso) return;
     const anterior = this.publico;
     const novo = pacote.publico;
     if (anterior && anterior.id === novo.id && novo.versao < anterior.versao) return;
@@ -366,9 +372,47 @@ class Jogo {
     gravarLocal(CHAVES.nome, nome);
     gravarLocal(CHAVES.peao, peao);
     this.meuId = jogador;
+    this.suspenso = false;
+    gravarLocal(CHAVES.suspenso, null);
+  }
+
+  /** Sai da partida sem perder a identidade: volta à tela inicial, onde dá para retomar com um toque. */
+  suspender(): void {
+    this.suspenso = true;
+    gravarLocal(CHAVES.suspenso, 'sim');
+    this.anexado = false;
+    this.sala = null;
+    this.publico = null;
+    this.privado = null;
+    this.feed = [];
+    this.cartaAberta = null;
+    this.roleta = null;
+    // Conexão nova, sem sala: o servidor passa a ver este aparelho como desconectado do jogador.
+    this.socket?.disconnect();
+    this.socket?.connect();
+  }
+
+  /** Link "jogar como eu" de outro aparelho: guarda a identidade do jogador para o resume entrar na partida. */
+  adotarIdentidade(sala: string, token: string): void {
+    gravarLocal(CHAVES.token, token);
+    gravarLocal(CHAVES.sala, sala);
+    gravarLocal(CHAVES.jogador, null);
+    gravarLocal(CHAVES.suspenso, null);
+    this.suspenso = false;
+  }
+
+  /** Volta para a partida salva neste aparelho (botão "Retomar partida" da tela inicial). */
+  retomarSalva(): void {
+    this.suspenso = false;
+    gravarLocal(CHAVES.suspenso, null);
+    this.retomando = true;
+    if (this.socket?.connected) void this.reanexar();
+    else this.socket?.connect();
   }
 
   esquecerSala(): void {
+    this.suspenso = false;
+    gravarLocal(CHAVES.suspenso, null);
     gravarLocal(CHAVES.token, null);
     gravarLocal(CHAVES.sala, null);
     gravarLocal(CHAVES.jogador, null);
