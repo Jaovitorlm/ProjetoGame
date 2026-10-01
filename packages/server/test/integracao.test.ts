@@ -351,4 +351,22 @@ describe('partida pela rede (motor real)', () => {
       expect(JSON.stringify(p)).not.toContain('"oferece"');
     }
   });
+
+  it.skipIf(!motorRealPronto())('um dos dois jogadores encerra a partida na hora e a sala vira "fim" para todos', async () => {
+    const s = await subir();
+    const { a, b, codigo } = await salaCom2(s);
+    const comecou = proximoEstado(b);
+    expect(await a.emitWithAck('iniciar_partida')).toEqual({ ok: true });
+    await comecou;
+    const salaFim = proximaSala(a, (x) => x.status === 'fim');
+    const estadoB = proximoEstado(b);
+    // Mesmo fora da vez, qualquer um dos dois pode encerrar.
+    const sala = s.gerenciador.obter(codigo)!;
+    const foraDaVez = sala.estado!.jogadores[sala.estado!.vez].id === sala.jogadores[0].id ? b : a;
+    expect(await foraDaVez.emitWithAck('acao', { tipo: 'encerrar_partida' })).toEqual({ ok: true });
+    expect((await salaFim).status).toBe('fim');
+    const pacote = await estadoB;
+    expect(pacote.eventos.some((e) => e.tipo === 'fim')).toBe(true);
+    expect(pacote.publico.fase).toBe('fim');
+  });
 });

@@ -223,6 +223,8 @@ export interface EstadoJogo {
   inicio: number;
   prazoTurno: number | null;
   vencedor: JogadorId | null;
+  /** Quem já concordou em encerrar a partida (com 2 jogadores ativos basta um; com mais, todos). Pode faltar em saves antigos. */
+  encerrarPedidos: JogadorId[];
   /** Histórico curto em português (últimas ~100 linhas). */
   historico: string[];
 }
@@ -247,7 +249,10 @@ export type Acao =
   | { tipo: 'aceitar_troca'; id: string }
   | { tipo: 'recusar_troca'; id: string }
   | { tipo: 'cancelar_troca'; id: string }
-  | { tipo: 'encerrar_vez' };
+  | { tipo: 'encerrar_vez' }
+  /** Concorda em encerrar a partida agora: vence o maior patrimônio. */
+  | { tipo: 'encerrar_partida' }
+  | { tipo: 'cancelar_encerrar' };
 
 /** Ações que só o servidor envia (não vêm de um jogador). */
 export type AcaoSistema =

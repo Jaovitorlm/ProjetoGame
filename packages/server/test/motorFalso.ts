@@ -33,6 +33,7 @@ export function estadoFalso(jogadores: JogadorInicial[], regras: Regras = REGRAS
     inicio: agora,
     prazoTurno: regras.segundosTurno > 0 ? agora + regras.segundosTurno * 1000 : null,
     vencedor: null,
+    encerrarPedidos: [],
     historico: [],
   };
 }

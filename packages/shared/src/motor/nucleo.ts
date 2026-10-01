@@ -123,6 +123,7 @@ export function criarPartida(id: string, jogadores: JogadorInicial[], regras: Re
     inicio: ctx.agora,
     prazoTurno: regras.segundosTurno > 0 ? ctx.agora + regras.segundosTurno * 1000 : null,
     vencedor: null,
+    encerrarPedidos: [],
     historico,
   };
 }
@@ -214,6 +215,10 @@ function despachar(x: Exec, acao: AcaoJogador | AcaoSistema): void | typeof SEM_
       exigirVez(x, j, ['pos_rolagem']);
       if (tempoAcabou(s, x.ctx.agora)) return encerrarPartida(x, 'Acabou o tempo da partida.');
       return passarVez(x);
+    case 'encerrar_partida':
+      return pedirEncerramento(x, j);
+    case 'cancelar_encerrar':
+      return retirarPedidoDeEncerramento(x, j);
     default:
       falha('Ação desconhecida.');
   }
@@ -600,6 +605,30 @@ function encerrarPartida(x: Exec, motivo: string): void {
   s.prazoTurno = null;
   x.ev.push({ tipo: 'fim', vencedor, motivo, patrimonios });
   log(x, `${motivo} Fim de jogo! ${vencedor ? `${nomeJogador(s, vencedor)} venceu com patrimônio de ${rs(melhor)}.` : 'Ninguém venceu.'}`);
+}
+
+/**
+ * Encerrar a pedido dos jogadores, a qualquer momento (mesmo fora da vez). Com 2 jogadores ativos basta um;
+ * com mais, só encerra quando todos os ativos concordarem. Vence o maior patrimônio.
+ */
+function pedirEncerramento(x: Exec, j: number): void | typeof SEM_MUDANCA {
+  const s = x.s;
+  const jogador = s.jogadores[j];
+  const pedidos = (s.encerrarPedidos ??= []);
+  if (pedidos.includes(jogador.id)) return SEM_MUDANCA;
+  const ativos = s.jogadores.filter((p) => !p.falido);
+  if (ativos.length <= 2) return encerrarPartida(x, `${jogador.nome} encerrou a partida.`);
+  pedidos.push(jogador.id);
+  log(x, `${jogador.nome} quer encerrar a partida (${pedidos.length} de ${ativos.length}).`);
+  if (ativos.every((p) => pedidos.includes(p.id))) encerrarPartida(x, 'Todos concordaram em encerrar a partida.');
+}
+
+function retirarPedidoDeEncerramento(x: Exec, j: number): void | typeof SEM_MUDANCA {
+  const s = x.s;
+  const pedidos = s.encerrarPedidos ?? [];
+  if (!pedidos.includes(s.jogadores[j].id)) return SEM_MUDANCA;
+  s.encerrarPedidos = pedidos.filter((id) => id !== s.jogadores[j].id);
+  log(x, `${s.jogadores[j].nome} desistiu de encerrar a partida.`);
 }
 
 // Compra e leilão
