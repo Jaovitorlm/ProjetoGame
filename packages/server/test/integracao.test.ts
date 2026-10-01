@@ -1,0 +1,300 @@
+// Fluxo real pela rede: servidor numa porta aleatória e clientes socket.io-client.
+import { mkdtempSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { io as conectar, type Socket } from 'socket.io-client';
+import type { ClienteParaServidor, PacoteEstado, SalaPublica, ServidorParaCliente } from '@bi/shared';
+import { iniciarServidor, type OpcoesServidor, type ServidorRodando } from '../src/servidor';
+import { motorFalso, motorRealPronto } from './motorFalso';
+
+type Cliente = Socket<ServidorParaCliente, ClienteParaServidor>;
+
+const pastas: string[] = [];
+const servidores: ServidorRodando[] = [];
+const clientes: Cliente[] = [];
+
+function pastaTemp(): string {
+  const p = mkdtempSync(path.join(os.tmpdir(), 'bi-int-'));
+  pastas.push(p);
+  return p;
+}
+
+async function subir(opcoes: Partial<OpcoesServidor> = {}): Promise<ServidorRodando> {
+  const s = await iniciarServidor({
+    porta: 0,
+    host: '127.0.0.1',
+    cronometro: false,
+    pastaSaves: pastaTemp(),
+    pastaCliente: path.join(pastaTemp(), 'sem-build'),
+    ...opcoes,
+  });
+  servidores.push(s);
+  return s;
+}
+
+async function cliente(s: ServidorRodando): Promise<Cliente> {
+  const c: Cliente = conectar(`http://127.0.0.1:${s.porta}`, { transports: ['websocket'], forceNew: true, reconnection: false });
+  clientes.push(c);
+  await new Promise<void>((resolve, reject) => {
+    c.once('connect', () => resolve());
+    c.once('connect_error', reject);
+  });
+  return c;
+}
+
+/** Espera o próximo evento `sala` que satisfaça o filtro. */
+function proximaSala(c: Cliente, filtro: (s: SalaPublica) => boolean = () => true): Promise<SalaPublica> {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('sala não chegou')), 3000);
+    const ouvir = (s: SalaPublica) => {
+      if (!filtro(s)) return;
+      clearTimeout(t);
+      c.off('sala', ouvir);
+      resolve(s);
+    };
+    c.on('sala', ouvir);
+  });
+}
+
+function proximoEstado(c: Cliente): Promise<PacoteEstado> {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('estado não chegou')), 3000);
+    c.once('estado', (p) => {
+      clearTimeout(t);
+      resolve(p);
+    });
+  });
+}
+
+function proximoAviso(c: Cliente): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('aviso não chegou')), 3000);
+    c.once('aviso', (texto) => {
+      clearTimeout(t);
+      resolve(texto);
+    });
+  });
+}
+
+const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function salaCom2(s: ServidorRodando) {
+  const a = await cliente(s);
+  const criada = await a.emitWithAck('criar_sala', { nome: 'João', peao: 'sabia' });
+  if (!criada.ok) throw new Error(criada.erro);
+  const b = await cliente(s);
+  const entrou = await b.emitWithAck('entrar_sala', { sala: criada.sala, nome: 'Maria', peao: 'viola' });
+  if (!entrou.ok) throw new Error(entrou.erro);
+  return { a, b, codigo: criada.sala, tokenA: criada.token, idA: criada.jogador, tokenB: entrou.token, idB: entrou.jogador };
+}
+
+afterEach(async () => {
+  clientes.splice(0).forEach((c) => c.disconnect());
+  for (const s of servidores.splice(0)) await s.fechar();
+});
+
+afterAll(() => {
+  pastas.forEach((p) => rmSync(p, { recursive: true, force: true }));
+});
+
+describe('HTTP', () => {
+  it('responde saúde, info, QR code e página de fallback (inclusive /tela)', async () => {
+    const s = await subir();
+    const base = `http://127.0.0.1:${s.porta}`;
+    expect(await (await fetch(`${base}/api/saude`)).json()).toEqual({ ok: true });
+    const info = (await (await fetch(`${base}/api/info`)).json()) as { urls: string[] };
+    expect(Array.isArray(info.urls)).toBe(true);
+    info.urls.forEach((u) => expect(u).toMatch(new RegExp(`^http://.+:${s.porta}$`)));
+    const qr = await fetch(`${base}/api/qr?sala=abcd`);
+    expect(qr.headers.get('content-type')).toContain('image/svg+xml');
+    expect(await qr.text()).toContain('<svg');
+    const tela = await fetch(`${base}/tela`);
+    expect(tela.status).toBe(200);
+    expect(await tela.text()).toContain('pnpm');
+    expect((await fetch(`${base}/api/nada`)).status).toBe(404);
+  });
+});
+
+describe('salas pela rede', () => {
+  it('cria sala, segundo jogador entra e todos recebem a sala atualizada', async () => {
+    const s = await subir();
+    const a = await cliente(s);
+    const primeiraSala = proximaSala(a);
+    const criada = await a.emitWithAck('criar_sala', { nome: 'João', peao: 'sabia' });
+    expect(criada.ok).toBe(true);
+    if (!criada.ok) return;
+    expect(criada.sala).toMatch(/^[A-Z]{4}$/);
+    expect((await primeiraSala).jogadores).toHaveLength(1);
+
+    const b = await cliente(s);
+    const doisNoA = proximaSala(a, (x) => x.jogadores.length === 2);
+    const repetido = await b.emitWithAck('entrar_sala', { sala: criada.sala, nome: 'Maria', peao: 'sabia' });
+    expect(repetido.ok).toBe(false);
+    const entrou = await b.emitWithAck('entrar_sala', { sala: criada.sala, nome: 'Maria', peao: 'viola' });
+    expect(entrou.ok).toBe(true);
+    const sala = await doisNoA;
+    expect(sala.jogadores.map((j) => j.nome)).toEqual(['João', 'Maria']);
+    expect(sala.jogadores[0].anfitriao).toBe(true);
+    expect(JSON.stringify(sala)).not.toContain(criada.token);
+
+    const lista = await b.emitWithAck('listar_salas');
+    expect(lista.ok && lista.salas.some((x) => x.codigo === criada.sala && x.jogadores === 2)).toBe(true);
+  });
+
+  it('tela principal liga telaPrincipalAtiva e desliga quando desconecta', async () => {
+    const s = await subir();
+    const { a, codigo } = await salaCom2(s);
+    const ligou = proximaSala(a, (x) => x.telaPrincipalAtiva);
+    const tela = await cliente(s);
+    const r = await tela.emitWithAck('tela_entrar', { sala: codigo.toLowerCase() });
+    expect(r.ok).toBe(true);
+    await ligou;
+    const desligou = proximaSala(a, (x) => !x.telaPrincipalAtiva);
+    tela.disconnect();
+    await desligou;
+    const inexistente = await (await cliente(s)).emitWithAck('tela_entrar', { sala: 'ZZZZ' });
+    expect(inexistente.ok).toBe(false);
+  });
+
+  it('resume com token depois de desconectar; token errado é recusado', async () => {
+    const s = await subir();
+    const { a, b, codigo, tokenB, idB } = await salaCom2(s);
+    const caiu = proximaSala(a, (x) => x.jogadores.find((j) => j.id === idB)?.conectado === false);
+    const aviso = proximoAviso(a);
+    b.disconnect();
+    await caiu;
+    expect(await aviso).toContain('Maria');
+
+    const novo = await cliente(s);
+    expect((await novo.emitWithAck('resume', { sala: codigo, token: 'falso' })).ok).toBe(false);
+    const voltou = proximaSala(a, (x) => x.jogadores.find((j) => j.id === idB)?.conectado === true);
+    const r = await novo.emitWithAck('resume', { sala: codigo, token: tokenB });
+    expect(r).toEqual({ ok: true, jogador: idB });
+    await voltou;
+  });
+
+  it('o mesmo jogador em outro aparelho derruba a conexão antiga', async () => {
+    const s = await subir();
+    const { b, codigo, tokenB } = await salaCom2(s);
+    const caiu = new Promise<void>((resolve) => b.once('disconnect', () => resolve()));
+    const outro = await cliente(s);
+    expect((await outro.emitWithAck('resume', { sala: codigo, token: tokenB })).ok).toBe(true);
+    await caiu;
+    const pub = s.gerenciador.publica(s.gerenciador.obter(codigo)!);
+    expect(pub.jogadores.every((j) => j.conectado)).toBe(true);
+  });
+
+  it('sair no lobby remove o jogador', async () => {
+    const s = await subir();
+    const { a, b } = await salaCom2(s);
+    const umSo = proximaSala(a, (x) => x.jogadores.length === 1);
+    expect((await b.emitWithAck('sair_sala')).ok).toBe(true);
+    expect((await umSo).jogadores[0].nome).toBe('João');
+  });
+});
+
+describe('partida pela rede (motor simplificado)', () => {
+  it('cada um recebe o próprio privado, a tela só o público; ações e erros voltam pelo ack', async () => {
+    const s = await subir({ motor: motorFalso });
+    const { a, b, codigo, idA, idB } = await salaCom2(s);
+    const tela = await cliente(s);
+    await tela.emitWithAck('tela_entrar', { sala: codigo });
+
+    expect((await b.emitWithAck('iniciar_partida')).ok).toBe(false);
+    const estA = proximoEstado(a);
+    const estB = proximoEstado(b);
+    const estTela = proximoEstado(tela);
+    const comecou = proximaSala(a, (x) => x.status === 'jogo');
+    expect((await a.emitWithAck('iniciar_partida')).ok).toBe(true);
+    await comecou;
+    const [pa, pb, pt] = await Promise.all([estA, estB, estTela]);
+    expect(pa.privado?.cartasGuardadas).toEqual([`carta-de-${idA}`]);
+    expect(pb.privado?.cartasGuardadas).toEqual([`carta-de-${idB}`]);
+    expect(pt.privado).toBeUndefined();
+    for (const p of [pa, pb, pt]) expect(JSON.stringify(p)).not.toContain('SEGREDO');
+    expect(JSON.stringify(pa)).not.toContain(`carta-de-${idB}`);
+
+    const depois = proximoEstado(b);
+    // O cliente tenta se passar pelo outro jogador: o servidor usa o jogador do socket.
+    expect(await a.emitWithAck('acao', { tipo: 'rolar', jogador: idB } as never)).toEqual({ ok: true });
+    expect((await depois).eventos).toEqual([{ tipo: 'mensagem', texto: `${idA}:rolar` }]);
+    expect(await a.emitWithAck('acao', { tipo: 'comprar' })).toEqual({ ok: false, erro: 'Não há nada para comprar.' });
+
+    // Reconexão em jogo: estado completo com eventos vazios.
+    const novo = await cliente(s);
+    const estNovo = proximoEstado(novo);
+    const tokenA = s.gerenciador.obter(codigo)!.jogadores[0].token;
+    expect((await novo.emitWithAck('resume', { sala: codigo, token: tokenA })).ok).toBe(true);
+    const pn = await estNovo;
+    expect(pn.eventos).toEqual([]);
+    expect(pn.publico.versao).toBe(1);
+    expect(pn.privado?.jogador).toBe(idA);
+  });
+
+  it('cronômetro: espera o jogador desconectado e depois aplica tempo_esgotado', async () => {
+    const s = await subir({ motor: motorFalso });
+    const { a, b, codigo, idA } = await salaCom2(s);
+    await a.emitWithAck('iniciar_partida');
+    const sala = s.gerenciador.obter(codigo)!;
+    sala.estado = { ...sala.estado!, prazoTurno: Date.now() - 1 };
+
+    // Jogador da vez (A) acabou de cair: o cronômetro espera.
+    a.disconnect();
+    await espera(50);
+    s.rede.verificarCronometros();
+    await espera(50);
+    expect(sala.estado.versao).toBe(0);
+
+    // Caiu há mais de 60 s: jogada automática.
+    sala.jogadores.find((j) => j.id === idA)!.desconectadoEm = Date.now() - 61_000;
+    const est = proximoEstado(b);
+    s.rede.verificarCronometros();
+    expect((await est).eventos).toEqual([{ tipo: 'mensagem', texto: 'sistema:tempo_esgotado' }]);
+    expect(sala.estado.versao).toBe(1);
+  });
+
+  it('salva no disco e retoma a partida depois de reiniciar o servidor', async () => {
+    const pastaSaves = pastaTemp();
+    const s1 = await subir({ motor: motorFalso, pastaSaves });
+    const { a, codigo, tokenA, idA } = await salaCom2(s1);
+    await a.emitWithAck('iniciar_partida');
+    await a.emitWithAck('acao', { tipo: 'rolar' });
+    await s1.fechar();
+    servidores.splice(servidores.indexOf(s1), 1);
+
+    const s2 = await subir({ motor: motorFalso, pastaSaves });
+    expect(s2.salasCarregadas).toBe(1);
+    const c = await cliente(s2);
+    const est = proximoEstado(c);
+    expect(await c.emitWithAck('resume', { sala: codigo, token: tokenA })).toEqual({ ok: true, jogador: idA });
+    expect((await est).publico.versao).toBe(1);
+  });
+});
+
+describe('partida pela rede (motor real)', () => {
+  let pronto = false;
+  beforeAll(() => {
+    pronto = motorRealPronto();
+  });
+
+  it.skipIf(!motorRealPronto())('inicia a partida e rola os dados com o motor de verdade', async () => {
+    expect(pronto).toBe(true);
+    const s = await subir();
+    const { a, b, codigo } = await salaCom2(s);
+    const estA = proximoEstado(a);
+    const estB = proximoEstado(b);
+    expect(await a.emitWithAck('iniciar_partida')).toEqual({ ok: true });
+    const [pa, pb] = await Promise.all([estA, estB]);
+    expect(JSON.stringify(pa)).not.toContain('"baralho"');
+    expect(pb.privado?.jogador).toBeDefined();
+    const sala = s.gerenciador.obter(codigo)!;
+    const daVez = sala.estado!.jogadores[sala.estado!.vez].id;
+    const socketDaVez = daVez === pa.privado?.jogador ? a : b;
+    const depois = proximoEstado(socketDaVez);
+    const r = await socketDaVez.emitWithAck('acao', { tipo: 'rolar' });
+    expect(r).toEqual({ ok: true });
+    const pacote = await depois;
+    expect(pacote.eventos.some((e) => e.tipo === 'dados')).toBe(true);
+  });
+});

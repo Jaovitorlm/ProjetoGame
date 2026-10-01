@@ -1,0 +1,518 @@
+// Lógica das salas (lobby, reconexão, partida), sem rede. Testável isoladamente.
+import { randomBytes, randomInt } from 'node:crypto';
+import {
+  CORES_JOGADORES,
+  LISTA_PEOES,
+  REGRAS_PADRAO,
+  aplicarAcao as aplicarAcaoMotor,
+  criarPartida as criarPartidaMotor,
+  visaoPrivada as visaoPrivadaMotor,
+  visaoPublica as visaoPublicaMotor,
+} from '@bi/shared';
+import type {
+  Acao,
+  AcaoSistema,
+  Ack,
+  Contexto,
+  EstadoJogo,
+  Evento,
+  JogadorId,
+  JogadorSala,
+  PacoteEstado,
+  Peao,
+  Regras,
+  SalaPublica,
+} from '@bi/shared';
+
+export const MAX_JOGADORES = 6;
+export const MIN_JOGADORES = 2;
+/** Letras sem as confusas (I, O, L, U/V parecidas na fonte do celular). */
+const LETRAS_CODIGO = 'ABCDEFGHJKMNPQRSTWXYZ';
+
+// ---------------------------------------------------------------- Tipos internos
+
+export interface JogadorInterno {
+  id: JogadorId;
+  nome: string;
+  peao: Peao;
+  cor: string;
+  token: string;
+  anfitriao: boolean;
+  /** Não é salvo: ao carregar do disco todos começam desconectados. */
+  conectado: boolean;
+  /** Momento (ms) da última desconexão; null se conectado. */
+  desconectadoEm: number | null;
+  /** Momento (ms) da última reconexão (para dar um fôlego no cronômetro). */
+  reconectadoEm: number | null;
+}
+
+export interface Sala {
+  codigo: string;
+  status: SalaPublica['status'];
+  jogadores: JogadorInterno[];
+  regras: Regras;
+  estado: EstadoJogo | null;
+  criadaEm: number;
+  ultimaAtividade: number;
+  terminadaEm: number | null;
+  /** Quantas telas principais estão conectadas (não é salvo). */
+  telas: number;
+}
+
+/** Formato salvo em disco. */
+export interface SalaSalva {
+  formato: 1;
+  codigo: string;
+  status: SalaPublica['status'];
+  jogadores: Omit<JogadorInterno, 'conectado' | 'desconectadoEm' | 'reconectadoEm'>[];
+  regras: Regras;
+  estado: EstadoJogo | null;
+  criadaEm: number;
+  ultimaAtividade: number;
+  terminadaEm: number | null;
+}
+
+/** As funções do motor que o servidor usa (injetáveis nos testes). */
+export interface Motor {
+  criarPartida: typeof criarPartidaMotor;
+  aplicarAcao: typeof aplicarAcaoMotor;
+  visaoPublica: typeof visaoPublicaMotor;
+  visaoPrivada: typeof visaoPrivadaMotor;
+}
+
+export const MOTOR_REAL: Motor = {
+  criarPartida: criarPartidaMotor,
+  aplicarAcao: aplicarAcaoMotor,
+  visaoPublica: visaoPublicaMotor,
+  visaoPrivada: visaoPrivadaMotor,
+};
+
+export interface OpcoesGerenciador {
+  motor?: Motor;
+  agora?: () => number;
+  rng?: (max: number) => number;
+  /** Chamado sempre que a sala muda de forma que precisa ir para o disco. */
+  salvar?: (sala: SalaSalva) => void;
+  /** Chamado quando a sala some (para apagar o arquivo). */
+  apagar?: (codigo: string) => void;
+  /** Endereço de entrada da sala (para o QR code). */
+  urlSala?: (codigo: string) => string;
+}
+
+const erro = (texto: string): { ok: false; erro: string } => ({ ok: false, erro: texto });
+
+// ---------------------------------------------------------------- Gerenciador
+
+export class GerenciadorSalas {
+  readonly salas = new Map<string, Sala>();
+  private readonly motor: Motor;
+  private readonly agora: () => number;
+  private readonly rng: (max: number) => number;
+  private readonly salvarFn: (sala: SalaSalva) => void;
+  private readonly apagarFn: (codigo: string) => void;
+  private readonly urlSala: (codigo: string) => string;
+  /** Fila de operações por sala (as ações nunca correm em paralelo dentro da mesma sala). */
+  private filas = new Map<string, Promise<unknown>>();
+
+  constructor(opcoes: OpcoesGerenciador = {}) {
+    this.motor = opcoes.motor ?? MOTOR_REAL;
+    this.agora = opcoes.agora ?? Date.now;
+    this.rng = opcoes.rng ?? ((max) => randomInt(max));
+    this.salvarFn = opcoes.salvar ?? (() => {});
+    this.apagarFn = opcoes.apagar ?? (() => {});
+    this.urlSala = opcoes.urlSala ?? ((codigo) => `/?sala=${codigo}`);
+  }
+
+  /** Contexto do motor: sorteio com crypto.randomInt e relógio real. */
+  contexto(): Contexto {
+    return { rng: this.rng, agora: this.agora() };
+  }
+
+  /** Executa `fn` depois de todas as operações anteriores da mesma sala. */
+  executar<T>(codigo: string, fn: () => T | Promise<T>): Promise<T> {
+    const anterior = this.filas.get(codigo) ?? Promise.resolve();
+    const proxima = anterior.catch(() => {}).then(fn);
+    this.filas.set(codigo, proxima);
+    proxima
+      .catch(() => {})
+      .then(() => {
+        if (this.filas.get(codigo) === proxima) this.filas.delete(codigo);
+      });
+    return proxima;
+  }
+
+  // ------------------------------------------------------------ Consulta
+
+  obter(codigo: unknown): Sala | undefined {
+    return this.salas.get(normalizarCodigo(codigo));
+  }
+
+  publica(sala: Sala): SalaPublica {
+    return {
+      codigo: sala.codigo,
+      status: sala.status,
+      jogadores: sala.jogadores.map(
+        (j): JogadorSala => ({ id: j.id, nome: j.nome, peao: j.peao, cor: j.cor, conectado: j.conectado, anfitriao: j.anfitriao }),
+      ),
+      regras: sala.regras,
+      telaPrincipalAtiva: sala.telas > 0,
+      url: this.urlSala(sala.codigo),
+    };
+  }
+
+  listar(): { codigo: string; status: SalaPublica['status']; jogadores: number }[] {
+    return [...this.salas.values()]
+      .sort((a, b) => b.ultimaAtividade - a.ultimaAtividade)
+      .map((s) => ({ codigo: s.codigo, status: s.status, jogadores: s.jogadores.length }));
+  }
+
+  /** Pacote de estado para um jogador (com o privado dele) ou para a tela principal (sem `jogador`). */
+  pacote(sala: Sala, jogador: JogadorId | null, eventos: Evento[] = []): PacoteEstado | null {
+    if (!sala.estado) return null;
+    const publico = this.motor.visaoPublica(sala.estado);
+    if (jogador === null) return { publico, eventos };
+    return { publico, privado: this.motor.visaoPrivada(sala.estado, jogador), eventos };
+  }
+
+  // ------------------------------------------------------------ Lobby
+
+  criarSala(nome: unknown, peao: unknown): Ack<{ sala: Sala; jogador: JogadorInterno }> {
+    const nomeOk = validarNome(nome);
+    if (!nomeOk.ok) return nomeOk;
+    if (!peaoValido(peao)) return erro('Peão inválido.');
+    const codigo = this.novoCodigo();
+    const agora = this.agora();
+    const sala: Sala = {
+      codigo,
+      status: 'lobby',
+      jogadores: [],
+      regras: { ...REGRAS_PADRAO },
+      estado: null,
+      criadaEm: agora,
+      ultimaAtividade: agora,
+      terminadaEm: null,
+      telas: 0,
+    };
+    const jogador = this.novoJogador(sala, nomeOk.nome, peao, true);
+    sala.jogadores.push(jogador);
+    this.salas.set(codigo, sala);
+    this.persistir(sala);
+    return { ok: true, sala, jogador };
+  }
+
+  entrarSala(codigo: unknown, nome: unknown, peao: unknown): Ack<{ sala: Sala; jogador: JogadorInterno }> {
+    const sala = this.obter(codigo);
+    if (!sala) return erro('Sala não encontrada. Confira o código de 4 letras.');
+    if (sala.status !== 'lobby') {
+      return erro('A partida desta sala já começou. Se você já está nela, abra pelo mesmo aparelho para voltar.');
+    }
+    if (sala.jogadores.length >= MAX_JOGADORES) return erro(`A sala está cheia (máximo de ${MAX_JOGADORES} jogadores).`);
+    const nomeOk = validarNome(nome);
+    if (!nomeOk.ok) return nomeOk;
+    if (!peaoValido(peao)) return erro('Peão inválido.');
+    const dono = sala.jogadores.find((j) => j.peao === peao);
+    if (dono) return erro(`Esse peão já foi escolhido por ${dono.nome}. Escolha outro.`);
+    const jogador = this.novoJogador(sala, nomeOk.nome, peao, sala.jogadores.length === 0);
+    sala.jogadores.push(jogador);
+    this.tocar(sala);
+    this.persistir(sala);
+    return { ok: true, sala, jogador };
+  }
+
+  trocarPeao(codigo: string, jogadorId: JogadorId, peao: unknown): Ack {
+    const sala = this.obter(codigo);
+    if (!sala) return erro('Sala não encontrada.');
+    const jogador = sala.jogadores.find((j) => j.id === jogadorId);
+    if (!jogador) return erro('Você não está nesta sala.');
+    if (sala.status !== 'lobby') return erro('Só dá para trocar de peão antes de a partida começar.');
+    if (!peaoValido(peao)) return erro('Peão inválido.');
+    const dono = sala.jogadores.find((j) => j.peao === peao && j.id !== jogadorId);
+    if (dono) return erro(`Esse peão já foi escolhido por ${dono.nome}. Escolha outro.`);
+    jogador.peao = peao;
+    this.tocar(sala);
+    this.persistir(sala);
+    return { ok: true };
+  }
+
+  configurarRegras(codigo: string, jogadorId: JogadorId, regras: unknown): Ack {
+    const sala = this.obter(codigo);
+    if (!sala) return erro('Sala não encontrada.');
+    const jogador = sala.jogadores.find((j) => j.id === jogadorId);
+    if (!jogador) return erro('Você não está nesta sala.');
+    if (!jogador.anfitriao) return erro('Só quem criou a sala pode mudar as regras.');
+    if (sala.status !== 'lobby') return erro('As regras só podem mudar antes de a partida começar.');
+    if (!regras || typeof regras !== 'object' || Array.isArray(regras)) return erro('Regras inválidas.');
+    const novas: Regras = { ...REGRAS_PADRAO, ...sala.regras };
+    for (const [chave, valor] of Object.entries(regras)) {
+      if (!(chave in REGRAS_PADRAO)) continue; // chave desconhecida: ignora
+      const k = chave as keyof Regras;
+      const padrao = REGRAS_PADRAO[k];
+      if (typeof padrao === 'boolean') {
+        if (typeof valor !== 'boolean') return erro(`Valor inválido para a regra "${chave}".`);
+        (novas as unknown as Record<string, unknown>)[k] = valor;
+      } else {
+        if (typeof valor !== 'number' || !Number.isFinite(valor) || valor < 0 || valor > 1_000_000) {
+          return erro(`Valor inválido para a regra "${chave}".`);
+        }
+        (novas as unknown as Record<string, unknown>)[k] = Math.round(valor);
+      }
+    }
+    sala.regras = novas;
+    this.tocar(sala);
+    this.persistir(sala);
+    return { ok: true };
+  }
+
+  iniciarPartida(codigo: string, jogadorId: JogadorId): Ack<{ sala: Sala }> {
+    const sala = this.obter(codigo);
+    if (!sala) return erro('Sala não encontrada.');
+    const jogador = sala.jogadores.find((j) => j.id === jogadorId);
+    if (!jogador) return erro('Você não está nesta sala.');
+    if (!jogador.anfitriao) return erro('Só quem criou a sala pode iniciar a partida.');
+    if (sala.status !== 'lobby') return erro('A partida já começou.');
+    if (sala.jogadores.length < MIN_JOGADORES) return erro(`São precisos pelo menos ${MIN_JOGADORES} jogadores.`);
+    let estado: EstadoJogo;
+    try {
+      estado = this.motor.criarPartida(
+        `${sala.codigo}-${this.agora()}`,
+        sala.jogadores.map((j) => ({ id: j.id, nome: j.nome, peao: j.peao, cor: j.cor })),
+        sala.regras,
+        this.contexto(),
+      );
+    } catch (e) {
+      return erro(`Não foi possível iniciar a partida: ${(e as Error).message}`);
+    }
+    sala.estado = estado;
+    sala.status = estado.fase === 'fim' ? 'fim' : 'jogo';
+    this.tocar(sala);
+    this.persistir(sala);
+    return { ok: true, sala };
+  }
+
+  /** No lobby remove o jogador; durante a partida apenas o marca como desconectado. */
+  sairSala(codigo: string, jogadorId: JogadorId): Ack<{ removido: boolean; salaApagada: boolean }> {
+    const sala = this.obter(codigo);
+    if (!sala) return erro('Sala não encontrada.');
+    const i = sala.jogadores.findIndex((j) => j.id === jogadorId);
+    if (i < 0) return erro('Você não está nesta sala.');
+    if (sala.status !== 'lobby') {
+      this.marcarConexao(sala, jogadorId, false);
+      return { ok: true, removido: false, salaApagada: false };
+    }
+    const [saiu] = sala.jogadores.splice(i, 1);
+    if (sala.jogadores.length === 0 && sala.telas === 0) {
+      this.apagarSala(sala.codigo);
+      return { ok: true, removido: true, salaApagada: true };
+    }
+    if (saiu.anfitriao && sala.jogadores.length > 0) sala.jogadores[0].anfitriao = true;
+    // Cores seguem a ordem de entrada.
+    sala.jogadores.forEach((j, idx) => (j.cor = CORES_JOGADORES[idx % CORES_JOGADORES.length]));
+    this.tocar(sala);
+    this.persistir(sala);
+    return { ok: true, removido: true, salaApagada: false };
+  }
+
+  // ------------------------------------------------------------ Conexão
+
+  /** Encontra o jogador pelo token (reconexão). */
+  porToken(codigo: unknown, token: unknown): Ack<{ sala: Sala; jogador: JogadorInterno }> {
+    const sala = this.obter(codigo);
+    if (!sala) return erro('Sala não encontrada. Ela pode ter sido apagada.');
+    if (typeof token !== 'string' || !token) return erro('Token inválido.');
+    const jogador = sala.jogadores.find((j) => j.token === token);
+    if (!jogador) return erro('Você não está nesta sala (token desconhecido).');
+    return { ok: true, sala, jogador };
+  }
+
+  /** Marca conectado/desconectado. Devolve true se mudou. */
+  marcarConexao(sala: Sala, jogadorId: JogadorId, conectado: boolean): boolean {
+    const j = sala.jogadores.find((x) => x.id === jogadorId);
+    if (!j) return false;
+    const agora = this.agora();
+    sala.ultimaAtividade = agora;
+    if (j.conectado === conectado) return false;
+    j.conectado = conectado;
+    if (conectado) {
+      j.desconectadoEm = null;
+      j.reconectadoEm = agora;
+    } else {
+      j.desconectadoEm = agora;
+    }
+    return true;
+  }
+
+  /** Soma ou subtrai uma tela principal. Devolve true se `telaPrincipalAtiva` mudou. */
+  mudarTelas(sala: Sala, delta: 1 | -1): boolean {
+    const antes = sala.telas > 0;
+    sala.telas = Math.max(0, sala.telas + delta);
+    return antes !== sala.telas > 0;
+  }
+
+  // ------------------------------------------------------------ Partida
+
+  /** Aplica a ação de um jogador. Nunca deixa o cliente se passar por outro jogador ou mandar ação de sistema. */
+  aplicarAcaoJogador(codigo: string, jogadorId: JogadorId, acao: unknown): Ack<{ sala: Sala; eventos: Evento[] }> {
+    const sala = this.obter(codigo);
+    if (!sala) return erro('Sala não encontrada.');
+    if (!sala.jogadores.some((j) => j.id === jogadorId)) return erro('Você não está nesta sala.');
+    if (!sala.estado || sala.status === 'lobby') return erro('A partida ainda não começou.');
+    if (!acao || typeof acao !== 'object' || typeof (acao as { tipo?: unknown }).tipo !== 'string') {
+      return erro('Ação inválida.');
+    }
+    const tipo = (acao as { tipo: string }).tipo;
+    if (tipo === 'tempo_esgotado' || tipo === 'verificar_fim') return erro('Ação inválida.');
+    // O campo jogador vem sempre do socket, nunca do que o cliente mandou. O motor valida o resto.
+    return this.aplicar(sala, { ...(acao as Acao), jogador: jogadorId });
+  }
+
+  /** Ação do próprio servidor (cronômetro, fim por tempo). */
+  aplicarAcaoSistema(codigo: string, acao: AcaoSistema): Ack<{ sala: Sala; eventos: Evento[] }> {
+    const sala = this.obter(codigo);
+    if (!sala || !sala.estado) return erro('Sala sem partida.');
+    return this.aplicar(sala, acao);
+  }
+
+  private aplicar(sala: Sala, acao: Parameters<Motor['aplicarAcao']>[1]): Ack<{ sala: Sala; eventos: Evento[] }> {
+    let r;
+    try {
+      r = this.motor.aplicarAcao(sala.estado!, acao, this.contexto());
+    } catch (e) {
+      console.error(`[sala ${sala.codigo}] erro do motor na ação ${acao.tipo}:`, e);
+      return erro(`Erro interno ao aplicar a ação: ${(e as Error).message}`);
+    }
+    if (!r.ok) return erro(r.erro);
+    sala.estado = r.estado;
+    if (r.estado.fase === 'fim' && sala.status !== 'fim') {
+      sala.status = 'fim';
+      sala.terminadaEm = this.agora();
+    }
+    this.tocar(sala);
+    this.persistir(sala);
+    return { ok: true, sala, eventos: r.eventos };
+  }
+
+  /** Quem precisa agir agora (para o cronômetro): o devedor numa dívida ou o jogador da vez. */
+  responsavelAgora(sala: Sala): JogadorInterno | null {
+    const e = sala.estado;
+    if (!e) return null;
+    const id = e.divida?.devedor ?? e.jogadores[e.vez]?.id;
+    return sala.jogadores.find((j) => j.id === id) ?? null;
+  }
+
+  // ------------------------------------------------------------ Persistência e limpeza
+
+  paraSalvar(sala: Sala): SalaSalva {
+    return {
+      formato: 1,
+      codigo: sala.codigo,
+      status: sala.status,
+      jogadores: sala.jogadores.map(({ id, nome, peao, cor, token, anfitriao }) => ({ id, nome, peao, cor, token, anfitriao })),
+      regras: sala.regras,
+      estado: sala.estado,
+      criadaEm: sala.criadaEm,
+      ultimaAtividade: sala.ultimaAtividade,
+      terminadaEm: sala.terminadaEm,
+    };
+  }
+
+  /** Recoloca na memória as salas lidas do disco. Todos começam desconectados. */
+  carregar(salvas: SalaSalva[]): number {
+    let n = 0;
+    for (const s of salvas) {
+      const codigo = normalizarCodigo(s.codigo);
+      if (!/^[A-Z]{4}$/.test(codigo) || this.salas.has(codigo)) continue;
+      this.salas.set(codigo, {
+        codigo,
+        status: s.status ?? (s.estado ? 'jogo' : 'lobby'),
+        jogadores: s.jogadores.map((j) => ({ ...j, conectado: false, desconectadoEm: null, reconectadoEm: null })),
+        regras: { ...REGRAS_PADRAO, ...(s.regras ?? {}) },
+        estado: s.estado ?? null,
+        criadaEm: s.criadaEm ?? Date.now(),
+        ultimaAtividade: s.ultimaAtividade ?? Date.now(),
+        terminadaEm: s.terminadaEm ?? null,
+        telas: 0,
+      });
+      n++;
+    }
+    return n;
+  }
+
+  /**
+   * Apaga salas abandonadas: lobby sem ninguém há mais de 6 h, partidas terminadas há mais de 1 dia
+   * e partidas paradas há mais de 30 dias. Devolve os códigos apagados.
+   */
+  limpar(): string[] {
+    const agora = this.agora();
+    const H = 60 * 60 * 1000;
+    const apagadas: string[] = [];
+    for (const sala of this.salas.values()) {
+      if (sala.telas > 0 || sala.jogadores.some((j) => j.conectado)) continue;
+      const parada = agora - sala.ultimaAtividade;
+      const velha =
+        (sala.status === 'lobby' && parada > 6 * H) ||
+        (sala.status === 'fim' && agora - (sala.terminadaEm ?? sala.ultimaAtividade) > 24 * H) ||
+        (sala.status === 'jogo' && parada > 30 * 24 * H);
+      if (velha) apagadas.push(sala.codigo);
+    }
+    apagadas.forEach((c) => this.apagarSala(c));
+    return apagadas;
+  }
+
+  apagarSala(codigo: string): void {
+    this.salas.delete(codigo);
+    this.apagarFn(codigo);
+  }
+
+  persistir(sala: Sala): void {
+    if (!this.salas.has(sala.codigo)) return;
+    this.salvarFn(this.paraSalvar(sala));
+  }
+
+  // ------------------------------------------------------------ Auxiliares
+
+  private tocar(sala: Sala): void {
+    sala.ultimaAtividade = this.agora();
+  }
+
+  private novoCodigo(): string {
+    for (let tentativa = 0; tentativa < 1000; tentativa++) {
+      let c = '';
+      for (let i = 0; i < 4; i++) c += LETRAS_CODIGO[randomInt(LETRAS_CODIGO.length)];
+      if (!this.salas.has(c)) return c;
+    }
+    throw new Error('Não há códigos de sala livres.');
+  }
+
+  private novoJogador(sala: Sala, nome: string, peao: Peao, anfitriao: boolean): JogadorInterno {
+    let id: string;
+    do id = 'j' + randomBytes(4).toString('hex');
+    while (sala.jogadores.some((j) => j.id === id));
+    return {
+      id,
+      nome,
+      peao,
+      cor: CORES_JOGADORES[sala.jogadores.length % CORES_JOGADORES.length],
+      token: randomBytes(24).toString('base64url'),
+      anfitriao,
+      conectado: true,
+      desconectadoEm: null,
+      reconectadoEm: null,
+    };
+  }
+}
+
+export function normalizarCodigo(codigo: unknown): string {
+  return typeof codigo === 'string' ? codigo.trim().toUpperCase() : '';
+}
+
+function peaoValido(peao: unknown): peao is Peao {
+  return typeof peao === 'string' && (LISTA_PEOES as string[]).includes(peao);
+}
+
+function validarNome(nome: unknown): Ack<{ nome: string }> {
+  if (typeof nome !== 'string') return erro('Digite um nome.');
+  const limpo = nome.replace(/\s+/g, ' ').trim();
+  if (!limpo) return erro('Digite um nome.');
+  if (limpo.length > 20) return erro('O nome pode ter no máximo 20 letras.');
+  return { ok: true, nome: limpo };
+}
