@@ -1,0 +1,205 @@
+// O tabuleiro 3D: as 40 casas com donos, construções, hipotecas e selos de efeito das estações.
+import {
+  BoxGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, Sprite, SpriteMaterial,
+  type Scene,
+} from 'three';
+import { TABULEIRO, type TomSelo } from '@bi/shared';
+import type { Animador } from './animador';
+import { corDoTom } from './estacoes';
+import { CANTO, LADO, LARGURA_CASA, TOPO, poseDaCasa } from './geometria';
+import { criarCasinha, criarCondominio, criarKit, type Kit, type Recursos } from './objetos';
+import { texturaDaCasa, texturaDaHipoteca, texturaDoCentro, texturaDoSelo } from './texturas';
+import { elasticoSaida } from './trajetoria';
+
+interface Casa3D {
+  pivo: Group;
+  marcador: Mesh;
+  hipoteca: Mesh;
+  casinhas: Group[];
+  condominio: Group | null;
+  selo: Sprite | null;
+  seloTexto: string | null;
+  construcoes: number;
+}
+
+export class Tabuleiro3D {
+  private readonly casas: Casa3D[] = [];
+  private readonly materiaisDono = new Map<string, MeshLambertMaterial>();
+  private readonly materiaisSelo = new Map<string, SpriteMaterial>();
+  readonly kit: Kit;
+
+  /** `velocidade` devolve a velocidade do passo em andamento, para as animações acompanharem o botão de acelerar. */
+  constructor(
+    scene: Scene,
+    private readonly rec: Recursos,
+    private readonly animador: Animador,
+    private readonly velocidade: () => number,
+    anisotropia: number,
+  ) {
+    this.kit = criarKit(rec);
+    const tab = new Group();
+    scene.add(tab);
+    const baseMesa = new Mesh(rec.geo(new BoxGeometry(LADO + 0.4, 0.4, LADO + 0.4)), rec.material(0x5a3a22));
+    baseMesa.receiveShadow = true;
+    baseMesa.castShadow = true;
+    tab.add(baseMesa);
+
+    const hipotecaMat = rec.seguir(new MeshBasicMaterial({ map: rec.textura(texturaDaHipoteca()), transparent: true, depthWrite: false }));
+    const geoCasa = rec.geo(new PlaneGeometry(LARGURA_CASA, CANTO));
+    const geoCanto = rec.geo(new PlaneGeometry(CANTO, CANTO));
+    const geoMarcador = rec.geo(new BoxGeometry(LARGURA_CASA * 0.86, 0.07, 0.1));
+
+    for (const casa of TABULEIRO) {
+      const pose = poseDaCasa(casa.pos);
+      const pivo = new Group();
+      pivo.position.set(pose.x, TOPO, pose.z);
+      pivo.rotation.y = pose.giro;
+      const face = new Mesh(
+        pose.canto ? geoCanto : geoCasa,
+        rec.seguir(new MeshLambertMaterial({ map: rec.textura(texturaDaCasa(casa, anisotropia)) })),
+      );
+      face.rotation.x = -Math.PI / 2;
+      face.receiveShadow = true;
+      pivo.add(face);
+
+      const hipoteca = new Mesh(pose.canto ? geoCanto : geoCasa, hipotecaMat);
+      hipoteca.rotation.x = -Math.PI / 2;
+      hipoteca.position.y = 0.012;
+      hipoteca.visible = false;
+      pivo.add(hipoteca);
+
+      const marcador = new Mesh(geoMarcador, rec.material(0xffffff));
+      marcador.position.set(0, 0.035, CANTO / 2 - 0.08);
+      marcador.castShadow = true;
+      marcador.visible = false;
+      pivo.add(marcador);
+
+      tab.add(pivo);
+      this.casas.push({ pivo, marcador, hipoteca, casinhas: [], condominio: null, selo: null, seloTexto: null, construcoes: 0 });
+    }
+
+    const lado = LADO - 2 * CANTO;
+    const centro = new Mesh(
+      rec.geo(new PlaneGeometry(lado, lado)),
+      rec.seguir(new MeshLambertMaterial({ map: rec.textura(texturaDoCentro(anisotropia)) })),
+    );
+    centro.rotation.x = -Math.PI / 2;
+    centro.position.y = TOPO;
+    centro.receiveShadow = true;
+    tab.add(centro);
+  }
+
+  definirHipoteca(pos: number, ativa: boolean): void {
+    this.casas[pos].hipoteca.visible = ativa;
+  }
+
+  mostrarDono(pos: number, cor: string | null, animar: boolean): Promise<void> {
+    const marcador = this.casas[pos].marcador;
+    if (!cor) {
+      marcador.visible = false;
+      return Promise.resolve();
+    }
+    marcador.material = this.materialDoDono(cor);
+    const estavaVisivel = marcador.visible;
+    marcador.visible = true;
+    marcador.scale.set(1, 1, 1);
+    if (!animar || estavaVisivel) return Promise.resolve();
+    marcador.scale.set(0.01, 0.01, 0.01);
+    return this.animador.tween(0.6 / this.velocidade(), (t) => marcador.scale.setScalar(Math.max(elasticoSaida(t), 0.01)));
+  }
+
+  /** Mostra `n` casinhas (1 a 4) ou o condomínio (5), brotando só as que são novas. */
+  mostrarConstrucoes(pos: number, n: number, animar: boolean): Promise<void> {
+    const casa = this.casas[pos];
+    const antes = casa.construcoes;
+    casa.construcoes = n;
+    const promessas: Promise<void>[] = [];
+    const queroCondominio = n >= 5;
+    const casinhasAlvo = queroCondominio ? 0 : n;
+
+    while (casa.casinhas.length > casinhasAlvo) {
+      const sai = casa.casinhas.pop()!;
+      promessas.push(this.sumir(casa.pivo, sai, animar));
+    }
+    while (casa.casinhas.length < casinhasAlvo) {
+      const nova = criarCasinha(this.kit);
+      casa.pivo.add(nova);
+      casa.casinhas.push(nova);
+      if (animar && casa.casinhas.length > antes) promessas.push(this.brotar(nova));
+    }
+    casa.casinhas.forEach((c, i) => c.position.set((i - (casa.casinhas.length - 1) / 2) * 0.2, 0, -CANTO / 2 + 0.17));
+
+    if (!queroCondominio && casa.condominio) {
+      promessas.push(this.sumir(casa.pivo, casa.condominio, animar));
+      casa.condominio = null;
+    }
+    if (queroCondominio && !casa.condominio) {
+      const predio = criarCondominio(this.kit);
+      predio.position.set(0, 0, -CANTO / 2 + 0.17);
+      casa.pivo.add(predio);
+      casa.condominio = predio;
+      if (animar) promessas.push(this.brotar(predio));
+    }
+    return Promise.all(promessas).then(() => undefined);
+  }
+
+  /** Selo de efeito da estação flutuando sobre a casa (ex.: "x2", "½", "R$ 0"). */
+  atualizarSelo(pos: number, texto: string | null, tom: TomSelo | null): void {
+    const casa = this.casas[pos];
+    if (casa.seloTexto === texto) return;
+    if (casa.selo) {
+      casa.pivo.remove(casa.selo);
+      casa.selo = null;
+    }
+    casa.seloTexto = texto;
+    if (!texto || !tom) return;
+    const sprite = new Sprite(this.materialDoSelo(texto, tom));
+    sprite.scale.set(0.95, 0.475, 1);
+    sprite.position.set(0, 1.05, 0);
+    sprite.renderOrder = 10;
+    sprite.userData.fase = pos;
+    casa.pivo.add(sprite);
+    casa.selo = sprite;
+  }
+
+  flutuarSelos(tempo: number): void {
+    for (const casa of this.casas) {
+      if (casa.selo) casa.selo.position.y = 1.05 + Math.sin(tempo * 2.2 + (casa.selo.userData.fase as number)) * 0.05;
+    }
+  }
+
+  private materialDoDono(cor: string): MeshLambertMaterial {
+    let m = this.materiaisDono.get(cor);
+    if (!m) {
+      m = this.rec.seguir(new MeshLambertMaterial({ color: new Color(cor) }));
+      this.materiaisDono.set(cor, m);
+    }
+    return m;
+  }
+
+  private materialDoSelo(texto: string, tom: TomSelo): SpriteMaterial {
+    let material = this.materiaisSelo.get(texto);
+    if (!material) {
+      const mapa = this.rec.textura(texturaDoSelo(texto, corDoTom(tom)));
+      material = this.rec.seguir(new SpriteMaterial({ map: mapa, depthTest: false }));
+      this.materiaisSelo.set(texto, material);
+    }
+    return material;
+  }
+
+  private brotar(objeto: Group): Promise<void> {
+    objeto.scale.setScalar(0.01);
+    return this.animador.tween(0.65 / this.velocidade(), (t) => objeto.scale.setScalar(Math.max(elasticoSaida(t), 0.01)));
+  }
+
+  private sumir(pai: Group, objeto: Group, animar: boolean): Promise<void> {
+    if (!animar) {
+      pai.remove(objeto);
+      return Promise.resolve();
+    }
+    return this.animador.tween(0.25 / this.velocidade(), (t) => {
+      objeto.scale.setScalar(Math.max(1 - t, 0.01));
+      if (t >= 1) pai.remove(objeto);
+    });
+  }
+}

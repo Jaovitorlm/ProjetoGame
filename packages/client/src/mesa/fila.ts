@@ -10,7 +10,8 @@ export type Passo =
   | { tipo: 'comprar'; jogador: JogadorId; pos: number }
   | { tipo: 'construir'; pos: number; construcoes: number }
   | { tipo: 'hipoteca'; pos: number; ativa: boolean }
-  | { tipo: 'estacao'; estacao: Estacao };
+  /** A roleta gira até o resultado; se a estação mudou, a mesa troca céu, luz e clima. */
+  | { tipo: 'roleta'; jogador: JogadorId; resultado: Estacao; anterior: Estacao };
 
 /** Transforma eventos do motor em passos de animação, na mesma ordem. Eventos sem imagem são ignorados. */
 export function planejar(eventos: Evento[]): Passo[] {
@@ -50,10 +51,8 @@ export function planejar(eventos: Evento[]): Passo[] {
         passos.push({ tipo: 'hipoteca', pos: ev.pos, ativa: false });
         break;
       case 'roleta':
-        passos.push({ tipo: 'estacao', estacao: ev.resultado });
-        break;
-      case 'estacao':
-        passos.push({ tipo: 'estacao', estacao: ev.estacao });
+        // O evento 'estacao' que vem logo depois já está contido neste passo.
+        passos.push({ tipo: 'roleta', jogador: ev.jogador, resultado: ev.resultado, anterior: ev.anterior });
         break;
     }
   }

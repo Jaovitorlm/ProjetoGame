@@ -91,6 +91,8 @@ class Jogo {
   faixaSuaVez = $state(false);
   /** Incrementa a cada rolagem de dados (para animar os dados). */
   rolagem = $state(0);
+  /** A mesa 3D está na tela e anima a roleta e os dados: os avisos 2D equivalentes ficam de fora. */
+  mesa3dAtiva = $state(false);
 
   private socket: SocketJogo | null = null;
   private telaSala: string | null = null;

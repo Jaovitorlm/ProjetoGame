@@ -258,7 +258,7 @@
     position: absolute;
     top: 8px;
     left: calc(var(--seg-esq) + 8px);
-    max-width: 58%;
+    max-width: calc(100% - 230px);
     margin: 0;
     padding: 6px 10px;
     border-radius: 12px;
@@ -269,11 +269,16 @@
     line-height: 1.2;
     pointer-events: none;
     z-index: 5;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
   .atalhos {
     position: absolute;
     left: calc(var(--seg-esq) + 8px);
-    top: 54px;
+    top: 70px;
     display: flex;
     flex-direction: column;
     align-items: flex-start;

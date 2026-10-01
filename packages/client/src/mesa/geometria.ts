@@ -9,6 +9,8 @@ export const CANTO = 1.45;
 export const LARGURA_CASA = (LADO - 2 * CANTO) / 9;
 /** Altura da superfície do tabuleiro. */
 export const TOPO = 0.205;
+/** Altura do chão da mesa, em volta do tabuleiro. */
+export const PISO = -0.21;
 
 export interface PoseCasa {
   x: number;

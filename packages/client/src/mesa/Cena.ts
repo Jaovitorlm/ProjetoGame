@@ -1,33 +1,43 @@
 // Cena 3D da mesa. É um módulo profundo: o Svelte só cria o canvas e entrega o estado público e os
 // eventos do servidor; tudo de Three.js (renderizador, câmera, animações) fica aqui dentro.
 import {
-  AmbientLight, Color, DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshBasicMaterial,
-  MeshLambertMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Plane, Raycaster, RepeatWrapping, Scene, Sprite,
-  SpriteMaterial, SphereGeometry, Vector2, Vector3, WebGLRenderer, BoxGeometry, SRGBColorSpace, type Texture,
+  Color, Group, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Raycaster, Scene, SphereGeometry, SRGBColorSpace,
+  Vector2, Vector3, WebGLRenderer,
 } from 'three';
-import { TABULEIRO, ehCompravel, seloEstacao, tomSeloEstacao, type Estacao, type TomSelo, type EstadoPublico, type Evento, type JogadorId } from '@bi/shared';
-import { somCurto } from '../lib/som';
+import {
+  TABULEIRO, ehCompravel, seloEstacao, tomSeloEstacao, type Estacao, type EstadoPublico, type Evento, type JogadorId,
+} from '@bi/shared';
+import { somClima, somCurto } from '../lib/som';
 import { Animador } from './animador';
-import { poseDaCamera, type LayoutMesa } from './camera';
+import type { LayoutMesa } from './camera';
+import { Ambiente } from './clima/ambiente';
+import { Clima } from './clima/clima';
+import { Onda } from './clima/onda';
+import { orcamentoDeParticulas } from './clima/orcamento';
+import { ControleDeCamera } from './controle';
 import { FACES_DO_CUBO, rotacaoFaceCima } from './dados';
-import { AMBIENTES, corDoTom } from './estacoes';
+import { EXTRAS_DA_ESTACAO } from './estacoes';
 import { FilaAnimacoes, planejar, type OpcoesDoPasso, type Passo } from './fila';
+import { TOPO, distribuirPeoes, poseDaCasa, posicaoDoPeao } from './geometria';
 import {
-  CANTO, LADO, LARGURA_CASA, TOPO, casaNoPonto, distribuirPeoes, poseDaCasa, posicaoDoPeao,
-} from './geometria';
-import {
-  LADO_DADO, Recursos, criarCasinha, criarCondominio, criarDado, criarKit, criarMoeda, criarPeao,
-  geometriaDoDado, materiaisDoDado,
+  LADO_DADO, Recursos, criarDado, criarMoeda, criarPeao, geometriaDoDado, materiaisDoDado,
 } from './objetos';
-import { arcoDoPulo, elasticoSaida, escalaDoPulo, misturar, suavizar } from './trajetoria';
-import {
-  texturaDaCasa, texturaDaHipoteca, texturaDoCentro, texturaDoChao, texturaDoSelo,
-} from './texturas';
+import { Roleta3D } from './roleta3d';
+import { Tabuleiro3D } from './tabuleiro3d';
+import { arcoDoPulo, escalaDoPulo, misturar, suavizar } from './trajetoria';
+
+export interface AvisoDeEstacao {
+  resultado: Estacao;
+  anterior: Estacao;
+  jogador: JogadorId;
+}
 
 export interface OpcoesDaCena {
   canvas: HTMLCanvasElement;
   layout: LayoutMesa;
   giroAutomatico: boolean;
+  /** Menos partículas e sem flash nem tremor de tela. */
+  efeitosReduzidos: boolean;
   /** `casa` é a casa em que a mesa aproximou (para o botão de detalhes), ou null ao voltar. */
   aoMudarZoom?: (aproximado: boolean, casa: number | null) => void;
   /** Id do jogador deste aparelho e o elemento (chip de dinheiro) para onde voam as moedas que ele recebe. */
@@ -35,18 +45,9 @@ export interface OpcoesDaCena {
   alvoDasMoedas?: () => HTMLElement | null;
   /** Avisa quando começa e quando termina de tocar animações (para mostrar o botão de pular). */
   aoOcupar?: (ocupada: boolean) => void;
+  /** A roleta parou: a interface mostra o aviso do efeito (a estação mudou ou continua). */
+  aoEstacao?: (aviso: AvisoDeEstacao) => void;
   aoErro: (erro: unknown) => void;
-}
-
-interface Casa3D {
-  pivo: Group;
-  marcador: Mesh;
-  hipoteca: Mesh;
-  casinhas: Group[];
-  condominio: Group | null;
-  selo: Sprite | null;
-  seloTexto: string | null;
-  construcoes: number;
 }
 
 interface Peao3D {
@@ -55,21 +56,21 @@ interface Peao3D {
   geracao: number;
 }
 
-const PX_ARRASTE = 8;
-const SEGUNDOS_OCIOSO = 3;
-const GIRO_OCIOSO = 0.05;
-const ZOOM_SEGUINDO = 0.6;
+/** Tudo que é criado na montagem da cena (some junto no `dispose`). */
+interface Partes {
+  tabuleiro: Tabuleiro3D;
+  ambiente: Ambiente;
+  clima: Clima;
+  onda: Onda;
+  roleta: Roleta3D;
+  controle: ControleDeCamera;
+}
+
 const REPOUSO_DADOS: [number, number][] = [[-0.75, 0.35], [0.75, -0.1]];
 const LOTES_PARA_PULAR = 4;
 const MAXIMO_POEIRA = 32;
 const MAXIMO_MOEDAS = 14;
-
-function chaoRachadoTextura(): Texture {
-  const t = texturaDoChao();
-  t.wrapS = t.wrapT = RepeatWrapping;
-  t.repeat.set(10, 10);
-  return t;
-}
+const SEGUNDOS_DA_ONDA = 1.3;
 
 async function esperarFontes(): Promise<void> {
   try {
@@ -102,63 +103,26 @@ export class CenaMesa {
   private readonly animador = new Animador();
   private readonly fila: FilaAnimacoes;
   private readonly layout: LayoutMesa;
+  private partesMontadas: Partes | null = null;
 
-  private readonly casas: Casa3D[] = [];
   private readonly peoes = new Map<JogadorId, Peao3D>();
-  private readonly materiaisDono = new Map<string, MeshLambertMaterial>();
-  private readonly materiaisSelo = new Map<string, SpriteMaterial>();
-  private readonly kit = criarKit(this.rec);
   private readonly dados: Group[] = [];
   private readonly poeira: Mesh[] = [];
   private readonly moedas: Mesh[] = [];
   private proximaPoeira = 0;
   private proximaMoeda = 0;
 
-  private readonly luzAmbiente = new HemisphereLight(0xffffff, 0x886644, 1);
-  private readonly luzDoSol = new DirectionalLight(0xffffff, 3);
-  private readonly corCeu = new Color(0x222222);
-  private readonly corMesa = new Color(0x555555);
-  private readonly corAmbiente = new Color(0xffffff);
-  private readonly corSol = new Color(0xffffff);
-  private readonly alvoCeu = new Color();
-  private readonly alvoMesa = new Color();
-  private readonly alvoAmbiente = new Color();
-  private readonly alvoSol = new Color();
-  private intensidadeAmbiente = 1.6;
-  private intensidadeSol = 3;
-  private rachaduras = 0;
-  private estacaoAtual: Estacao | null = null;
-  private readonly chao = new Mesh(
-    this.rec.geo(new PlaneGeometry(120, 120)),
-    this.rec.seguir(new MeshLambertMaterial({ color: this.corMesa })),
-  );
-  private readonly chaoRachado = new Mesh(
-    this.rec.geo(new PlaneGeometry(120, 120)),
-    this.rec.seguir(new MeshBasicMaterial({ map: this.rec.textura(chaoRachadoTextura()), transparent: true, opacity: 0, depthWrite: false })),
-  );
-
   private publico: EstadoPublico | null = null;
   private seguir: Group | null = null;
-
-  private giro = 0;
-  private zoom = 0;
-  private focoAtual = new Vector2(0, 0);
-  private zoomAlvo = 0;
-  private focoAlvo = new Vector2(0, 0);
-  private ultimaInteracao = performance.now();
-  private giroAutomatico: boolean;
+  private efeitosReduzidos: boolean;
   private tempo = 0;
 
   private raf = 0;
   private ultimoQuadro = 0;
   private descartada = false;
   private readonly observador: ResizeObserver;
-  private readonly ponteiros = new Map<number, { x: number; y: number }>();
-  private arrastou = false;
-  private distanciaPinca = 0;
-  private aproximadoAvisado = false;
   private readonly raio = new Raycaster();
-  private readonly plano = new Plane(new Vector3(0, 1, 0), -TOPO);
+  private readonly ndc = new Vector2();
 
   /** Velocidade do passo em andamento (já inclui o botão de acelerar e o atraso da fila). */
   private velocidade = 1;
@@ -166,7 +130,7 @@ export class CenaMesa {
 
   private constructor(private readonly opcoes: OpcoesDaCena) {
     this.layout = opcoes.layout;
-    this.giroAutomatico = opcoes.giroAutomatico;
+    this.efeitosReduzidos = opcoes.efeitosReduzidos;
     try {
       this.renderer = new WebGLRenderer({ canvas: opcoes.canvas, antialias: true, powerPreference: 'high-performance' });
     } catch (erro) {
@@ -181,6 +145,11 @@ export class CenaMesa {
     this.observador = new ResizeObserver(() => this.redimensionar());
   }
 
+  private get partes(): Partes {
+    if (!this.partesMontadas) throw new Error('A cena ainda não foi montada.');
+    return this.partesMontadas;
+  }
+
   /** Monta a cena. Se algo falhar no meio, `criar` descarta o que já foi alocado. */
   private montar(): void {
     const { canvas } = this.opcoes;
@@ -189,30 +158,29 @@ export class CenaMesa {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
 
-    this.scene.background = this.corCeu;
-    this.scene.fog = new Fog(this.corCeu, 30, 80);
-    this.scene.add(this.luzAmbiente, new AmbientLight(0xffffff, 0.15));
-    this.luzDoSol.position.set(6, 14, 8);
-    this.luzDoSol.castShadow = true;
-    this.luzDoSol.shadow.mapSize.set(1024, 1024);
-    Object.assign(this.luzDoSol.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 40 });
-    this.scene.add(this.luzDoSol);
-
-    this.chao.rotation.x = -Math.PI / 2;
-    this.chao.position.y = -0.21;
-    this.chao.receiveShadow = true;
-    this.chaoRachado.rotation.x = -Math.PI / 2;
-    this.chaoRachado.position.y = -0.205;
-    this.scene.add(this.chao, this.chaoRachado);
-
-    this.montarTabuleiro();
+    const ambiente = new Ambiente(this.scene, this.rec);
+    const controle = new ControleDeCamera({
+      canvas,
+      camera: this.camera,
+      layout: this.layout,
+      giroAutomatico: this.opcoes.giroAutomatico,
+      aoMudarZoom: this.opcoes.aoMudarZoom,
+    });
+    this.partesMontadas = {
+      ambiente,
+      controle,
+      tabuleiro: new Tabuleiro3D(this.scene, this.rec, this.animador, () => this.velocidade, this.renderer.capabilities.getMaxAnisotropy()),
+      clima: new Clima(this.scene, this.orcamento(), {
+        piscar: (forca) => ambiente.piscar(forca),
+        tremer: (forca) => controle.tremer(forca),
+      }),
+      onda: new Onda(this.scene, this.rec, this.animador),
+      roleta: new Roleta3D(this.scene, this.rec, this.animador),
+    };
     this.montarDados();
     this.montarPools();
 
-    canvas.addEventListener('pointerdown', this.aoPressionar);
-    canvas.addEventListener('pointermove', this.aoMover);
-    canvas.addEventListener('pointerup', this.aoSoltar);
-    canvas.addEventListener('pointercancel', this.aoCancelar);
+    controle.ligar();
     document.addEventListener('visibilitychange', this.aoMudarVisibilidade);
     window.addEventListener('pageshow', this.aoMudarVisibilidade);
     this.observador.observe(canvas);
@@ -240,28 +208,27 @@ export class CenaMesa {
   }
 
   definirGiroAutomatico(ligado: boolean): void {
-    this.giroAutomatico = ligado;
+    this.partes.controle.definirGiroAutomatico(ligado);
+  }
+
+  definirEfeitosReduzidos(reduzidos: boolean): void {
+    this.efeitosReduzidos = reduzidos;
+    this.partes.clima.definirOrcamento(this.orcamento());
   }
 
   voltarMesa(): void {
-    this.zoomAlvo = 0;
-    this.focoAlvo.set(0, 0);
-    this.avisarZoom(false);
-    this.ultimaInteracao = performance.now();
+    this.partes.controle.voltarMesa();
   }
 
   dispose(): void {
     if (this.descartada) return;
     this.descartada = true;
     this.parar();
-    const { canvas } = this.opcoes;
-    canvas.removeEventListener('pointerdown', this.aoPressionar);
-    canvas.removeEventListener('pointermove', this.aoMover);
-    canvas.removeEventListener('pointerup', this.aoSoltar);
-    canvas.removeEventListener('pointercancel', this.aoCancelar);
     document.removeEventListener('visibilitychange', this.aoMudarVisibilidade);
     window.removeEventListener('pageshow', this.aoMudarVisibilidade);
     this.observador.disconnect();
+    this.partesMontadas?.controle.desligar();
+    this.partesMontadas?.clima.dispose();
     this.animador.completarTudo();
     this.rec.dispose();
     this.renderer.dispose();
@@ -269,62 +236,6 @@ export class CenaMesa {
   }
 
   // Montagem
-
-  private montarTabuleiro(): void {
-    const tab = new Group();
-    this.scene.add(tab);
-    const anisotropia = this.renderer.capabilities.getMaxAnisotropy();
-    const baseMesa = new Mesh(this.rec.geo(new BoxGeometry(LADO + 0.4, 0.4, LADO + 0.4)), this.rec.material(0x5a3a22));
-    baseMesa.receiveShadow = true;
-    baseMesa.castShadow = true;
-    tab.add(baseMesa);
-
-    const hipotecaMat = this.rec.seguir(
-      new MeshBasicMaterial({ map: this.rec.textura(texturaDaHipoteca()), transparent: true, depthWrite: false }),
-    );
-    const geoCasa = this.rec.geo(new PlaneGeometry(LARGURA_CASA, CANTO));
-    const geoCanto = this.rec.geo(new PlaneGeometry(CANTO, CANTO));
-    const geoMarcador = this.rec.geo(new BoxGeometry(LARGURA_CASA * 0.86, 0.07, 0.1));
-
-    for (const casa of TABULEIRO) {
-      const pose = poseDaCasa(casa.pos);
-      const pivo = new Group();
-      pivo.position.set(pose.x, TOPO, pose.z);
-      pivo.rotation.y = pose.giro;
-      const face = new Mesh(
-        pose.canto ? geoCanto : geoCasa,
-        this.rec.seguir(new MeshLambertMaterial({ map: this.rec.textura(texturaDaCasa(casa, anisotropia)) })),
-      );
-      face.rotation.x = -Math.PI / 2;
-      face.receiveShadow = true;
-      pivo.add(face);
-
-      const hipoteca = new Mesh(pose.canto ? geoCanto : geoCasa, hipotecaMat);
-      hipoteca.rotation.x = -Math.PI / 2;
-      hipoteca.position.y = 0.012;
-      hipoteca.visible = false;
-      pivo.add(hipoteca);
-
-      const marcador = new Mesh(geoMarcador, this.rec.material(0xffffff));
-      marcador.position.set(0, 0.035, CANTO / 2 - 0.08);
-      marcador.castShadow = true;
-      marcador.visible = false;
-      pivo.add(marcador);
-
-      tab.add(pivo);
-      this.casas.push({ pivo, marcador, hipoteca, casinhas: [], condominio: null, selo: null, seloTexto: null, construcoes: 0 });
-    }
-
-    const lado = LADO - 2 * CANTO;
-    const centro = new Mesh(
-      this.rec.geo(new PlaneGeometry(lado, lado)),
-      this.rec.seguir(new MeshLambertMaterial({ map: this.rec.textura(texturaDoCentro(anisotropia)) })),
-    );
-    centro.rotation.x = -Math.PI / 2;
-    centro.position.y = TOPO;
-    centro.receiveShadow = true;
-    tab.add(centro);
-  }
 
   private montarDados(): void {
     const geometria = geometriaDoDado(this.rec);
@@ -346,19 +257,30 @@ export class CenaMesa {
       this.poeira.push(m);
     }
     for (let i = 0; i < MAXIMO_MOEDAS; i++) {
-      const m = criarMoeda(this.kit);
+      const m = criarMoeda(this.partes.tabuleiro.kit);
       m.visible = false;
       this.scene.add(m);
       this.moedas.push(m);
     }
   }
 
+  private orcamento() {
+    const { canvas } = this.opcoes;
+    return orcamentoDeParticulas({
+      menorLado: Math.min(canvas.clientWidth, canvas.clientHeight) || 800,
+      pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+      reduzido: this.efeitosReduzidos,
+    });
+  }
+
   // Estado verdadeiro
 
   private sincronizar(pub: EstadoPublico): void {
     if (this.descartada) return;
+    const { tabuleiro, ambiente, clima } = this.partes;
     this.publico = pub;
-    this.definirEstacao(pub.estacao, this.estacaoAtual === null);
+    this.aplicarEstacao(pub.estacao, ambiente.estacaoAtual === null);
+    clima.definir(pub.estacao);
     const lugares = distribuirPeoes(pub.jogadores);
     for (const j of pub.jogadores) {
       const peao = this.garantirPeao(j.id, j.peao, j.cor);
@@ -374,12 +296,16 @@ export class CenaMesa {
       if (!ehCompravel(casa)) continue;
       const posse = pub.posses[casa.pos];
       const dono = posse?.dono ? pub.jogadores.find((j) => j.id === posse.dono) : undefined;
-      this.mostrarDono(casa.pos, dono?.cor ?? null, false);
-      this.mostrarConstrucoes(casa.pos, posse?.construcoes ?? 0, false);
-      this.casas[casa.pos].hipoteca.visible = !!posse?.hipotecada;
-      this.atualizarSelo(casa.pos, seloEstacao(pub, casa.pos), tomSeloEstacao(pub, casa.pos));
+      void tabuleiro.mostrarDono(casa.pos, dono?.cor ?? null, false);
+      void tabuleiro.mostrarConstrucoes(casa.pos, posse?.construcoes ?? 0, false);
+      tabuleiro.definirHipoteca(casa.pos, !!posse?.hipotecada);
+      tabuleiro.atualizarSelo(casa.pos, seloEstacao(pub, casa.pos), tomSeloEstacao(pub, casa.pos));
     }
     if (pub.ultimosDados) this.repousarDados(pub.ultimosDados);
+  }
+
+  private aplicarEstacao(estacao: Estacao, imediato: boolean): void {
+    this.partes.ambiente.definir(estacao, imediato);
   }
 
   private garantirPeao(id: JogadorId, tipo: EstadoPublico['jogadores'][number]['peao'], cor: string): Peao3D {
@@ -390,122 +316,6 @@ export class CenaMesa {
     const peao = { grupo, geracao: 0 };
     this.peoes.set(id, peao);
     return peao;
-  }
-
-  private materialDoDono(cor: string): MeshLambertMaterial {
-    let m = this.materiaisDono.get(cor);
-    if (!m) {
-      m = this.rec.seguir(new MeshLambertMaterial({ color: new Color(cor) }));
-      this.materiaisDono.set(cor, m);
-    }
-    return m;
-  }
-
-  private mostrarDono(pos: number, cor: string | null, animar: boolean): Promise<void> {
-    const marcador = this.casas[pos].marcador;
-    if (!cor) {
-      marcador.visible = false;
-      return Promise.resolve();
-    }
-    marcador.material = this.materialDoDono(cor);
-    const estavaVisivel = marcador.visible;
-    marcador.visible = true;
-    marcador.scale.set(1, 1, 1);
-    if (!animar || estavaVisivel) return Promise.resolve();
-    marcador.scale.set(0.01, 0.01, 0.01);
-    return this.animador.tween(0.6 / this.velocidade, (t) => marcador.scale.setScalar(Math.max(elasticoSaida(t), 0.01)));
-  }
-
-  /** Mostra `n` casinhas (1 a 4) ou o condomínio (5), brotando só as que são novas. */
-  private mostrarConstrucoes(pos: number, n: number, animar: boolean): Promise<void> {
-    const casa = this.casas[pos];
-    const antes = casa.construcoes;
-    casa.construcoes = n;
-    const promessas: Promise<void>[] = [];
-    const queroCondominio = n >= 5;
-    const casinhasAlvo = queroCondominio ? 0 : n;
-
-    while (casa.casinhas.length > casinhasAlvo) {
-      const sai = casa.casinhas.pop()!;
-      promessas.push(this.sumir(casa.pivo, sai, animar));
-    }
-    while (casa.casinhas.length < casinhasAlvo) {
-      const nova = criarCasinha(this.kit);
-      casa.pivo.add(nova);
-      casa.casinhas.push(nova);
-      if (animar && casa.casinhas.length > antes) promessas.push(this.brotar(nova));
-    }
-    casa.casinhas.forEach((c, i) => c.position.set((i - (casa.casinhas.length - 1) / 2) * 0.2, 0, -CANTO / 2 + 0.17));
-
-    if (!queroCondominio && casa.condominio) {
-      promessas.push(this.sumir(casa.pivo, casa.condominio, animar));
-      casa.condominio = null;
-    }
-    if (queroCondominio && !casa.condominio) {
-      const predio = criarCondominio(this.kit);
-      predio.position.set(0, 0, -CANTO / 2 + 0.17);
-      casa.pivo.add(predio);
-      casa.condominio = predio;
-      if (animar) promessas.push(this.brotar(predio));
-    }
-    return Promise.all(promessas).then(() => undefined);
-  }
-
-  private brotar(objeto: Group): Promise<void> {
-    objeto.scale.setScalar(0.01);
-    return this.animador.tween(0.65 / this.velocidade, (t) => objeto.scale.setScalar(Math.max(elasticoSaida(t), 0.01)));
-  }
-
-  private sumir(pai: Group, objeto: Group, animar: boolean): Promise<void> {
-    if (!animar) {
-      pai.remove(objeto);
-      return Promise.resolve();
-    }
-    return this.animador.tween(0.25 / this.velocidade, (t) => {
-      objeto.scale.setScalar(Math.max(1 - t, 0.01));
-      if (t >= 1) pai.remove(objeto);
-    });
-  }
-
-  private atualizarSelo(pos: number, texto: string | null, tom: TomSelo | null): void {
-    const casa = this.casas[pos];
-    if (casa.seloTexto === texto) return;
-    if (casa.selo) {
-      casa.pivo.remove(casa.selo);
-      casa.selo = null;
-    }
-    casa.seloTexto = texto;
-    if (!texto || !tom) return;
-    const sprite = new Sprite(this.materialDoSelo(texto, tom));
-    sprite.scale.set(0.95, 0.475, 1);
-    sprite.position.set(0, 1.05, 0);
-    sprite.renderOrder = 10;
-    sprite.userData.fase = pos;
-    casa.pivo.add(sprite);
-    casa.selo = sprite;
-  }
-
-  private materialDoSelo(texto: string, tom: TomSelo): SpriteMaterial {
-    let material = this.materiaisSelo.get(texto);
-    if (!material) {
-      const mapa = this.rec.textura(texturaDoSelo(texto, corDoTom(tom)));
-      material = this.rec.seguir(new SpriteMaterial({ map: mapa, depthTest: false }));
-      this.materiaisSelo.set(texto, material);
-    }
-    return material;
-  }
-
-  private definirEstacao(estacao: Estacao, imediato: boolean): void {
-    this.estacaoAtual = estacao;
-    if (!imediato) return;
-    const a = AMBIENTES[estacao];
-    this.corCeu.set(a.ceu);
-    this.corMesa.set(a.mesa);
-    this.corAmbiente.set(a.luzAmbiente);
-    this.corSol.set(a.sol);
-    this.intensidadeAmbiente = a.intensidadeAmbiente;
-    this.intensidadeSol = a.intensidadeSol;
-    this.rachaduras = a.rachaduras;
   }
 
   private repousarDados(valores: [number, number]): void {
@@ -521,24 +331,40 @@ export class CenaMesa {
   // Animações dos eventos
 
   private async executar(passo: Passo, o: OpcoesDoPasso): Promise<void> {
-    if (o.instantaneo || this.descartada) return;
+    if (this.descartada) return;
+    if (o.instantaneo) {
+      // Pulada, a roleta não gira, mas o jogador ainda precisa saber o que a estação nova faz.
+      if (passo.tipo === 'roleta') this.opcoes.aoEstacao?.(passo);
+      return;
+    }
     this.velocidade = o.velocidade;
+    const { tabuleiro } = this.partes;
     switch (passo.tipo) {
       case 'dados': return this.rolarDados(passo.dados);
       case 'mover': return this.moverPeao(passo.jogador, passo.caminho, passo.direto);
       case 'moedas': return this.voarMoedas(passo.de, passo.para, passo.valor);
       case 'comprar': {
         const cor = this.publico?.jogadores.find((j) => j.id === passo.jogador)?.cor ?? null;
-        return this.mostrarDono(passo.pos, cor, true);
+        return tabuleiro.mostrarDono(passo.pos, cor, true);
       }
-      case 'construir': return this.mostrarConstrucoes(passo.pos, passo.construcoes, true);
+      case 'construir': return tabuleiro.mostrarConstrucoes(passo.pos, passo.construcoes, true);
       case 'hipoteca':
-        this.casas[passo.pos].hipoteca.visible = passo.ativa;
+        tabuleiro.definirHipoteca(passo.pos, passo.ativa);
         return;
-      case 'estacao':
-        this.estacaoAtual = passo.estacao;
-        return this.animador.espera(1.1 / this.velocidade);
+      case 'roleta': return this.girarRoleta(passo);
     }
+  }
+
+  /** Gira a roleta até o resultado do servidor; se a estação mudou, passa a onda e troca céu, luz e clima. */
+  private async girarRoleta(passo: Extract<Passo, { tipo: 'roleta' }>): Promise<void> {
+    const { roleta, ambiente, clima, onda } = this.partes;
+    await roleta.girar(passo.anterior, passo.resultado, this.velocidade);
+    this.opcoes.aoEstacao?.(passo);
+    if (passo.resultado === passo.anterior) return;
+    somClima('estacao');
+    ambiente.definir(passo.resultado);
+    clima.definir(passo.resultado);
+    await onda.passar(EXTRAS_DA_ESTACAO[passo.resultado].onda, SEGUNDOS_DA_ONDA / this.velocidade);
   }
 
   private async rolarDados(valores: [number, number]): Promise<void> {
@@ -549,7 +375,9 @@ export class CenaMesa {
         const [rx, rz] = REPOUSO_DADOS[i];
         const ry = TOPO + LADO_DADO / 2;
         const sinal = i ? -1 : 1;
-        const origem = new Vector3(-3.2 * sinal, 3.6, 2.6 + i);
+        const ox = -3.2 * sinal;
+        const oy = 3.6;
+        const oz = 2.6 + i;
         const alvo = rotacaoFaceCima(valores[i]);
         const giros: [number, number, number] = [sinal * 9.4, 6.3 * (i + 1), -sinal * 7.8];
         dado.visible = true;
@@ -557,7 +385,7 @@ export class CenaMesa {
         return this.animador.tween(duracao, (t) => {
           const livre = 1 - t;
           const quique = Math.abs(Math.cos(t * Math.PI * 2.5)) * livre ** 1.5 * 1.9;
-          dado.position.set(misturar(origem.x, rx, suavizar(t)), ry + quique + livre * livre * (origem.y - ry) * 0.5, misturar(origem.z, rz, suavizar(t)));
+          dado.position.set(misturar(ox, rx, suavizar(t)), ry + quique + livre * livre * (oy - ry) * 0.5, misturar(oz, rz, suavizar(t)));
           dado.children[0].rotation.set(alvo[0] + giros[0] * livre ** 2, alvo[1] + giros[1] * livre ** 2, alvo[2] + giros[2] * livre ** 2);
         });
       }),
@@ -629,11 +457,11 @@ export class CenaMesa {
     const alvo = chip.getBoundingClientRect();
     const tela = this.opcoes.canvas.getBoundingClientRect();
     if (alvo.width === 0 || tela.width === 0) return null;
-    const ndc = new Vector2(
+    this.ndc.set(
       ((alvo.left + alvo.width / 2 - tela.left) / tela.width) * 2 - 1,
       -((alvo.top + alvo.height / 2 - tela.top) / tela.height) * 2 + 1,
     );
-    this.raio.setFromCamera(ndc, this.camera);
+    this.raio.setFromCamera(this.ndc, this.camera);
     return this.raio.ray.at(4, new Vector3());
   }
 
@@ -691,19 +519,18 @@ export class CenaMesa {
   };
 
   private quadro(dt: number, agora: number): void {
+    const { ambiente, clima, controle, tabuleiro } = this.partes;
     this.tempo += dt;
     this.animador.atualizar(dt);
-    this.atualizarAmbiente(dt);
-    this.atualizarCamera(dt, agora);
+    ambiente.atualizar(dt);
+    clima.atualizar(dt);
+    controle.atualizar(dt, agora, this.seguir, this.fila.ocupada);
     this.balancarPeaoDaVez();
     if (this.fila.ocupada !== this.avisouOcupada) {
       this.avisouOcupada = this.fila.ocupada;
       this.opcoes.aoOcupar?.(this.avisouOcupada);
     }
-    for (const casa of this.casas) {
-      if (!casa.selo) continue;
-      casa.selo.position.y = 1.05 + Math.sin(this.tempo * 2.2 + (casa.selo.userData.fase as number)) * 0.05;
-    }
+    tabuleiro.flutuarSelos(this.tempo);
   }
 
   private balancarPeaoDaVez(): void {
@@ -713,55 +540,6 @@ export class CenaMesa {
     const peao = vez && this.peoes.get(vez.id);
     if (!peao || !peao.grupo.visible) return;
     peao.grupo.position.y = TOPO + Math.abs(Math.sin(this.tempo * 3)) * 0.07;
-  }
-
-  private atualizarAmbiente(dt: number): void {
-    if (!this.estacaoAtual) return;
-    const alvo = AMBIENTES[this.estacaoAtual];
-    const k = 1 - Math.exp(-dt * 2.2);
-    this.corCeu.lerp(this.alvoCeu.set(alvo.ceu), k);
-    this.corMesa.lerp(this.alvoMesa.set(alvo.mesa), k);
-    this.corAmbiente.lerp(this.alvoAmbiente.set(alvo.luzAmbiente), k);
-    this.corSol.lerp(this.alvoSol.set(alvo.sol), k);
-    this.intensidadeAmbiente = misturar(this.intensidadeAmbiente, alvo.intensidadeAmbiente, k);
-    this.intensidadeSol = misturar(this.intensidadeSol, alvo.intensidadeSol, k);
-    this.rachaduras = misturar(this.rachaduras, alvo.rachaduras, k);
-    (this.chao.material as MeshLambertMaterial).color.copy(this.corMesa);
-    (this.chaoRachado.material as MeshBasicMaterial).opacity = this.rachaduras;
-    this.luzAmbiente.color.copy(this.corAmbiente);
-    this.luzAmbiente.intensity = this.intensidadeAmbiente;
-    this.luzDoSol.color.copy(this.corSol);
-    this.luzDoSol.intensity = this.intensidadeSol;
-    this.scene.fog?.color.copy(this.corCeu);
-  }
-
-  private atualizarCamera(dt: number, agora: number): void {
-    const pov = this.layout === 'pov';
-    const seguindo = pov && this.seguir !== null;
-    const ocioso = agora - this.ultimaInteracao > SEGUNDOS_OCIOSO * 1000;
-    if (pov && this.giroAutomatico && ocioso && !this.fila.ocupada && this.zoomAlvo === 0 && this.ponteiros.size === 0) {
-      this.giro += dt * GIRO_OCIOSO;
-    }
-    const zoomAlvo = seguindo ? ZOOM_SEGUINDO : this.zoomAlvo;
-    const focoX = seguindo ? this.seguir!.position.x : this.focoAlvo.x;
-    const focoZ = seguindo ? this.seguir!.position.z : this.focoAlvo.y;
-    const k = 1 - Math.exp(-dt * 5);
-    this.zoom = misturar(this.zoom, zoomAlvo, k);
-    this.focoAtual.x = misturar(this.focoAtual.x, focoX, k);
-    this.focoAtual.y = misturar(this.focoAtual.y, focoZ, k);
-    const pose = poseDaCamera({
-      layout: this.layout,
-      aspecto: this.camera.aspect,
-      giro: this.layout === 'tela' ? 0 : this.giro,
-      zoom: this.zoom,
-      foco: { x: this.focoAtual.x, z: this.focoAtual.y },
-    });
-    this.camera.position.set(...pose.posicao);
-    this.camera.lookAt(...pose.alvo);
-    if (this.camera.fov !== pose.fov) {
-      this.camera.fov = pose.fov;
-      this.camera.updateProjectionMatrix();
-    }
   }
 
   private redimensionar(): void {
@@ -785,80 +563,4 @@ export class CenaMesa {
       this.parar();
     }
   };
-
-  // Toque: arrastar gira, pinça e toque aproximam
-
-  private readonly aoPressionar = (e: PointerEvent): void => {
-    this.opcoes.canvas.setPointerCapture(e.pointerId);
-    this.ponteiros.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    this.arrastou = this.ponteiros.size > 1;
-    this.distanciaPinca = this.distanciaEntrePonteiros();
-    this.ultimaInteracao = performance.now();
-  };
-
-  private readonly aoMover = (e: PointerEvent): void => {
-    const anterior = this.ponteiros.get(e.pointerId);
-    if (!anterior || this.layout !== 'pov') return;
-    this.ultimaInteracao = performance.now();
-    if (this.ponteiros.size >= 2) {
-      this.ponteiros.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      const dist = this.distanciaEntrePonteiros();
-      if (this.distanciaPinca > 0) {
-        const novo = Math.min(1, Math.max(0, this.zoomAlvo + (dist - this.distanciaPinca) / 260));
-        if (novo !== this.zoomAlvo) {
-          this.zoomAlvo = novo;
-          this.avisarZoom(novo > 0.3, null);
-        }
-      }
-      this.distanciaPinca = dist;
-      this.arrastou = true;
-      return;
-    }
-    const dx = e.clientX - anterior.x;
-    if (!this.arrastou && Math.hypot(dx, e.clientY - anterior.y) < PX_ARRASTE) return;
-    this.arrastou = true;
-    this.giro -= dx * 0.008;
-    this.ponteiros.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  };
-
-  private readonly aoSoltar = (e: PointerEvent): void => {
-    if (!this.ponteiros.delete(e.pointerId)) return;
-    this.ultimaInteracao = performance.now();
-    if (!this.arrastou && this.layout === 'pov') this.tocar(e.clientX, e.clientY);
-    if (this.ponteiros.size === 0) this.arrastou = false;
-  };
-
-  private readonly aoCancelar = (e: PointerEvent): void => {
-    this.ponteiros.delete(e.pointerId);
-    if (this.ponteiros.size === 0) this.arrastou = false;
-  };
-
-  private distanciaEntrePonteiros(): number {
-    const [a, b] = [...this.ponteiros.values()];
-    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
-  }
-
-  /** Um toque aproxima da casa tocada; outro toque (fora de arraste ou pinça) volta à visão da mesa. */
-  private tocar(clienteX: number, clienteY: number): void {
-    if (this.zoomAlvo >= 0.3) {
-      this.voltarMesa();
-      return;
-    }
-    const ret = this.opcoes.canvas.getBoundingClientRect();
-    const ndc = new Vector2(((clienteX - ret.left) / ret.width) * 2 - 1, -((clienteY - ret.top) / ret.height) * 2 + 1);
-    this.raio.setFromCamera(ndc, this.camera);
-    const ponto = this.raio.ray.intersectPlane(this.plano, new Vector3());
-    if (!ponto) return;
-    const pos = casaNoPonto(ponto.x, ponto.z);
-    const centro = pos !== null ? poseDaCasa(pos) : ponto;
-    this.focoAlvo.set(centro.x, centro.z);
-    this.zoomAlvo = 1;
-    this.avisarZoom(true, pos);
-  }
-
-  private avisarZoom(aproximado: boolean, casa: number | null = null): void {
-    if (aproximado === this.aproximadoAvisado) return;
-    this.aproximadoAvisado = aproximado;
-    this.opcoes.aoMudarZoom?.(aproximado, casa);
-  }
 }

@@ -119,7 +119,7 @@
   </button>
 {/if}
 
-{#if mostrandoRoleta && jogo.roleta && !jogo.modoControle}
+{#if mostrandoRoleta && jogo.roleta && !jogo.modoControle && !jogo.mesa3dAtiva}
   {@const est = ESTACOES[estacaoRoleta]}
   <button class="fundo-roleta" onclick={fecharRoleta} aria-label="Fechar roleta">
     <div class="roleta" class:parou>

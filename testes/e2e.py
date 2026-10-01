@@ -75,7 +75,8 @@ try:
             pg = quem_joga()
             if not pg: return False
             botoes = pg.locator('.barra .principais .btn:not([disabled])')
-            textos = botoes.all_inner_texts()
+            textos = [t for t in botoes.all_inner_texts() if 'Fal' not in t]
+            if not textos: return False
             alvo = next((t for t in textos if t.startswith('Comprar')), None) or next((t for t in textos if 'Recusar' in t), None) \
                 or next((t for t in textos if 'Rolar' in t), None) or next((t for t in textos if 'Encerrar' in t), None) \
                 or next((t for t in textos if 'Pagar' in t), None) or textos[0]
@@ -113,7 +114,8 @@ try:
         viu_roleta = False
         for i in range(160):
             if not passo(): a.wait_for_timeout(300)
-            if tela.locator('.fundo-roleta').count():
+            # Na mesa 3D o aviso do efeito aparece depois que a roleta gira; sem WebGL vale a roleta 2D.
+            if tela.locator('.aviso-estacao, .fundo-roleta').count():
                 viu_roleta = True
                 checar(a.locator('.fundo-roleta').count() == 0 and b.locator('.fundo-roleta').count() == 0,
                        'roleta: celulares não mostram a roleta inteira')

@@ -1,5 +1,4 @@
-// Aparência de cada estação na mesa. A etapa 7 (clima completo) estende `AmbienteDaEstacao`
-// com partículas, objetos 3D e som; por ora a mesa só muda céu, luz e cor da mesa.
+// Aparência de cada estação na mesa: céu, luz e cor da mesa (os efeitos de clima ficam em ./clima).
 import type { Estacao, TomSelo } from '@bi/shared';
 
 export interface AmbienteDaEstacao {
@@ -30,3 +29,11 @@ const COR_DO_TOM: Record<TomSelo, string> = {
 export function corDoTom(tom: TomSelo): string {
   return COR_DO_TOM[tom];
 }
+
+/** Cor da onda que atravessa a mesa na troca de estação e o alerta que aparece na tela. */
+export const EXTRAS_DA_ESTACAO: Record<Estacao, { onda: number; alerta: string }> = {
+  seco: { onda: 0xe8893c, alerta: 'Alerta: umidade do ar em 18%' },
+  chuvas: { onda: 0x3d6fa8, alerta: 'Alerta: chuva forte e risco de enchente' },
+  camaru: { onda: 0xc4462e, alerta: 'Show sertanejo hoje à noite, no Camaru!' },
+  aulas: { onda: 0xf2c94c, alerta: 'Ônibus lotado no Terminal: voltaram as aulas' },
+};

@@ -36,7 +36,7 @@ export function poseDaCamera(e: EntradaCamera): PoseCamera {
   const zoom = Math.min(1, Math.max(0, e.zoom));
   const meio = LADO / 2;
   if (e.layout === 'tela') {
-    const dist = distanciaParaCaber(meio * 1.08, e.aspecto, FOV);
+    const dist = distanciaParaCaber(meio * 1.2, e.aspecto, FOV);
     const el = ELEVACAO_TELA;
     return {
       posicao: [Math.sin(e.giro) * Math.cos(el) * dist, Math.sin(el) * dist, Math.cos(e.giro) * Math.cos(el) * dist],

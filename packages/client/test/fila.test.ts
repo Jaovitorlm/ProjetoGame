@@ -47,6 +47,14 @@ describe('planejar', () => {
     expect(passos[1]).toMatchObject({ caminho: [39, 0, 1, 2, 3, 4, 5] });
   });
 
+  it('a roleta e a troca de estação que vem junto viram um passo só', () => {
+    const passos = planejar([
+      { tipo: 'roleta', jogador: 'a', resultado: 'chuvas', anterior: 'seco' },
+      { tipo: 'estacao', estacao: 'chuvas' },
+    ]);
+    expect(passos).toEqual([{ tipo: 'roleta', jogador: 'a', resultado: 'chuvas', anterior: 'seco' }]);
+  });
+
   it('uma compra vira dono novo e moedas para o banco', () => {
     const passos = planejar([{ tipo: 'comprou', jogador: 'a', pos: 8, preco: 100 }]);
     expect(passos).toEqual([
