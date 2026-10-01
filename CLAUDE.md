@@ -1,0 +1,345 @@
+# Banco Imobiliário Uberlândia
+
+Jogo de tabuleiro estilo Banco Imobiliário, ambientado em Uberlândia (MG), para jogar no celular. Projeto pessoal, feito por diversão, para o João e a esposa (e, mais pra frente, amigos e família).
+
+Este arquivo é a especificação do jogo: tudo que já foi decidido está aqui. Leia inteiro antes de começar qualquer etapa e mantenha ele atualizado quando uma decisão mudar.
+
+## Preferências do dono do projeto
+
+- Toda a interface e os textos do jogo em português do Brasil.
+- Nunca usar o travessão (o traço longo, caractere Unicode U+2014) em textos do jogo, documentação ou respostas. Use vírgula, dois-pontos, parênteses ou ponto.
+- Nomes e marcas reais da cidade (CEMIG, DMAE, Algar, UFU, Praia Clube) e caricaturas de pessoas reais são aceitos porque o jogo é privado. Se um dia for publicado, tudo isso precisa ser trocado (ver "Se o jogo virar público").
+- Ele prefere receber o jogo funcionando e ir dando ideias. Mostre o resultado rodando no celular sempre que possível.
+
+## Como o jogo funciona
+
+- **A tela principal é opcional.** O jogo funciona de dois jeitos, e a mesma partida passa de um para o outro sozinha:
+  - **Sem tela principal:** cada celular mostra ao mesmo tempo o tabuleiro (igual para todos) e o painel privado do jogador (dinheiro, propriedades, cartas guardadas, missões).
+  - **Com tela principal:** um PC, notebook, TV com navegador ou tablet entra na sala como "Tela principal" e mostra o tabuleiro grande, com todas as animações. Aí os celulares viram só controle: mostram o painel privado e os botões de ação, sem o tabuleiro.
+  - Se a tela principal desconectar ou for fechada no meio da partida, os celulares voltam a mostrar o tabuleiro automaticamente. Se ela voltar, os celulares voltam para o modo controle.
+- **Um servidor Node.js** roda no PC (Windows) da casa (o caso principal), ou no celular Android, ou na internet. Os celulares entram pelo navegador, no mesmo Wi-Fi, por um endereço tipo `http://192.168.x.x:3000` ou por QR code.
+- **Aparelhos reais dos jogadores:**
+  - Samsung Galaxy S26 Ultra (Android, Chrome). Também pode ser o servidor, via Termux, usando o roteador do próprio celular quando não houver Wi-Fi.
+  - iPhone (Safari). Só joga, não é servidor.
+- **Turnos**, de 2 a 6 jogadores. O foco inicial é 2 jogadores (o casal).
+
+## Arquitetura
+
+- **O servidor decide tudo.** O celular só envia intenções ("rolar", "comprar", "dar lance", "construir") e mostra o estado. O servidor valida de quem é a vez e a fase, aplica a regra e manda o novo estado.
+- **Informação privada:** cada celular recebe o estado público (posições, donos, construções, dinheiro de todos, estação atual) e só o seu estado privado (cartas guardadas, missões secretas, rascunhos de troca). A ordem dos baralhos nunca sai do servidor.
+- **Sorteios no servidor:** dados, cartas e roleta das estações são sorteados no servidor com `crypto.randomInt`. As animações nos celulares só mostram o resultado já decidido, todas sincronizadas.
+- **Reconexão:** a identidade do jogador é um token próprio salvo no `localStorage`, não o `socket.id`. Ao voltar, o celular envia `resume { gameId, token }` e recebe o estado completo. Isso é obrigatório por causa do Safari, que derruba a conexão quando a tela bloqueia ou quando o app troca. A recuperação nativa do Socket.IO não basta (falha às vezes e não sobrevive a reinício do servidor).
+- **Tela principal (opcional):** é um terceiro tipo de cliente, além de jogador. Entra pelo endereço `/tela` (ou por um botão "Usar como tela principal" na página inicial), escolhe a sala e recebe só o estado público, nunca o privado de ninguém. O servidor mantém na sala um indicador `telaPrincipalAtiva` e avisa os celulares quando ele muda, para trocarem entre modo completo e modo controle. A tela principal não joga, não tem token de jogador e pode ser aberta ou fechada a qualquer momento sem afetar a partida. Pode haver mais de uma (por exemplo, TV da sala e notebook).
+- **Salvamento:** o estado da partida é salvo em JSON no disco a cada ação, e a partida pode ser retomada depois de um reinício.
+- **Salas:** código de 4 letras e QR code com `http://<IP-da-rede>:3000/?sala=ABCD`. O servidor escuta em `0.0.0.0`.
+- **Lógica separada da comunicação:** o motor de regras é uma função pura `applyAction(estado, acao) -> novoEstado` em TypeScript, sem rede e sem tela, testada isoladamente. Assim o mesmo jogo roda no PC, no Termux, na nuvem ou até num modo P2P futuro sem reescrever as regras.
+
+## Ferramentas (tudo gratuito)
+
+| Parte | Ferramenta |
+| --- | --- |
+| Linguagem | TypeScript em tudo |
+| Organização | monorepo com pnpm workspaces: `packages/shared` (regras e dados), `packages/server`, `packages/client` |
+| Servidor | Node.js LTS + Socket.IO (Express se precisar) |
+| Regras e testes | TypeScript puro + Vitest |
+| Build do cliente | Vite (`--host` para abrir no celular) |
+| Mesa 3D | Three.js (licença MIT), integrado ao Svelte pelo Threlte |
+| Painéis, cartas, menus | HTML/CSS com Svelte 5, por cima do canvas 3D |
+| QR code | pacote `qrcode` |
+| Tela cheia | PWA (`vite-plugin-pwa`), para "Adicionar à Tela de Início" no iPhone e no Android |
+| Modelos 3D | GLB (peões, casinhas, condomínios, objetos das estações), comprimidos com `gltf-transform` (meshopt ou Draco) |
+| Imagens | texturas WebP (ilustrações das casas, cartas, logo) |
+
+Skills do Claude Code instaladas neste projeto (`.claude/skills`): Three.js (`cloudai-x/threejs-skills`), `svelte-code-writer`, `pnpm`, `vite`, `vitest`, `tdd` e `webapp-testing` (Playwright).
+
+## Cuidados com os celulares
+
+- **iPhone/Safari:** não vibra pelo navegador. O aviso de "Sua vez!" precisa ser visual (tela piscando, destaque grande) e sonoro. Testar sempre bloqueando a tela no meio da partida.
+- **Android:** pode vibrar (`navigator.vibrate`).
+- **Notificação push:** exige HTTPS, então não funciona num servidor HTTP na rede local. Não depender disso.
+- **Tela principal em paisagem:** na tela grande o tabuleiro aparece inteiro, quadrado, com as 40 casas visíveis, os peões, a estação atual, o placar público de todos os jogadores e o QR code da sala num canto. É ali que ficam as animações mais caprichadas (pulo do peão, roleta, clima). A mesma cena 3D deve servir para os dois layouts, mudando só a câmera.
+- **Celular em modo controle (quando há tela principal):** sem tabuleiro. Mostra o painel privado, os botões de ação, de quem é a vez, a casa onde o jogador está e a estação atual. Os eventos (dados, cartas, roleta) aparecem como resumo curto, porque a animação está na tela grande.
+- **Layout em pé (retrato), sem tela principal: visão POV.** O jogador "está sentado à mesa": o tabuleiro 3D fica ao fundo, inclinado, e as cartas pessoais (escrituras, Habeas Corpus, missões) ficam na mão, em leque, na frente da tela. Detalhes:
+  - Um toque no tabuleiro (ou pinça) aproxima a câmera para ler as casas; outro toque volta para a visão da mesa. Arrastar gira a mesa.
+  - Na vez de alguém, a câmera acompanha o peão pulando e depois volta para a visão da mesa.
+  - Com a partida parada, a mesa gira bem devagar, para dar sensação de movimento. O giro para durante jogadas e com o zoom, e tem opção de desligar (e já vem desligado com `prefers-reduced-motion`).
+  - A mão de cartas é HTML/CSS por cima do canvas (texto nítido e leve). Tocar numa carta amplia ela.
+  - Barra de ação fixa embaixo (Rolar, Comprar, Leilão, Encerrar a vez). Jogadores, Negociar e Histórico ficam em painéis que abrem por cima da mesa.
+  - Com tela principal, o celular mostra só a mão e os botões, que é o POV mais puro.
+  - Referência aprovada pelo dono: `prototipos/conceito-3d.html` (teste de conceito com formas simples; a versão final terá formas mais polidas e arte mais bonita).
+- **Turno travado:** cronômetro de turno com ação automática (por exemplo, encerrar a vez) se alguém sumir.
+- **Windows:** a porta do servidor precisa ser liberada no firewall na primeira vez.
+- **Termux no S26:** usar `termux-wake-lock` e deixar a bateria do Termux como "Sem restrições" nas configurações da One UI.
+
+## O tabuleiro: 40 casas
+
+Segue o formato do Banco Imobiliário brasileiro: 22 propriedades em 8 grupos de cor, 7 companhias (3 de transporte e 4 de serviço), 3 Sorte ou Revés, 2 Previsão do Tempo, 2 casas de dinheiro (IPTU e Camaru) e 4 cantos. A volta começa nos distritos e bairros mais baratos e termina na Zona Sul nobre. Além da escada de preços, a volta é um passeio pela cidade no sentido horário: distritos, Oeste, Norte, Leste popular, Parque do Sabiá, Centro, Leste universitário, Históricos e Sul nobre (conferido com a lista oficial de bairros por setor da Prefeitura). A escada de preços vem de preços reais de anúncio do ZAP Imóveis (2026), com alguns preços estimados.
+
+| Casa | Nome | Tipo ou grupo | Preço (R$) | Observação |
+| --- | --- | --- | --- | --- |
+| 0 | Marco Zero (Praça Cícero Macedo, Fundinho) | Ponto de Partida | receba 200 | ponto zero da cidade |
+| 1 | Cruzeiro dos Peixotos | Marrom: Distritos | 60 | distrito rural |
+| 2 | Sorte ou Revés | carta | | |
+| 3 | Tapuirama | Marrom: Distritos | 60 | maior distrito, perto da Represa de Miranda |
+| 4 | IPTU | imposto | pague 200 | substitui o Imposto de Renda |
+| 5 | Transporte Coletivo (Terminal Central) | Companhia de transporte | 200 | coração do sistema de ônibus (SIT) |
+| 6 | Luizote de Freitas | Azul-claro: Zona Oeste | 100 | menor preço por m² medido |
+| 7 | Previsão do Tempo | roleta das estações | | gira a roleta |
+| 8 | Jardim Canaã | Azul-claro: Zona Oeste | 100 | |
+| 9 | Planalto | Azul-claro: Zona Oeste | 120 | tem terminal de ônibus próprio |
+| 10 | Cadeia (só visitando) | canto | | |
+| 11 | Presidente Roosevelt | Rosa: Zona Norte | 140 | |
+| 12 | CEMIG | Companhia de serviço (energia) | 150 | |
+| 13 | Pacaembu | Rosa: Zona Norte | 140 | brinca com o Pacaembu do tabuleiro clássico |
+| 14 | Marta Helena | Rosa: Zona Norte | 160 | |
+| 15 | Aeroporto César Bombonato | Companhia de transporte | 200 | terminal novo inaugurado em julho de 2026; fica no Jardim Ipanema (Leste) |
+| 16 | Custódio Pereira | Laranja: Zona Leste popular | 180 | |
+| 17 | Sorte ou Revés | carta | | |
+| 18 | Segismundo Pereira | Laranja: Zona Leste popular | 180 | preço estimado |
+| 19 | Tibery | Laranja: Zona Leste popular | 200 | Teatro Municipal de Niemeyer |
+| 20 | Parque do Sabiá | Parada Livre | | maior parque da cidade, na Zona Leste |
+| 21 | Av. João Pinheiro | Vermelho: Avenidas do Centro | 220 | |
+| 22 | Previsão do Tempo | roleta das estações | | gira a roleta |
+| 23 | Av. João Naves de Ávila | Vermelho: Avenidas do Centro | 220 | primeiro corredor de ônibus (2006) |
+| 24 | Av. Afonso Pena | Vermelho: Avenidas do Centro | 240 | Praça Tubal Vilela |
+| 25 | Algar Telecom | Companhia de serviço (telefone e internet) | 150 | antiga CTBC, empresa da cidade |
+| 26 | Umuarama | Amarelo: Zona Leste universitária | 260 | Hospital de Clínicas e campus Umuarama |
+| 27 | Santa Mônica | Amarelo: Zona Leste universitária | 260 | bairro universitário |
+| 28 | DMAE | Companhia de serviço (água e esgoto) | 150 | água, esgoto e coleta de lixo |
+| 29 | UFU (Campus Santa Mônica) | Amarelo: Zona Leste universitária | 280 | a universidade como propriedade de destaque |
+| 30 | Vá para a Cadeia | canto | | |
+| 31 | Patrimônio | Verde: Históricos | 300 | primeiro bairro da cidade (1883) |
+| 32 | Fundinho | Verde: Históricos | 300 | centro histórico e cultural |
+| 33 | Sorte ou Revés | carta | | |
+| 34 | Av. Rondon Pacheco | Verde: Históricos | 320 | corredor gastronômico, alaga na chuva |
+| 35 | Rodoviária Castelo Branco | Companhia de transporte | 200 | no bairro Martins |
+| 36 | Praia Clube | Companhia de serviço (clube) | 150 | clube mais famoso da cidade, vôlei campeão da Superliga 2026; fica no Copacabana (Sul) |
+| 37 | Jardim Karaíba | Azul-escuro: Zona Sul nobre | 350 | condomínios de alto padrão |
+| 38 | Camaru: Lucros e Dividendos | receba | receba 200 | a grande feira agropecuária da cidade; Parque de Exposições no Pampulha (Sul) |
+| 39 | Morada da Colina | Azul-escuro: Zona Sul nobre | 400 | a propriedade mais cara do jogo |
+
+### Aluguéis (ponto de partida para balancear)
+
+Os preços seguem a escala do Monopoly internacional, então os aluguéis começam pela tabela internacional. Formato: `[sem casa, 1 casa, 2, 3, 4, condomínio]`. Hipoteca = metade do preço.
+
+| Preço | Aluguéis | Custo por casa |
+| --- | --- | --- |
+| 60 (casa 1) | 2, 10, 30, 90, 160, 250 | 50 |
+| 60 (casa 3) | 4, 20, 60, 180, 320, 450 | 50 |
+| 100 | 6, 30, 90, 270, 400, 550 | 50 |
+| 120 | 8, 40, 100, 300, 450, 600 | 50 |
+| 140 | 10, 50, 150, 450, 625, 750 | 100 |
+| 160 | 12, 60, 180, 500, 700, 900 | 100 |
+| 180 | 14, 70, 200, 550, 750, 950 | 100 |
+| 200 (Tibery) | 16, 80, 220, 600, 800, 1000 | 100 |
+| 220 | 18, 90, 250, 700, 875, 1050 | 150 |
+| 240 | 20, 100, 300, 750, 925, 1100 | 150 |
+| 260 | 22, 110, 330, 800, 975, 1150 | 150 |
+| 280 | 24, 120, 360, 850, 1025, 1200 | 150 |
+| 300 | 26, 130, 390, 900, 1100, 1275 | 200 |
+| 320 | 28, 150, 450, 1000, 1200, 1400 | 200 |
+| 350 | 35, 175, 500, 1100, 1300, 1500 | 200 |
+| 400 | 50, 200, 600, 1400, 1700, 2000 | 200 |
+
+- **Companhias de transporte** (Terminal Central, Rodoviária, Aeroporto): aluguel de R$ 50 com 1, R$ 100 com 2, R$ 200 com as 3 do mesmo dono.
+- **Companhias de serviço** (CEMIG, Algar, DMAE, Praia Clube): 4 vezes a soma dos dados com 1, 10 vezes com 2, 20 vezes com 3, 40 vezes com as 4 do mesmo dono. O Praia Clube era um lote do grupo Verde e virou companhia por decisão do dono (01/10/2026): "fica melhor do que posse pra fazer casa e hotel". O Patrimônio entrou no lugar dele no Verde, e o Praia Clube ocupou uma das casas de Sorte ou Revés.
+- **Dinheiro inicial:** R$ 1.500. Passar pelo Marco Zero: R$ 200 ("Honorários").
+- **Cadeia:** sai tirando dupla, pagando R$ 50 ou usando a carta de Habeas Corpus; na terceira tentativa paga e sai.
+- Todos esses números são ponto de partida. Use o simulador (etapa 2) para ajustar.
+
+## Elementos do jogo
+
+| Elemento | Nome |
+| --- | --- |
+| Nome do jogo | Banco Imobiliário Uberlândia |
+| Moeda | Real (R$) |
+| Banco | Banco do Triângulo |
+| Construção | Casa (até 4) |
+| Construção máxima | Condomínio (no lugar do hotel) |
+| Cartas | Sorte ou Revés |
+| Cadeia | Cadeia |
+| Salário ao passar no início | Honorários |
+
+### Peões
+
+Cada jogador escolhe um no início. O jogo mostra uma ilustração ou caricatura de cada um.
+
+| Peão | Tipo | Ligação com Uberlândia |
+| --- | --- | --- |
+| Periquito | mascote | mascote do Uberlândia Esporte Clube |
+| Alexandre Pires | pessoa | nasceu na cidade em 1976 |
+| Grande Otelo | pessoa | ator e comediante, nasceu na cidade em 1915 |
+| Urias | pessoa | cantora nascida e criada em Uberlândia |
+| Pabllo Vittar | pessoa | morou no bairro Glória, estudou na UFU, cidadã honorária |
+| Victor & Léo | pessoas | a dupla cresceu em Uberlândia |
+| Viola caipira | objeto | recorde mundial de 674 violeiros juntos na Arena Sabiazinho (2017) |
+| Sabiá | objeto | o pássaro que dá nome ao maior parque e ao estádio |
+| Concha acústica | objeto | símbolo da Praça Tubal Vilela desde 1962 |
+| Bola de vôlei | objeto | o Praia Clube, tricampeão da Superliga Feminina |
+
+Bruno (de Bruno & Marrone) ficou de fora porque nasceu em Goiânia.
+
+## Estações do ano (mecânica principal da edição)
+
+A cidade sempre está em uma de quatro estações, e cada uma muda regras e o visual do tabuleiro.
+
+- A partida começa com uma estação sorteada.
+- Quem cai numa casa de Previsão do Tempo (casas 7 e 22) gira a roleta. A roleta aparece animada ao mesmo tempo em todos os celulares. Se cair na estação atual, ela continua.
+- A troca de estação tem uma transição animada (cortina ou onda passando pelo tabuleiro) e um aviso claro do efeito que entrou em vigor.
+
+| Estação | Visual na mesa 3D | Efeito no jogo |
+| --- | --- | --- |
+| Tempo seco | céu alaranjado, terra da mesa rachada, poeira voando, matinhos e plantas murchas, alerta de umidade baixa, som de cigarra | DMAE cobra o dobro; Distritos (marrom) cobram metade do aluguel |
+| Muitas chuvas | céu escuro, chuva caindo, relâmpago com flash e tremor de tela, enchente: a água sobe sobre o tabuleiro, Rondon Pacheco mais funda, CEMIG no escuro | Av. Rondon Pacheco alagada: não cobra aluguel e não aceita construção; CEMIG não cobra (falta de luz) |
+| Tempo do Camaru | noite de festa, bandeirinhas em volta da mesa, fogos, palco com dupla sertaneja cantando, boi de rodeio com peão pulando pela mesa, som de viola | Camaru (casa 38) paga R$ 400; Rodoviária e Aeroporto cobram o dobro; Distritos cobram o dobro |
+| Volta às aulas da UFU | estudantes de mochila andando perto do grupo amarelo, ônibus do SIT lotado dando a volta na mesa | grupo amarelo (Umuarama, Santa Mônica, UFU) cobra o dobro; Transporte Coletivo cobra o dobro |
+
+Em toda estação, as casas afetadas mostram um selo flutuando com o efeito ("x2", "½", "R$ 0", "R$ 400"), para o jogador entender a regra só de olhar. Essas animações de ambiente são o que dá vida ao jogo; o dono quer elas caprichadas.
+
+O dono NÃO quer Congado nem Carnaval como temas do jogo. Não use nenhum dos dois em estações, cartas ou eventos.
+
+Alternativas guardadas para a quarta estação, caso a da UFU não funcione: Tempo bom (sem efeito), Natal no comércio (Avenidas do Centro cobram o dobro), Frio de junho (quem sai da Cadeia paga R$ 50 de agasalho).
+
+## Cartas de Sorte ou Revés (rascunho)
+
+Regras de tom: pessoas reais só aparecem em cartas positivas; nada de memes sobre crimes ou acusações; nada de Congado ou Carnaval.
+
+| Tipo | Texto | Efeito |
+| --- | --- | --- |
+| Sorte | Parabéns, Uberlândia! 31 de agosto, 138 anos. | Receba R$ 138 |
+| Sorte | O Periquito é campeão da Série D com o Sabiá lotado! | Receba R$ 150 |
+| Sorte | Cidade sem praia, mas com Praia: tricampeão da Superliga! | Receba R$ 100 |
+| Sorte | Você foi o violeiro número 675 e o recorde de 2017 caiu. | Receba R$ 75 |
+| Sorte | Passou no vestibular da UFU! | Receba R$ 100 |
+| Sorte | Bateu saudade da roça: passeio de domingo no distrito. | Avance até Cruzeiro dos Peixotos (receba R$ 200 se passar pelo Marco Zero) |
+| Sorte | Terminal novo no aeroporto, check-in sem fila. | Avance até o Aeroporto; se estiver sem dono, compre com R$ 50 de desconto |
+| Sorte | Vendeu um lote de Nelore no leilão do Camaru. | Receba R$ 150 |
+| Sorte | O ônibus do SIT passou na hora certa. | Avance até o Transporte Coletivo |
+| Sorte | Frente fria chegou depois de dias de calor intenso. | Economizou no ar-condicionado: receba R$ 50 |
+| Sorte | Primeira chuva depois da seca: cheiro de terra molhada. | Todos os jogadores recebem R$ 20 |
+| Sorte | Anunciaram um data center bilionário na cidade. | Receba R$ 200 |
+| Sorte | Desafio: diga "Nossa Senhora do Carmo e São Sebastião da Barra de São Pedro de Uberabinha" sem respirar. | Se os outros aprovarem, receba R$ 100; se não, pague R$ 50 |
+| Sorte | Habeas Corpus. | Saia livre da Cadeia (guarde a carta) |
+| Sorte | Los Angeles? Não: Uberlândia! | Avance até o Parque do Sabiá (Parada Livre) |
+| Sorte | Achou uma nota de R$ 50 no bolso da calça do Camaru do ano passado. | Receba R$ 50 |
+| Revés | Choveu vinte minutos e a Rondon Pacheco virou rio. | Pague R$ 100 de guincho |
+| Revés | Alerta amarelo do INMET: umidade de 20%. | Pague R$ 50 em soro fisiológico |
+| Revés | Estacionou na João Naves sem ticket da Zona Azul. | Pague R$ 60 |
+| Revés | Chegou o carnê do IPTU. | Pague R$ 25 por casa e R$ 100 por condomínio |
+| Revés | Chegou o carnê da Taxa de Coleta de Lixo do DMAE. | Pague R$ 40 |
+| Revés | Uberabinha perdeu de 9 a 1 para Uberaba (1920). Declare "vitória moral". | Pague R$ 90 |
+| Revés | Turista perguntou se a cidade é patrocinada pelo aplicativo de corrida. | Explique pela centésima vez e perca a próxima jogada |
+| Revés | Brotou um poste no meio da sua rua. | Pague R$ 50 de funilaria |
+| Revés | O Estado do Triângulo foi aprovado! Acorde, foi só um sonho. | Volte 3 casas |
+| Revés | Você mandou fazer uma placa "Estádio João Havelange"; em 2015 o nome voltou a ser Parque do Sabiá. | Pague R$ 50 |
+| Revés | Caiu do touro no rodeio do Camaru. Atendimento no HC-UFU, mas perdeu o show. | Fique uma rodada sem jogar |
+| Revés | Mordeu o pequi com vontade. | Pague R$ 80 de dentista |
+| Revés | Rodada de chope no Mercado Municipal por sua conta. | Pague R$ 20 a cada jogador |
+| Revés | Queimada no cerrado: a roupa do varal ficou cheia de fuligem. | Pague R$ 30 de lavanderia |
+
+Tempero de linguagem permitido: "uai", "sô", "trem bão", "nó".
+
+## Regras para 2 jogadores (configuráveis no lobby)
+
+Partidas a dois tendem a empacar. Pacote recomendado, cada item com liga/desliga:
+
+1. Leilão obrigatório quando alguém recusa uma compra.
+2. Cada jogador recebe 3 propriedades sorteadas no início, pagas pelo preço de tabela.
+3. Construção por igual dentro do grupo.
+4. Aluguel em dobro para grupo completo sem casas.
+5. Condomínio depois de 3 casas (em vez de 4).
+6. "Incorporadora": com 2 de 3 lotes de um grupo e o terceiro com o adversário, pode comprá-lo à força por 2 vezes o preço, uma vez por partida. Vale só para grupos de 3 lotes (Marrom e Azul-escuro ficam de fora, de propósito).
+7. "Lance-fantasma do banco" nos leilões: um lance automático entre 50% e 80% do preço, para ninguém arrematar barato demais.
+8. Fim por tempo (60 minutos) ou na primeira falência; vence o maior patrimônio (dinheiro, propriedades e construções).
+
+Não usar a regra caseira de juntar dinheiro na Parada Livre: deixa o jogo bem mais longo.
+
+**Efeitos que se somam:** os multiplicadores de aluguel (estação, grupo completo sem casas, cartas) se multiplicam entre si. Exemplo: Distritos completos no Camaru cobram 2 x 2 = 4 vezes; Distritos completos no tempo seco cobram 2 x ½ = 1 vez.
+
+**Negociação:** jogadores podem trocar propriedades, companhias, cartas guardadas e dinheiro entre si, com proposta e aceite. Faz parte do motor de regras desde a etapa 2.
+
+## Ideias extras (para depois da versão 1.0)
+
+- **Missões secretas:** 1 ou 2 objetivos privados por jogador ("Tenha dois grupos da Zona Sul", "Vença um leilão abaixo do preço", "Termine com mais de R$ 3.000"), que valem bônus no fim. Funciona porque cada um tem o próprio celular.
+- **Notícias de Udi:** baralho de eventos coletivos que duram 1 a 3 rodadas (show no Parque do Sabiá: amarelo +50%; obra na avenida: vermelho -50%; final no estádio: transportes em dobro; nova linha de ônibus: valoriza um grupo).
+- **Integração do SIT:** quem tem as 3 companhias de transporte pode viajar entre elas pagando uma tarifa simbólica.
+- **Modo cooperativo:** o casal joga junto contra um bot chamado "Uberaba".
+- **Marcos no lugar do condomínio:** o condomínio de cada grupo vira um cartão-postal (amarelo: Parque do Sabiá; vermelho: Praça Tubal Vilela; marrom: Cachoeira da Rocinha).
+
+## Nomes reserva
+
+Para trocar alguma casa ou criar variantes: Gávea (maior preço por m², troca do Karaíba), Vigilato Pereira (bairro nobre), Av. Nicomedes Alves dos Santos (eixo da Zona Sul nobre), São Jorge, Laranjeiras e Shopping Park (Zona Sul popular, saíram do grupo Laranja em 01/10/2026 para a volta seguir o mapa), Alvorada (Leste), Martinésia e Miraporanga (distritos), Centro, Brasil e Tubalina (bairros centrais), Av. Segismundo Pereira (segundo corredor de ônibus), Gasmig (gás encanado), Hospital de Clínicas da UFU, Mercado Municipal (1944), Estádio Parque do Sabiá.
+
+## Arte e animação
+
+- **O jogo é 3D** (decidido em 01/10/2026, depois do teste de conceito). Estilo: miniaturas 3D com cara de brinquedo, cores vivas, formas arredondadas e polidas, iluminação suave. As 40 casas continuam com ilustrações 2D cartoon "impressas" no tabuleiro.
+- **Peões, casinhas, condomínios e objetos das estações** (boi, palco, ônibus, estudantes) serão modelos 3D gerados pelo dono no **Tripo** (studio.tripo3d.ai), que já cria esqueleto e animações. O plano grátis dá uns 8 modelos por mês e os modelos ficam públicos (CC BY); o plano pago custa US$ 19,90/mês. Existe um MCP oficial (`tripo-mcp`) se um dia valer a pena gerar daqui.
+- **Ilustrações 2D** (casas do tabuleiro, cartas, logo) virão de IA de imagem (Leonardo.ai, Gemini, ChatGPT etc.), geradas pelo dono fora do projeto.
+- Tudo que o dono gerar vai para a pasta `assets/raw/`. Até lá, use **arte provisória** (formas geométricas do Three.js e texturas desenhadas em canvas, como no teste de conceito) para o jogo ser jogável desde o início.
+- **O que precisa de arte:** 40 casas (cada propriedade com ilustração do lugar), 10 peões 3D com animações (parado, pulando, comemorando, triste), casa e condomínio 3D (com variação por estação), objetos 3D das estações, dados, roleta, cartas, escrituras, notas de dinheiro, logo, telas de sala de espera, vitória e falência.
+- **Prompts:** quando chegar a etapa de arte, escreva um arquivo `assets/PROMPTS.md` com um prompt pronto por item, todos com o mesmo estilo, para o dono gerar nas ferramentas de IA. Para manter a consistência, primeiro uma imagem de referência por personagem, usada como entrada no Tripo (imagem para 3D).
+
+### Como as animações devem ser feitas
+
+| Animação | Como fazer no Three.js |
+| --- | --- |
+| Peão pulando de casa em casa | um tween por casa: sobe em arco, achata ao pousar (squash and stretch), solta poeirinha, toca um "tuc"; a câmera acompanha |
+| Dados | dados 3D rolando ~1 s e parando na face sorteada pelo servidor |
+| Comprar e construir | casinha 3D "brota" com efeito elástico; moedas voam até o painel de quem recebeu |
+| Personagem comemorando ou triste | animação do próprio modelo GLB (esqueleto do Tripo) tocada pelo `AnimationMixer` |
+| Roleta das estações | roda gira e desacelera até o resultado do servidor |
+| Troca de estação | onda passa pela tela, céu, luz e cor da mesa mudam suavemente, entram os objetos e partículas da estação |
+
+- Toda animação precisa ter opção de pular ou acelerar, para a partida não ficar lenta.
+- Movimento de personagem é **animação de esqueleto no modelo 3D** (GLB), não sprite sheet nem arquivo de vídeo.
+- Desempenho: limitar a resolução do canvas (no máximo 2x), sombras só de uma luz, modelos comprimidos e com poucos polígonos. Testar no iPhone.
+
+### Sons
+
+Efeitos simples podem ser gerados por código (estilo jsfxr) ou vir de Kenney (CC0) e Freesound (conferir licença). Uma trilha curta em loop por estação, de biblioteca livre de direitos.
+
+## Etapas de desenvolvimento
+
+Ordem obrigatória: primeiro um jogo completo e feio que o casal consegue jogar (etapa 4), depois arte e animações.
+
+1. **Preparação:** monorepo pnpm com `shared`, `server`, `client`; "olá mundo" abrindo no S26 e no iPhone pelo Wi-Fi; instruções para liberar a porta no firewall do Windows.
+2. **Motor de regras:** `board.json` (as 40 casas acima), `cards.json` (as cartas acima), estado e ações (rolar, andar, comprar, leilão, negociação, aluguel, construir, hipotecar, Cadeia, cartas, IPTU, Camaru, estações, falência, regras de 2 jogadores). Testes com Vitest. Simulador com bots que joga mil partidas para medir duração e ajustar preços.
+3. **Multiplayer:** salas com código e QR code, escolha de peão, estado público e privado, token de reconexão, salvamento em JSON. Já incluir o cliente "Tela principal" e a troca automática dos celulares entre modo completo e modo controle.
+4. **Protótipo jogável:** interface simples sem arte (lista ou grade), para o casal jogar partidas reais. Marco mais importante.
+5. **Direção de arte:** paleta, fontes, guia visual; 2 ou 3 casas e 1 peão do Tripo de teste no celular; visão POV com mão de cartas.
+6. **Mesa 3D e animações:** cena Three.js (Threlte), pulo do peão, dados, compras, construções, mão de cartas e painéis em HTML por cima. A cena precisa funcionar nos dois layouts: POV em retrato no celular e mesa inteira em paisagem na tela principal.
+7. **Estações e clima:** roleta animada, as 4 estações com seus objetos 3D, partículas e luz, selos de efeito nas casas, música por estação.
+8. **Arte final:** substituir a arte provisória pelos modelos do Tripo e pelas ilustrações de IA (prompts, compressão dos GLB, texturas WebP).
+9. **Som e acabamento:** sons, vibração no Android, aviso visual de vez, tutorial curto, PWA, desempenho.
+10. **Testes e balanceamento:** partidas reais, simulador, testar tela bloqueada no iPhone, Wi-Fi caindo, servidor reiniciando.
+11. **Distribuição:** PC (principal); S26 com Termux; online no Render (grátis desliga após 15 min sem uso e leva ~1 min para voltar; US$ 7/mês sempre ligado); lojas opcionais via Capacitor (Google Play US$ 25 uma vez; Apple US$ 99/ano).
+
+## Formato de dados sugerido
+
+```json
+{
+  "pos": 29,
+  "nome": "UFU (Campus Santa Mônica)",
+  "tipo": "propriedade",
+  "grupo": "amarelo",
+  "preco": 280,
+  "alugueis": [24, 120, 360, 850, 1025, 1200],
+  "construcao": 150,
+  "texto": "A universidade como propriedade de destaque."
+}
+```
+
+Tipos de casa: `inicio`, `propriedade`, `transporte`, `servico`, `sorte_reves`, `previsao_tempo`, `imposto`, `receba`, `cadeia`, `parada_livre`, `va_para_cadeia`.
+
+## Se o jogo virar público
+
+- Trocar o nome "Banco Imobiliário" (marca da Hasbro desde decisão de 2021). Sugestões: "Uberpoly", "UDI Investidor", "Imobiliária do Triângulo".
+- Arte 100% original.
+- Trocar marcas reais por paródias: CEMIG, Algar ("CTBÉ"), DMAE, Gasmig ("Gasmigão"), Praia Clube ("Clube da Praia sem Mar"), Uberlândia Esporte ("Periquito F.C.").
+- Pedir autorização de imagem das pessoas reais usadas como peões ou trocar por personagens inventados.
+- Hospedar com HTTPS.
+
+## Pendências de verificação
+
+- Preços dos bairros do Setor Norte, Umuarama e Planalto são estimativas. Segismundo Pereira também (o ZAP não separa ele do Tibery). Custódio Pereira (R$ 4.118/m²) e Tibery (R$ 6.612/m²) vêm do ZAP.
+- Os valores de aluguel e dinheiro inicial precisam de teste em partidas reais.

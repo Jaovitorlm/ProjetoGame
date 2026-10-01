@@ -1,0 +1,519 @@
+[
+  {
+    "pos": 0,
+    "nome": "Marco Zero",
+    "tipo": "inicio",
+    "valor": 200,
+    "texto": "Praça Cícero Macedo, no Fundinho: o ponto zero da cidade. Receba R$ 200 de honorários ao passar."
+  },
+  {
+    "pos": 1,
+    "nome": "Cruzeiro dos Peixotos",
+    "tipo": "propriedade",
+    "grupo": "marrom",
+    "preco": 60,
+    "alugueis": [
+      2,
+      10,
+      30,
+      90,
+      160,
+      250
+    ],
+    "construcao": 50,
+    "hipoteca": 30,
+    "texto": "Distrito rural."
+  },
+  {
+    "pos": 2,
+    "nome": "Sorte ou Revés",
+    "tipo": "sorte_reves"
+  },
+  {
+    "pos": 3,
+    "nome": "Tapuirama",
+    "tipo": "propriedade",
+    "grupo": "marrom",
+    "preco": 60,
+    "alugueis": [
+      4,
+      20,
+      60,
+      180,
+      320,
+      450
+    ],
+    "construcao": 50,
+    "hipoteca": 30,
+    "texto": "Maior distrito, perto da Represa de Miranda."
+  },
+  {
+    "pos": 4,
+    "nome": "IPTU",
+    "tipo": "imposto",
+    "valor": 200,
+    "texto": "Pague R$ 200."
+  },
+  {
+    "pos": 5,
+    "nome": "Transporte Coletivo",
+    "tipo": "transporte",
+    "preco": 200,
+    "hipoteca": 100,
+    "texto": "Terminal Central, o coração do sistema de ônibus (SIT)."
+  },
+  {
+    "pos": 6,
+    "nome": "Luizote de Freitas",
+    "tipo": "propriedade",
+    "grupo": "azul_claro",
+    "preco": 100,
+    "alugueis": [
+      6,
+      30,
+      90,
+      270,
+      400,
+      550
+    ],
+    "construcao": 50,
+    "hipoteca": 50,
+    "texto": "Menor preço por metro quadrado da cidade."
+  },
+  {
+    "pos": 7,
+    "nome": "Previsão do Tempo",
+    "tipo": "previsao_tempo",
+    "texto": "Gire a roleta das estações."
+  },
+  {
+    "pos": 8,
+    "nome": "Jardim Canaã",
+    "tipo": "propriedade",
+    "grupo": "azul_claro",
+    "preco": 100,
+    "alugueis": [
+      6,
+      30,
+      90,
+      270,
+      400,
+      550
+    ],
+    "construcao": 50,
+    "hipoteca": 50,
+    "texto": "Zona Oeste."
+  },
+  {
+    "pos": 9,
+    "nome": "Planalto",
+    "tipo": "propriedade",
+    "grupo": "azul_claro",
+    "preco": 120,
+    "alugueis": [
+      8,
+      40,
+      100,
+      300,
+      450,
+      600
+    ],
+    "construcao": 50,
+    "hipoteca": 60,
+    "texto": "Tem terminal de ônibus próprio."
+  },
+  {
+    "pos": 10,
+    "nome": "Cadeia",
+    "tipo": "cadeia",
+    "texto": "Só visitando."
+  },
+  {
+    "pos": 11,
+    "nome": "Presidente Roosevelt",
+    "tipo": "propriedade",
+    "grupo": "rosa",
+    "preco": 140,
+    "alugueis": [
+      10,
+      50,
+      150,
+      450,
+      625,
+      750
+    ],
+    "construcao": 100,
+    "hipoteca": 70,
+    "texto": "Zona Norte."
+  },
+  {
+    "pos": 12,
+    "nome": "CEMIG",
+    "tipo": "servico",
+    "preco": 150,
+    "hipoteca": 75,
+    "texto": "Energia elétrica."
+  },
+  {
+    "pos": 13,
+    "nome": "Pacaembu",
+    "tipo": "propriedade",
+    "grupo": "rosa",
+    "preco": 140,
+    "alugueis": [
+      10,
+      50,
+      150,
+      450,
+      625,
+      750
+    ],
+    "construcao": 100,
+    "hipoteca": 70,
+    "texto": "O Pacaembu do tabuleiro clássico, versão Uberlândia."
+  },
+  {
+    "pos": 14,
+    "nome": "Marta Helena",
+    "tipo": "propriedade",
+    "grupo": "rosa",
+    "preco": 160,
+    "alugueis": [
+      12,
+      60,
+      180,
+      500,
+      700,
+      900
+    ],
+    "construcao": 100,
+    "hipoteca": 80,
+    "texto": "Zona Norte."
+  },
+  {
+    "pos": 15,
+    "nome": "Aeroporto César Bombonato",
+    "tipo": "transporte",
+    "preco": 200,
+    "hipoteca": 100,
+    "texto": "Terminal novo inaugurado em julho de 2026, no Jardim Ipanema."
+  },
+  {
+    "pos": 16,
+    "nome": "Custódio Pereira",
+    "tipo": "propriedade",
+    "grupo": "laranja",
+    "preco": 180,
+    "alugueis": [
+      14,
+      70,
+      200,
+      550,
+      750,
+      950
+    ],
+    "construcao": 100,
+    "hipoteca": 90,
+    "texto": "Zona Leste."
+  },
+  {
+    "pos": 17,
+    "nome": "Sorte ou Revés",
+    "tipo": "sorte_reves"
+  },
+  {
+    "pos": 18,
+    "nome": "Segismundo Pereira",
+    "tipo": "propriedade",
+    "grupo": "laranja",
+    "preco": 180,
+    "alugueis": [
+      14,
+      70,
+      200,
+      550,
+      750,
+      950
+    ],
+    "construcao": 100,
+    "hipoteca": 90,
+    "texto": "Zona Leste."
+  },
+  {
+    "pos": 19,
+    "nome": "Tibery",
+    "tipo": "propriedade",
+    "grupo": "laranja",
+    "preco": 200,
+    "alugueis": [
+      16,
+      80,
+      220,
+      600,
+      800,
+      1000
+    ],
+    "construcao": 100,
+    "hipoteca": 100,
+    "texto": "Teatro Municipal de Niemeyer."
+  },
+  {
+    "pos": 20,
+    "nome": "Parque do Sabiá",
+    "tipo": "parada_livre",
+    "texto": "Parada Livre: o maior parque da cidade."
+  },
+  {
+    "pos": 21,
+    "nome": "Av. João Pinheiro",
+    "tipo": "propriedade",
+    "grupo": "vermelho",
+    "preco": 220,
+    "alugueis": [
+      18,
+      90,
+      250,
+      700,
+      875,
+      1050
+    ],
+    "construcao": 150,
+    "hipoteca": 110,
+    "texto": "Avenida do Centro."
+  },
+  {
+    "pos": 22,
+    "nome": "Previsão do Tempo",
+    "tipo": "previsao_tempo",
+    "texto": "Gire a roleta das estações."
+  },
+  {
+    "pos": 23,
+    "nome": "Av. João Naves de Ávila",
+    "tipo": "propriedade",
+    "grupo": "vermelho",
+    "preco": 220,
+    "alugueis": [
+      18,
+      90,
+      250,
+      700,
+      875,
+      1050
+    ],
+    "construcao": 150,
+    "hipoteca": 110,
+    "texto": "Primeiro corredor de ônibus (2006)."
+  },
+  {
+    "pos": 24,
+    "nome": "Av. Afonso Pena",
+    "tipo": "propriedade",
+    "grupo": "vermelho",
+    "preco": 240,
+    "alugueis": [
+      20,
+      100,
+      300,
+      750,
+      925,
+      1100
+    ],
+    "construcao": 150,
+    "hipoteca": 120,
+    "texto": "Praça Tubal Vilela."
+  },
+  {
+    "pos": 25,
+    "nome": "Algar Telecom",
+    "tipo": "servico",
+    "preco": 150,
+    "hipoteca": 75,
+    "texto": "Telefone e internet, a antiga CTBC."
+  },
+  {
+    "pos": 26,
+    "nome": "Umuarama",
+    "tipo": "propriedade",
+    "grupo": "amarelo",
+    "preco": 260,
+    "alugueis": [
+      22,
+      110,
+      330,
+      800,
+      975,
+      1150
+    ],
+    "construcao": 150,
+    "hipoteca": 130,
+    "texto": "Hospital de Clínicas e campus Umuarama."
+  },
+  {
+    "pos": 27,
+    "nome": "Santa Mônica",
+    "tipo": "propriedade",
+    "grupo": "amarelo",
+    "preco": 260,
+    "alugueis": [
+      22,
+      110,
+      330,
+      800,
+      975,
+      1150
+    ],
+    "construcao": 150,
+    "hipoteca": 130,
+    "texto": "Bairro universitário."
+  },
+  {
+    "pos": 28,
+    "nome": "DMAE",
+    "tipo": "servico",
+    "preco": 150,
+    "hipoteca": 75,
+    "texto": "Água, esgoto e coleta de lixo."
+  },
+  {
+    "pos": 29,
+    "nome": "UFU (Campus Santa Mônica)",
+    "tipo": "propriedade",
+    "grupo": "amarelo",
+    "preco": 280,
+    "alugueis": [
+      24,
+      120,
+      360,
+      850,
+      1025,
+      1200
+    ],
+    "construcao": 150,
+    "hipoteca": 140,
+    "texto": "A universidade como propriedade de destaque."
+  },
+  {
+    "pos": 30,
+    "nome": "Vá para a Cadeia",
+    "tipo": "va_para_cadeia"
+  },
+  {
+    "pos": 31,
+    "nome": "Patrimônio",
+    "tipo": "propriedade",
+    "grupo": "verde",
+    "preco": 300,
+    "alugueis": [
+      26,
+      130,
+      390,
+      900,
+      1100,
+      1275
+    ],
+    "construcao": 200,
+    "hipoteca": 150,
+    "texto": "Primeiro bairro da cidade (1883)."
+  },
+  {
+    "pos": 32,
+    "nome": "Fundinho",
+    "tipo": "propriedade",
+    "grupo": "verde",
+    "preco": 300,
+    "alugueis": [
+      26,
+      130,
+      390,
+      900,
+      1100,
+      1275
+    ],
+    "construcao": 200,
+    "hipoteca": 150,
+    "texto": "Centro histórico e cultural."
+  },
+  {
+    "pos": 33,
+    "nome": "Sorte ou Revés",
+    "tipo": "sorte_reves"
+  },
+  {
+    "pos": 34,
+    "nome": "Av. Rondon Pacheco",
+    "tipo": "propriedade",
+    "grupo": "verde",
+    "preco": 320,
+    "alugueis": [
+      28,
+      150,
+      450,
+      1000,
+      1200,
+      1400
+    ],
+    "construcao": 200,
+    "hipoteca": 160,
+    "texto": "Corredor gastronômico. Alaga na chuva."
+  },
+  {
+    "pos": 35,
+    "nome": "Rodoviária Castelo Branco",
+    "tipo": "transporte",
+    "preco": 200,
+    "hipoteca": 100,
+    "texto": "No bairro Martins."
+  },
+  {
+    "pos": 36,
+    "nome": "Praia Clube",
+    "tipo": "servico",
+    "preco": 150,
+    "hipoteca": 75,
+    "texto": "O clube mais famoso da cidade, campeão da Superliga."
+  },
+  {
+    "pos": 37,
+    "nome": "Jardim Karaíba",
+    "tipo": "propriedade",
+    "grupo": "azul_escuro",
+    "preco": 350,
+    "alugueis": [
+      35,
+      175,
+      500,
+      1100,
+      1300,
+      1500
+    ],
+    "construcao": 200,
+    "hipoteca": 175,
+    "texto": "Condomínios de alto padrão."
+  },
+  {
+    "pos": 38,
+    "nome": "Camaru: Lucros e Dividendos",
+    "tipo": "receba",
+    "valor": 200,
+    "texto": "A grande feira agropecuária da cidade. Receba R$ 200."
+  },
+  {
+    "pos": 39,
+    "nome": "Morada da Colina",
+    "tipo": "propriedade",
+    "grupo": "azul_escuro",
+    "preco": 400,
+    "alugueis": [
+      50,
+      200,
+      600,
+      1400,
+      1700,
+      2000
+    ],
+    "construcao": 200,
+    "hipoteca": 200,
+    "texto": "A propriedade mais cara do jogo."
+  }
+]

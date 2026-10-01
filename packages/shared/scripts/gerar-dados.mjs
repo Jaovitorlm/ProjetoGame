@@ -1,0 +1,103 @@
+// Gera src/data/board.json e src/data/cards.json a partir da especificação (CLAUDE.md).
+// Rodar: node scripts/gerar-dados.mjs (dentro de packages/shared)
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'data');
+fs.mkdirSync(dir, { recursive: true });
+
+const A = {
+  60.1: [2, 10, 30, 90, 160, 250], 60.3: [4, 20, 60, 180, 320, 450], 100: [6, 30, 90, 270, 400, 550], 120: [8, 40, 100, 300, 450, 600],
+  140: [10, 50, 150, 450, 625, 750], 160: [12, 60, 180, 500, 700, 900], 180: [14, 70, 200, 550, 750, 950], 200: [16, 80, 220, 600, 800, 1000],
+  220: [18, 90, 250, 700, 875, 1050], 240: [20, 100, 300, 750, 925, 1100], 260: [22, 110, 330, 800, 975, 1150], 280: [24, 120, 360, 850, 1025, 1200],
+  300: [26, 130, 390, 900, 1100, 1275], 320: [28, 150, 450, 1000, 1200, 1400], 350: [35, 175, 500, 1100, 1300, 1500], 400: [50, 200, 600, 1400, 1700, 2000],
+};
+const C = (p) => (p <= 120 ? 50 : p <= 200 ? 100 : p <= 280 ? 150 : 200);
+const P = (pos, nome, grupo, preco, texto, key) => ({ pos, nome, tipo: 'propriedade', grupo, preco, alugueis: A[key ?? preco], construcao: C(preco), hipoteca: preco / 2, texto });
+const T = (pos, nome, texto) => ({ pos, nome, tipo: 'transporte', preco: 200, hipoteca: 100, texto });
+const S = (pos, nome, texto) => ({ pos, nome, tipo: 'servico', preco: 150, hipoteca: 75, texto });
+const X = (pos, nome, tipo, extra = {}) => ({ pos, nome, tipo, ...extra });
+
+const board = [
+  X(0, 'Marco Zero', 'inicio', { valor: 200, texto: 'Praça Cícero Macedo, no Fundinho: o ponto zero da cidade. Receba R$ 200 de honorários ao passar.' }),
+  P(1, 'Cruzeiro dos Peixotos', 'marrom', 60, 'Distrito rural.', 60.1),
+  X(2, 'Sorte ou Revés', 'sorte_reves'),
+  P(3, 'Tapuirama', 'marrom', 60, 'Maior distrito, perto da Represa de Miranda.', 60.3),
+  X(4, 'IPTU', 'imposto', { valor: 200, texto: 'Pague R$ 200.' }),
+  T(5, 'Transporte Coletivo', 'Terminal Central, o coração do sistema de ônibus (SIT).'),
+  P(6, 'Luizote de Freitas', 'azul_claro', 100, 'Menor preço por metro quadrado da cidade.'),
+  X(7, 'Previsão do Tempo', 'previsao_tempo', { texto: 'Gire a roleta das estações.' }),
+  P(8, 'Jardim Canaã', 'azul_claro', 100, 'Zona Oeste.'),
+  P(9, 'Planalto', 'azul_claro', 120, 'Tem terminal de ônibus próprio.'),
+  X(10, 'Cadeia', 'cadeia', { texto: 'Só visitando.' }),
+  P(11, 'Presidente Roosevelt', 'rosa', 140, 'Zona Norte.'),
+  S(12, 'CEMIG', 'Energia elétrica.'),
+  P(13, 'Pacaembu', 'rosa', 140, 'O Pacaembu do tabuleiro clássico, versão Uberlândia.'),
+  P(14, 'Marta Helena', 'rosa', 160, 'Zona Norte.'),
+  T(15, 'Aeroporto César Bombonato', 'Terminal novo inaugurado em julho de 2026, no Jardim Ipanema.'),
+  P(16, 'Custódio Pereira', 'laranja', 180, 'Zona Leste.'),
+  X(17, 'Sorte ou Revés', 'sorte_reves'),
+  P(18, 'Segismundo Pereira', 'laranja', 180, 'Zona Leste.'),
+  P(19, 'Tibery', 'laranja', 200, 'Teatro Municipal de Niemeyer.'),
+  X(20, 'Parque do Sabiá', 'parada_livre', { texto: 'Parada Livre: o maior parque da cidade.' }),
+  P(21, 'Av. João Pinheiro', 'vermelho', 220, 'Avenida do Centro.'),
+  X(22, 'Previsão do Tempo', 'previsao_tempo', { texto: 'Gire a roleta das estações.' }),
+  P(23, 'Av. João Naves de Ávila', 'vermelho', 220, 'Primeiro corredor de ônibus (2006).'),
+  P(24, 'Av. Afonso Pena', 'vermelho', 240, 'Praça Tubal Vilela.'),
+  S(25, 'Algar Telecom', 'Telefone e internet, a antiga CTBC.'),
+  P(26, 'Umuarama', 'amarelo', 260, 'Hospital de Clínicas e campus Umuarama.'),
+  P(27, 'Santa Mônica', 'amarelo', 260, 'Bairro universitário.'),
+  S(28, 'DMAE', 'Água, esgoto e coleta de lixo.'),
+  P(29, 'UFU (Campus Santa Mônica)', 'amarelo', 280, 'A universidade como propriedade de destaque.'),
+  X(30, 'Vá para a Cadeia', 'va_para_cadeia'),
+  P(31, 'Patrimônio', 'verde', 300, 'Primeiro bairro da cidade (1883).'),
+  P(32, 'Fundinho', 'verde', 300, 'Centro histórico e cultural.'),
+  X(33, 'Sorte ou Revés', 'sorte_reves'),
+  P(34, 'Av. Rondon Pacheco', 'verde', 320, 'Corredor gastronômico. Alaga na chuva.'),
+  T(35, 'Rodoviária Castelo Branco', 'No bairro Martins.'),
+  S(36, 'Praia Clube', 'O clube mais famoso da cidade, campeão da Superliga.'),
+  P(37, 'Jardim Karaíba', 'azul_escuro', 350, 'Condomínios de alto padrão.'),
+  X(38, 'Camaru: Lucros e Dividendos', 'receba', { valor: 200, texto: 'A grande feira agropecuária da cidade. Receba R$ 200.' }),
+  P(39, 'Morada da Colina', 'azul_escuro', 400, 'A propriedade mais cara do jogo.'),
+];
+if (board.length !== 40 || board.some((c, i) => c.pos !== i)) throw new Error('tabuleiro inválido');
+
+const s = (id, texto, efeito) => ({ id, tipo: 'sorte', texto, efeito });
+const r = (id, texto, efeito) => ({ id, tipo: 'reves', texto, efeito });
+const cards = [
+  s('aniversario', 'Parabéns, Uberlândia! 31 de agosto, 138 anos. Receba R$ 138.', { tipo: 'receber', valor: 138 }),
+  s('periquito', 'O Periquito é campeão da Série D com o Sabiá lotado! Receba R$ 150.', { tipo: 'receber', valor: 150 }),
+  s('superliga', 'Cidade sem praia, mas com Praia: tricampeão da Superliga! Receba R$ 100.', { tipo: 'receber', valor: 100 }),
+  s('violeiro', 'Você foi o violeiro número 675 e o recorde de 2017 caiu. Receba R$ 75.', { tipo: 'receber', valor: 75 }),
+  s('vestibular', 'Passou no vestibular da UFU! Receba R$ 100.', { tipo: 'receber', valor: 100 }),
+  s('distrito', 'Bateu saudade da roça: passeio de domingo no distrito. Avance até Cruzeiro dos Peixotos.', { tipo: 'avancar', ate: 1 }),
+  s('aeroporto', 'Terminal novo no aeroporto, check-in sem fila. Avance até o Aeroporto; se estiver sem dono, compre com R$ 50 de desconto.', { tipo: 'avancar', ate: 15, desconto: 50 }),
+  s('nelore', 'Vendeu um lote de Nelore no leilão do Camaru. Receba R$ 150.', { tipo: 'receber', valor: 150 }),
+  s('sit', 'O ônibus do SIT passou na hora certa. Avance até o Transporte Coletivo.', { tipo: 'avancar', ate: 5 }),
+  s('frente_fria', 'Frente fria chegou depois de dias de calor intenso. Economizou no ar-condicionado: receba R$ 50.', { tipo: 'receber', valor: 50 }),
+  s('primeira_chuva', 'Primeira chuva depois da seca: cheiro de terra molhada. Todos os jogadores recebem R$ 20.', { tipo: 'todos_recebem', valor: 20 }),
+  s('data_center', 'Anunciaram um data center bilionário na cidade. Receba R$ 200.', { tipo: 'receber', valor: 200 }),
+  s('desafio', 'Desafio: diga "Nossa Senhora do Carmo e São Sebastião da Barra de São Pedro de Uberabinha" sem respirar. Se os outros aprovarem, receba R$ 100; se não, pague R$ 50.', { tipo: 'desafio', ganho: 100, perda: 50 }),
+  s('habeas_corpus', 'Habeas Corpus. Saia livre da Cadeia. Guarde esta carta.', { tipo: 'habeas_corpus' }),
+  s('los_angeles', 'Los Angeles? Não: Uberlândia! Avance até o Parque do Sabiá.', { tipo: 'avancar', ate: 20 }),
+  s('nota_50', 'Achou uma nota de R$ 50 no bolso da calça do Camaru do ano passado. Receba R$ 50.', { tipo: 'receber', valor: 50 }),
+  r('rondon_rio', 'Choveu vinte minutos e a Rondon Pacheco virou rio. Pague R$ 100 de guincho.', { tipo: 'pagar', valor: 100 }),
+  r('inmet', 'Alerta amarelo do INMET: umidade de 20%. Pague R$ 50 em soro fisiológico.', { tipo: 'pagar', valor: 50 }),
+  r('zona_azul', 'Estacionou na João Naves sem ticket da Zona Azul. Pague R$ 60.', { tipo: 'pagar', valor: 60 }),
+  r('carne_iptu', 'Chegou o carnê do IPTU. Pague R$ 25 por casa e R$ 100 por condomínio.', { tipo: 'pagar_por_construcao', casa: 25, condominio: 100 }),
+  r('taxa_lixo', 'Chegou o carnê da Taxa de Coleta de Lixo do DMAE. Pague R$ 40.', { tipo: 'pagar', valor: 40 }),
+  r('nove_a_um', 'Uberabinha perdeu de 9 a 1 para Uberaba (1920). Declare "vitória moral" e pague R$ 90.', { tipo: 'pagar', valor: 90 }),
+  r('turista', 'Turista perguntou se a cidade é patrocinada pelo aplicativo de corrida. Explique pela centésima vez e perca a próxima jogada.', { tipo: 'perder_vez' }),
+  r('poste', 'Brotou um poste no meio da sua rua. Pague R$ 50 de funilaria.', { tipo: 'pagar', valor: 50 }),
+  r('estado_triangulo', 'O Estado do Triângulo foi aprovado! Acorde, foi só um sonho. Volte 3 casas.', { tipo: 'voltar', casas: 3 }),
+  r('placa_estadio', 'Você mandou fazer uma placa "Estádio João Havelange"; em 2015 o nome voltou a ser Parque do Sabiá. Pague R$ 50.', { tipo: 'pagar', valor: 50 }),
+  r('touro', 'Caiu do touro no rodeio do Camaru. Atendimento no HC-UFU, mas perdeu o show. Fique uma rodada sem jogar.', { tipo: 'perder_vez' }),
+  r('pequi', 'Mordeu o pequi com vontade. Pague R$ 80 de dentista.', { tipo: 'pagar', valor: 80 }),
+  r('chope', 'Rodada de chope no Mercado Municipal por sua conta. Pague R$ 20 a cada jogador.', { tipo: 'pagar_cada_jogador', valor: 20 }),
+  r('queimada', 'Queimada no cerrado: a roupa do varal ficou cheia de fuligem. Pague R$ 30 de lavanderia.', { tipo: 'pagar', valor: 30 }),
+];
+
+fs.writeFileSync(path.join(dir, 'board.json'), JSON.stringify(board, null, 2) + '\n');
+fs.writeFileSync(path.join(dir, 'cards.json'), JSON.stringify(cards, null, 2) + '\n');
+console.log(`board.json: ${board.length} casas; cards.json: ${cards.length} cartas`);

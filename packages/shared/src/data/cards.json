@@ -1,0 +1,272 @@
+[
+  {
+    "id": "aniversario",
+    "tipo": "sorte",
+    "texto": "Parabéns, Uberlândia! 31 de agosto, 138 anos. Receba R$ 138.",
+    "efeito": {
+      "tipo": "receber",
+      "valor": 138
+    }
+  },
+  {
+    "id": "periquito",
+    "tipo": "sorte",
+    "texto": "O Periquito é campeão da Série D com o Sabiá lotado! Receba R$ 150.",
+    "efeito": {
+      "tipo": "receber",
+      "valor": 150
+    }
+  },
+  {
+    "id": "superliga",
+    "tipo": "sorte",
+    "texto": "Cidade sem praia, mas com Praia: tricampeão da Superliga! Receba R$ 100.",
+    "efeito": {
+      "tipo": "receber",
+      "valor": 100
+    }
+  },
+  {
+    "id": "violeiro",
+    "tipo": "sorte",
+    "texto": "Você foi o violeiro número 675 e o recorde de 2017 caiu. Receba R$ 75.",
+    "efeito": {
+      "tipo": "receber",
+      "valor": 75
+    }
+  },
+  {
+    "id": "vestibular",
+    "tipo": "sorte",
+    "texto": "Passou no vestibular da UFU! Receba R$ 100.",
+    "efeito": {
+      "tipo": "receber",
+      "valor": 100
+    }
+  },
+  {
+    "id": "distrito",
+    "tipo": "sorte",
+    "texto": "Bateu saudade da roça: passeio de domingo no distrito. Avance até Cruzeiro dos Peixotos.",
+    "efeito": {
+      "tipo": "avancar",
+      "ate": 1
+    }
+  },
+  {
+    "id": "aeroporto",
+    "tipo": "sorte",
+    "texto": "Terminal novo no aeroporto, check-in sem fila. Avance até o Aeroporto; se estiver sem dono, compre com R$ 50 de desconto.",
+    "efeito": {
+      "tipo": "avancar",
+      "ate": 15,
+      "desconto": 50
+    }
+  },
+  {
+    "id": "nelore",
+    "tipo": "sorte",
+    "texto": "Vendeu um lote de Nelore no leilão do Camaru. Receba R$ 150.",
+    "efeito": {
+      "tipo": "receber",
+      "valor": 150
+    }
+  },
+  {
+    "id": "sit",
+    "tipo": "sorte",
+    "texto": "O ônibus do SIT passou na hora certa. Avance até o Transporte Coletivo.",
+    "efeito": {
+      "tipo": "avancar",
+      "ate": 5
+    }
+  },
+  {
+    "id": "frente_fria",
+    "tipo": "sorte",
+    "texto": "Frente fria chegou depois de dias de calor intenso. Economizou no ar-condicionado: receba R$ 50.",
+    "efeito": {
+      "tipo": "receber",
+      "valor": 50
+    }
+  },
+  {
+    "id": "primeira_chuva",
+    "tipo": "sorte",
+    "texto": "Primeira chuva depois da seca: cheiro de terra molhada. Todos os jogadores recebem R$ 20.",
+    "efeito": {
+      "tipo": "todos_recebem",
+      "valor": 20
+    }
+  },
+  {
+    "id": "data_center",
+    "tipo": "sorte",
+    "texto": "Anunciaram um data center bilionário na cidade. Receba R$ 200.",
+    "efeito": {
+      "tipo": "receber",
+      "valor": 200
+    }
+  },
+  {
+    "id": "desafio",
+    "tipo": "sorte",
+    "texto": "Desafio: diga \"Nossa Senhora do Carmo e São Sebastião da Barra de São Pedro de Uberabinha\" sem respirar. Se os outros aprovarem, receba R$ 100; se não, pague R$ 50.",
+    "efeito": {
+      "tipo": "desafio",
+      "ganho": 100,
+      "perda": 50
+    }
+  },
+  {
+    "id": "habeas_corpus",
+    "tipo": "sorte",
+    "texto": "Habeas Corpus. Saia livre da Cadeia. Guarde esta carta.",
+    "efeito": {
+      "tipo": "habeas_corpus"
+    }
+  },
+  {
+    "id": "los_angeles",
+    "tipo": "sorte",
+    "texto": "Los Angeles? Não: Uberlândia! Avance até o Parque do Sabiá.",
+    "efeito": {
+      "tipo": "avancar",
+      "ate": 20
+    }
+  },
+  {
+    "id": "nota_50",
+    "tipo": "sorte",
+    "texto": "Achou uma nota de R$ 50 no bolso da calça do Camaru do ano passado. Receba R$ 50.",
+    "efeito": {
+      "tipo": "receber",
+      "valor": 50
+    }
+  },
+  {
+    "id": "rondon_rio",
+    "tipo": "reves",
+    "texto": "Choveu vinte minutos e a Rondon Pacheco virou rio. Pague R$ 100 de guincho.",
+    "efeito": {
+      "tipo": "pagar",
+      "valor": 100
+    }
+  },
+  {
+    "id": "inmet",
+    "tipo": "reves",
+    "texto": "Alerta amarelo do INMET: umidade de 20%. Pague R$ 50 em soro fisiológico.",
+    "efeito": {
+      "tipo": "pagar",
+      "valor": 50
+    }
+  },
+  {
+    "id": "zona_azul",
+    "tipo": "reves",
+    "texto": "Estacionou na João Naves sem ticket da Zona Azul. Pague R$ 60.",
+    "efeito": {
+      "tipo": "pagar",
+      "valor": 60
+    }
+  },
+  {
+    "id": "carne_iptu",
+    "tipo": "reves",
+    "texto": "Chegou o carnê do IPTU. Pague R$ 25 por casa e R$ 100 por condomínio.",
+    "efeito": {
+      "tipo": "pagar_por_construcao",
+      "casa": 25,
+      "condominio": 100
+    }
+  },
+  {
+    "id": "taxa_lixo",
+    "tipo": "reves",
+    "texto": "Chegou o carnê da Taxa de Coleta de Lixo do DMAE. Pague R$ 40.",
+    "efeito": {
+      "tipo": "pagar",
+      "valor": 40
+    }
+  },
+  {
+    "id": "nove_a_um",
+    "tipo": "reves",
+    "texto": "Uberabinha perdeu de 9 a 1 para Uberaba (1920). Declare \"vitória moral\" e pague R$ 90.",
+    "efeito": {
+      "tipo": "pagar",
+      "valor": 90
+    }
+  },
+  {
+    "id": "turista",
+    "tipo": "reves",
+    "texto": "Turista perguntou se a cidade é patrocinada pelo aplicativo de corrida. Explique pela centésima vez e perca a próxima jogada.",
+    "efeito": {
+      "tipo": "perder_vez"
+    }
+  },
+  {
+    "id": "poste",
+    "tipo": "reves",
+    "texto": "Brotou um poste no meio da sua rua. Pague R$ 50 de funilaria.",
+    "efeito": {
+      "tipo": "pagar",
+      "valor": 50
+    }
+  },
+  {
+    "id": "estado_triangulo",
+    "tipo": "reves",
+    "texto": "O Estado do Triângulo foi aprovado! Acorde, foi só um sonho. Volte 3 casas.",
+    "efeito": {
+      "tipo": "voltar",
+      "casas": 3
+    }
+  },
+  {
+    "id": "placa_estadio",
+    "tipo": "reves",
+    "texto": "Você mandou fazer uma placa \"Estádio João Havelange\"; em 2015 o nome voltou a ser Parque do Sabiá. Pague R$ 50.",
+    "efeito": {
+      "tipo": "pagar",
+      "valor": 50
+    }
+  },
+  {
+    "id": "touro",
+    "tipo": "reves",
+    "texto": "Caiu do touro no rodeio do Camaru. Atendimento no HC-UFU, mas perdeu o show. Fique uma rodada sem jogar.",
+    "efeito": {
+      "tipo": "perder_vez"
+    }
+  },
+  {
+    "id": "pequi",
+    "tipo": "reves",
+    "texto": "Mordeu o pequi com vontade. Pague R$ 80 de dentista.",
+    "efeito": {
+      "tipo": "pagar",
+      "valor": 80
+    }
+  },
+  {
+    "id": "chope",
+    "tipo": "reves",
+    "texto": "Rodada de chope no Mercado Municipal por sua conta. Pague R$ 20 a cada jogador.",
+    "efeito": {
+      "tipo": "pagar_cada_jogador",
+      "valor": 20
+    }
+  },
+  {
+    "id": "queimada",
+    "tipo": "reves",
+    "texto": "Queimada no cerrado: a roupa do varal ficou cheia de fuligem. Pague R$ 30 de lavanderia.",
+    "efeito": {
+      "tipo": "pagar",
+      "valor": 30
+    }
+  }
+]

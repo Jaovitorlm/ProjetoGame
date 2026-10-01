@@ -1,0 +1,16 @@
+{
+  "name": "banco-imobiliario-uberlandia",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Banco Imobiliário Uberlândia: jogo de tabuleiro para jogar no celular",
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter ./packages/server --filter ./packages/client dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "start": "pnpm --filter @bi/client build && pnpm --filter @bi/server start",
+    "sim": "pnpm --filter @bi/shared sim"
+  },
+  "engines": { "node": ">=20" }
+}
