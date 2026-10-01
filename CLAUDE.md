@@ -50,7 +50,9 @@ Este arquivo é a especificação do jogo: tudo que já foi decidido está aqui.
 | Modelos 3D | GLB (peões, casinhas, condomínios, objetos das estações), comprimidos com `gltf-transform` (meshopt ou Draco) |
 | Imagens | texturas WebP (ilustrações das casas, cartas, logo) |
 
-Skills do Claude Code instaladas neste projeto (`.claude/skills`): Three.js (`cloudai-x/threejs-skills`), `svelte-code-writer`, `pnpm`, `vite`, `vitest`, `tdd` e `webapp-testing` (Playwright).
+Skills do Claude Code instaladas neste projeto (`.claude/skills`): Three.js (`cloudai-x/threejs-skills`), `svelte-code-writer`, `pnpm`, `vite`, `vitest`, `tdd`, `webapp-testing` (Playwright) e, para qualidade, `code-review`, `codebase-design` e `improve-codebase-architecture` (de `mattpocock/skills`).
+
+**Padrões de código:** `docs/PADROES.md`. Todo código segue esse arquivo, e cada etapa termina com uma revisão em dois eixos (skill `code-review`): padrões (`docs/PADROES.md`) e especificação (este arquivo). O progresso das etapas fica em `docs/PROGRESSO.md`.
 
 ## Cuidados com os celulares
 
