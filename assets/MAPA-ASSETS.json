@@ -1,0 +1,919 @@
+{
+  "snapshotUtc": "2026-10-01T20:55:40.998Z",
+  "nota": "Snapshot; production continues. Presence is not visual approval or integration.",
+  "fonteTabuleiro": "../packages/shared/src/data/board.json",
+  "resumo": {
+    "posicoes": 40,
+    "ilustracoesUnicas": 37,
+    "opcoesPeao": 6,
+    "personagensIndividuais": 7,
+    "modelosPeao": 6
+  },
+  "reuso": [
+    {
+      "arquivo": "raw/casas/sorte-ou-reves.png",
+      "posicoes": [
+        2,
+        17,
+        33
+      ]
+    },
+    {
+      "arquivo": "raw/casas/previsao-do-tempo.png",
+      "posicoes": [
+        7,
+        22
+      ]
+    }
+  ],
+  "posicoes": [
+    {
+      "pos": 0,
+      "nome": "Marco Zero",
+      "tipo": "inicio",
+      "grupo": null,
+      "arquivo": "raw/casas/00-marco-zero-v2.png",
+      "proporcao": "1:1",
+      "status": "png_presente",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 2437861
+    },
+    {
+      "pos": 1,
+      "nome": "Cruzeiro dos Peixotos",
+      "tipo": "propriedade",
+      "grupo": "marrom",
+      "arquivo": "raw/casas/01-cruzeiro-dos-peixotos.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 2304219
+    },
+    {
+      "pos": 2,
+      "nome": "Sorte ou Revés",
+      "tipo": "sorte_reves",
+      "grupo": null,
+      "arquivo": "raw/casas/sorte-ou-reves.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 1636044
+    },
+    {
+      "pos": 3,
+      "nome": "Tapuirama",
+      "tipo": "propriedade",
+      "grupo": "marrom",
+      "arquivo": "raw/casas/03-tapuirama-v2.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 3193821
+    },
+    {
+      "pos": 4,
+      "nome": "IPTU",
+      "tipo": "imposto",
+      "grupo": null,
+      "arquivo": "raw/casas/04-iptu.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 1580083
+    },
+    {
+      "pos": 5,
+      "nome": "Transporte Coletivo",
+      "tipo": "transporte",
+      "grupo": null,
+      "arquivo": "raw/casas/05-transporte-coletivo-v2.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 2202966
+    },
+    {
+      "pos": 6,
+      "nome": "Luizote de Freitas",
+      "tipo": "propriedade",
+      "grupo": "azul_claro",
+      "arquivo": "raw/casas/06-luizote-de-freitas-v3.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 2255808
+    },
+    {
+      "pos": 7,
+      "nome": "Previsão do Tempo",
+      "tipo": "previsao_tempo",
+      "grupo": null,
+      "arquivo": "raw/casas/previsao-do-tempo.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 1885728
+    },
+    {
+      "pos": 8,
+      "nome": "Jardim Canaã",
+      "tipo": "propriedade",
+      "grupo": "azul_claro",
+      "arquivo": "raw/casas/08-jardim-canaa-v2.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 2305891
+    },
+    {
+      "pos": 9,
+      "nome": "Planalto",
+      "tipo": "propriedade",
+      "grupo": "azul_claro",
+      "arquivo": "raw/casas/09-planalto-v2.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 2221946
+    },
+    {
+      "pos": 10,
+      "nome": "Cadeia",
+      "tipo": "cadeia",
+      "grupo": null,
+      "arquivo": "raw/casas/10-cadeia-v2.png",
+      "proporcao": "1:1",
+      "status": "png_presente",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 2163427
+    },
+    {
+      "pos": 11,
+      "nome": "Presidente Roosevelt",
+      "tipo": "propriedade",
+      "grupo": "rosa",
+      "arquivo": "raw/casas/11-presidente-roosevelt-v5.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 2829981
+    },
+    {
+      "pos": 12,
+      "nome": "CEMIG",
+      "tipo": "servico",
+      "grupo": null,
+      "arquivo": "raw/casas/12-cemig-v2.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 2420753
+    },
+    {
+      "pos": 13,
+      "nome": "Pacaembu",
+      "tipo": "propriedade",
+      "grupo": "rosa",
+      "arquivo": "raw/casas/13-pacaembu-v2.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 2539957
+    },
+    {
+      "pos": 14,
+      "nome": "Marta Helena",
+      "tipo": "propriedade",
+      "grupo": "rosa",
+      "arquivo": "raw/casas/14-marta-helena-v2.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 2140946
+    },
+    {
+      "pos": 15,
+      "nome": "Aeroporto César Bombonato",
+      "tipo": "transporte",
+      "grupo": null,
+      "arquivo": "raw/casas/15-aeroporto-v2.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 2327762
+    },
+    {
+      "pos": 16,
+      "nome": "Custódio Pereira",
+      "tipo": "propriedade",
+      "grupo": "laranja",
+      "arquivo": "raw/casas/16-custodio-pereira-v2.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 2263275
+    },
+    {
+      "pos": 17,
+      "nome": "Sorte ou Revés",
+      "tipo": "sorte_reves",
+      "grupo": null,
+      "arquivo": "raw/casas/sorte-ou-reves.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 1636044
+    },
+    {
+      "pos": 18,
+      "nome": "Segismundo Pereira",
+      "tipo": "propriedade",
+      "grupo": "laranja",
+      "arquivo": "raw/casas/18-segismundo-pereira-v2.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 2309243
+    },
+    {
+      "pos": 19,
+      "nome": "Tibery",
+      "tipo": "propriedade",
+      "grupo": "laranja",
+      "arquivo": "raw/casas/19-tibery-v2.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 1833726
+    },
+    {
+      "pos": 20,
+      "nome": "Parque do Sabiá",
+      "tipo": "parada_livre",
+      "grupo": null,
+      "arquivo": "raw/casas/20-parque-do-sabia-v3.png",
+      "proporcao": "1:1",
+      "status": "png_presente",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 2819114
+    },
+    {
+      "pos": 21,
+      "nome": "Av. João Pinheiro",
+      "tipo": "propriedade",
+      "grupo": "vermelho",
+      "arquivo": "raw/casas/21-av-joao-pinheiro-v2.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 2325540
+    },
+    {
+      "pos": 22,
+      "nome": "Previsão do Tempo",
+      "tipo": "previsao_tempo",
+      "grupo": null,
+      "arquivo": "raw/casas/previsao-do-tempo.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 1885728
+    },
+    {
+      "pos": 23,
+      "nome": "Av. João Naves de Ávila",
+      "tipo": "propriedade",
+      "grupo": "vermelho",
+      "arquivo": "raw/casas/23-av-joao-naves-de-avila-v4.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 2226831
+    },
+    {
+      "pos": 24,
+      "nome": "Av. Afonso Pena",
+      "tipo": "propriedade",
+      "grupo": "vermelho",
+      "arquivo": "raw/casas/24-av-afonso-pena-v3.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 2554987
+    },
+    {
+      "pos": 25,
+      "nome": "Algar Telecom",
+      "tipo": "servico",
+      "grupo": null,
+      "arquivo": "raw/casas/25-algar-telecom-v2.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 2337742
+    },
+    {
+      "pos": 26,
+      "nome": "Umuarama",
+      "tipo": "propriedade",
+      "grupo": "amarelo",
+      "arquivo": "raw/casas/26-umuarama-v3.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 2278166
+    },
+    {
+      "pos": 27,
+      "nome": "Santa Mônica",
+      "tipo": "propriedade",
+      "grupo": "amarelo",
+      "arquivo": "raw/casas/27-santa-monica-v2.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 2309729
+    },
+    {
+      "pos": 28,
+      "nome": "DMAE",
+      "tipo": "servico",
+      "grupo": null,
+      "arquivo": "raw/casas/28-dmae-v2.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 2150713
+    },
+    {
+      "pos": 29,
+      "nome": "UFU (Campus Santa Mônica)",
+      "tipo": "propriedade",
+      "grupo": "amarelo",
+      "arquivo": "raw/casas/29-ufu-campus-santa-monica-v2.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 2574729
+    },
+    {
+      "pos": 30,
+      "nome": "Vá para a Cadeia",
+      "tipo": "va_para_cadeia",
+      "grupo": null,
+      "arquivo": "raw/casas/30-va-para-a-cadeia-v2.png",
+      "proporcao": "1:1",
+      "status": "png_presente",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 1683303,
+      "revisao": "Root verified PMMG khaki uniform and vehicle markings against owner reference photo"
+    },
+    {
+      "pos": 31,
+      "nome": "Patrimônio",
+      "tipo": "propriedade",
+      "grupo": "verde",
+      "arquivo": "raw/casas/31-patrimonio.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 2585082
+    },
+    {
+      "pos": 32,
+      "nome": "Fundinho",
+      "tipo": "propriedade",
+      "grupo": "verde",
+      "arquivo": "raw/casas/32-fundinho.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 2914679
+    },
+    {
+      "pos": 33,
+      "nome": "Sorte ou Revés",
+      "tipo": "sorte_reves",
+      "grupo": null,
+      "arquivo": "raw/casas/sorte-ou-reves.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 1636044
+    },
+    {
+      "pos": 34,
+      "nome": "Av. Rondon Pacheco",
+      "tipo": "propriedade",
+      "grupo": "verde",
+      "arquivo": "raw/casas/34-av-rondon-pacheco.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 3249327
+    },
+    {
+      "pos": 35,
+      "nome": "Rodoviária Castelo Branco",
+      "tipo": "transporte",
+      "grupo": null,
+      "arquivo": "raw/casas/35-rodoviaria-v3.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 2215477
+    },
+    {
+      "pos": 36,
+      "nome": "Praia Clube",
+      "tipo": "servico",
+      "grupo": null,
+      "arquivo": "raw/casas/36-praia-clube-v2.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 2464090
+    },
+    {
+      "pos": 37,
+      "nome": "Jardim Karaíba",
+      "tipo": "propriedade",
+      "grupo": "azul_escuro",
+      "arquivo": "raw/casas/37-jardim-karaiba.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 2723665
+    },
+    {
+      "pos": 38,
+      "nome": "Camaru: Lucros e Dividendos",
+      "tipo": "receba",
+      "grupo": null,
+      "arquivo": "raw/casas/38-camaru.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 2486568
+    },
+    {
+      "pos": 39,
+      "nome": "Morada da Colina",
+      "tipo": "propriedade",
+      "grupo": "azul_escuro",
+      "arquivo": "raw/casas/39-morada-da-colina.png",
+      "proporcao": "2:3",
+      "status": "png_presente",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 2852384
+    }
+  ],
+  "centroOpcional": {
+    "arquivo": "raw/casas/centro-tabuleiro-v2.png",
+    "status": "png_presente",
+    "width": 1254,
+    "height": 1254,
+    "bytes": 3495751
+  },
+  "peoes": [
+    {
+      "id": "periquito",
+      "referencia": "raw/peoes/periquito-referencia-v2.png",
+      "modelo": "raw/peoes/periquito.glb",
+      "animacoes": [
+        "parado",
+        "pulando",
+        "comemorando",
+        "triste"
+      ],
+      "referenciaSnapshot": {
+        "status": "png_presente",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 1339011
+      },
+      "modeloStatus": "conversao_tripo_pendente"
+    },
+    {
+      "id": "alexandre-pires",
+      "referencia": "raw/peoes/alexandre-pires-referencia.png",
+      "modelo": "raw/peoes/alexandre-pires.glb",
+      "animacoes": [
+        "parado",
+        "pulando",
+        "comemorando",
+        "triste"
+      ],
+      "referenciaSnapshot": {
+        "status": "png_presente",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 1274710
+      },
+      "modeloStatus": "conversao_tripo_pendente"
+    },
+    {
+      "id": "grande-otelo",
+      "referencia": "raw/peoes/grande-otelo-referencia.png",
+      "modelo": "raw/peoes/grande-otelo.glb",
+      "animacoes": [
+        "parado",
+        "pulando",
+        "comemorando",
+        "triste"
+      ],
+      "referenciaSnapshot": {
+        "status": "png_presente",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 1533060
+      },
+      "modeloStatus": "conversao_tripo_pendente"
+    },
+    {
+      "id": "victor-e-leo",
+      "referencia": "raw/peoes/victor-e-leo-referencia.png",
+      "modelo": "raw/peoes/victor-e-leo.glb",
+      "nota": "One shared pawn with both singers; owner decision overrides original split-model instructions.",
+      "referenciaSnapshot": {
+        "status": "png_presente",
+        "width": 1223,
+        "height": 1286,
+        "bytes": 2066835
+      },
+      "modeloStatus": "conversao_tripo_pendente",
+      "animacoes": [
+        "parado",
+        "pulando",
+        "comemorando",
+        "triste"
+      ]
+    },
+    {
+      "id": "viola-caipira",
+      "referencia": "raw/peoes/viola-caipira-referencia.png",
+      "modelo": "raw/peoes/viola-caipira.glb",
+      "animacoes": [
+        "parado",
+        "pulando",
+        "comemorando",
+        "triste"
+      ],
+      "referenciaSnapshot": {
+        "status": "png_presente",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 1578763
+      },
+      "modeloStatus": "conversao_tripo_pendente"
+    },
+    {
+      "id": "sabia",
+      "referencia": "raw/peoes/sabia-referencia-v2.png",
+      "modelo": "raw/peoes/sabia.glb",
+      "animacoes": [
+        "parado",
+        "pulando",
+        "comemorando",
+        "triste"
+      ],
+      "referenciaSnapshot": {
+        "status": "png_presente",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 1382697
+      },
+      "modeloStatus": "conversao_tripo_pendente"
+    }
+  ],
+  "modelosCenario": [
+    {
+      "referencia": "raw/construcoes/casa-referencia.png",
+      "modelo": "raw/construcoes/casa.glb",
+      "referenciaSnapshot": {
+        "status": "png_presente",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 1581603
+      },
+      "modeloStatus": "conversao_tripo_pendente"
+    },
+    {
+      "referencia": "raw/construcoes/condominio-referencia.png",
+      "modelo": "raw/construcoes/condominio.glb",
+      "referenciaSnapshot": {
+        "status": "png_presente",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 1545431
+      },
+      "modeloStatus": "conversao_tripo_pendente"
+    },
+    {
+      "referencia": "raw/estacoes/matinho-seco-referencia.png",
+      "modelo": "raw/estacoes/matinho-seco.glb",
+      "referenciaSnapshot": {
+        "status": "png_presente",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 1729499
+      },
+      "modeloStatus": "conversao_tripo_pendente"
+    },
+    {
+      "referencia": "raw/estacoes/poste-cemig-referencia-v2.png",
+      "modelo": "raw/estacoes/poste-cemig.glb",
+      "referenciaSnapshot": {
+        "status": "png_presente",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 1331819
+      },
+      "modeloStatus": "conversao_tripo_pendente"
+    },
+    {
+      "referencia": "raw/estacoes/boi-rodeio-referencia.png",
+      "modelo": "raw/estacoes/boi-rodeio.glb",
+      "referenciaSnapshot": {
+        "status": "png_presente",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 1529194
+      },
+      "modeloStatus": "conversao_tripo_pendente"
+    },
+    {
+      "referencia": "raw/estacoes/palco-sertanejo-referencia.png",
+      "modelo": "raw/estacoes/palco-sertanejo.glb",
+      "referenciaSnapshot": {
+        "status": "png_presente",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 1735026
+      },
+      "modeloStatus": "conversao_tripo_pendente"
+    },
+    {
+      "referencia": "raw/estacoes/onibus-sit-referencia.png",
+      "modelo": "raw/estacoes/onibus-sit.glb",
+      "referenciaSnapshot": {
+        "status": "png_presente",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 1656276
+      },
+      "modeloStatus": "conversao_tripo_pendente"
+    },
+    {
+      "referencia": "raw/estacoes/estudante-referencia-v4.png",
+      "modelo": "raw/estacoes/estudante.glb",
+      "referenciaSnapshot": {
+        "status": "png_presente",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 1374531
+      },
+      "modeloStatus": "conversao_tripo_pendente"
+    },
+    {
+      "referencia": "raw/construcoes/kit-seco-referencia.png",
+      "modelo": "raw/construcoes/kit-seco.glb",
+      "referenciaSnapshot": {
+        "status": "png_presente",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 1367011
+      },
+      "modeloStatus": "conversao_tripo_pendente"
+    },
+    {
+      "referencia": "raw/construcoes/kit-chuva-referencia-v2.png",
+      "modelo": "raw/construcoes/kit-chuva.glb",
+      "referenciaSnapshot": {
+        "status": "png_presente",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 1116462
+      },
+      "modeloStatus": "conversao_tripo_pendente"
+    },
+    {
+      "referencia": "raw/construcoes/kit-camaru-referencia.png",
+      "modelo": "raw/construcoes/kit-camaru.glb",
+      "referenciaSnapshot": {
+        "status": "png_presente",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 1067734
+      },
+      "modeloStatus": "conversao_tripo_pendente"
+    },
+    {
+      "referencia": "raw/construcoes/kit-aulas-referencia.png",
+      "modelo": "raw/construcoes/kit-aulas.glb",
+      "referenciaSnapshot": {
+        "status": "png_presente",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 1311526
+      },
+      "modeloStatus": "conversao_tripo_pendente"
+    }
+  ],
+  "outrasPecas": [
+    {
+      "arquivo": "raw/cartas/verso-sorte-v2.png",
+      "status": "png_presente",
+      "width": 1060,
+      "height": 1484,
+      "bytes": 2249477
+    },
+    {
+      "arquivo": "raw/cartas/verso-reves.png",
+      "status": "png_presente",
+      "width": 1060,
+      "height": 1484,
+      "bytes": 1885858
+    },
+    {
+      "arquivo": "raw/logo/logo.png",
+      "status": "png_presente",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 1594607
+    },
+    {
+      "arquivo": "raw/pecas/dado-faces.png",
+      "status": "png_presente",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 1233867
+    },
+    {
+      "arquivo": "raw/pecas/roleta.png",
+      "status": "png_presente",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 1911956
+    },
+    {
+      "arquivo": "raw/cartas/escritura-moldura-v2.png",
+      "status": "png_presente",
+      "width": 1060,
+      "height": 1484,
+      "bytes": 1601527
+    },
+    {
+      "arquivo": "raw/telas/espera-paisagem.png",
+      "status": "png_presente",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2112935
+    },
+    {
+      "arquivo": "raw/telas/espera-retrato.png",
+      "status": "png_presente",
+      "width": 941,
+      "height": 1672,
+      "bytes": 2420494
+    },
+    {
+      "arquivo": "raw/telas/vitoria-paisagem.png",
+      "status": "png_presente",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2209596
+    },
+    {
+      "arquivo": "raw/telas/vitoria-retrato.png",
+      "status": "png_presente",
+      "width": 940,
+      "height": 1672,
+      "bytes": 2000997
+    },
+    {
+      "arquivo": "raw/telas/falencia-paisagem.png",
+      "status": "png_presente",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2173457
+    },
+    {
+      "arquivo": "raw/telas/falencia-retrato.png",
+      "status": "png_presente",
+      "width": 941,
+      "height": 1672,
+      "bytes": 1982243
+    },
+    {
+      "arquivo": "raw/dinheiro/nota-1.png",
+      "status": "png_presente",
+      "width": 1774,
+      "height": 887,
+      "bytes": 2796286
+    },
+    {
+      "arquivo": "raw/dinheiro/nota-5.png",
+      "status": "png_presente",
+      "width": 1774,
+      "height": 887,
+      "bytes": 2689905
+    },
+    {
+      "arquivo": "raw/dinheiro/nota-10.png",
+      "status": "png_presente",
+      "width": 1774,
+      "height": 887,
+      "bytes": 2818069
+    },
+    {
+      "arquivo": "raw/dinheiro/nota-20.png",
+      "status": "png_presente",
+      "width": 1774,
+      "height": 887,
+      "bytes": 3108068
+    },
+    {
+      "arquivo": "raw/dinheiro/nota-50.png",
+      "status": "png_presente",
+      "width": 1774,
+      "height": 887,
+      "bytes": 2812442
+    },
+    {
+      "arquivo": "raw/dinheiro/nota-100.png",
+      "status": "png_presente",
+      "width": 1774,
+      "height": 887,
+      "bytes": 3135652
+    },
+    {
+      "arquivo": "raw/dinheiro/nota-500.png",
+      "status": "png_presente",
+      "width": 1774,
+      "height": 887,
+      "bytes": 3264421
+    }
+  ],
+  "foraDoEscopo": [
+    "Pabllo Vittar"
+  ],
+  "integracaoPendente": [
+    "Tripo GLB conversion, embedded textures and character rigs",
+    "Back views and animation clips validation",
+    "GLB compression and WebP derivatives",
+    "Portrait and landscape integration tests"
+  ],
+  "referenciasSuperadas": [
+    "raw/peoes/victor-referencia.png",
+    "raw/peoes/leo-referencia.png"
+  ],
+  "fonteSelecoes": "ASSETS-MANIFEST.json jobs[].selectedFile; reload this source at integration time",
+  "producaoRaster": {
+    "generated": 75,
+    "total": 75,
+    "observacao": "75/75 requested raster concepts generated; current visual revisions completed. GLBs and integration remain pending."
+  },
+  "revisoesPendentes": []
+}

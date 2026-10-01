@@ -1,0 +1,532 @@
+{
+  "source": "PROMPTS.md",
+  "generator": "built-in image_gen",
+  "jobs": [
+    {
+      "file": "construcoes/casa-referencia.png",
+      "prompt": "Use case: stylized-concept. Asset: 3D building reference. Output: PNG, square 1024x1024 or larger.\nA tiny cute Brazilian countryside house miniature, single story, cream walls, terracotta clay tile roof, one green wooden door, two small windows with white frames, small front step, chunky rounded toy proportions, simple and readable from far away, three-quarter front view.\nStyle: cute toy-like 3D miniature figure, chibi proportions, vibrant saturated colors, rounded soft polished shapes, glossy painted plastic look, soft studio lighting, gentle shading. Single subject, full body, three-quarter front view, centered, whole subject visible with margin around it, plain flat light gray background (#d9d9d9), no ground shadow, no props unless described, no text, no logo, no watermark. No pedestal. Smooth simplified sculpting.",
+      "status": "generated",
+      "selectedFile": "construcoes/casa-referencia.png"
+    },
+    {
+      "file": "construcoes/condominio-referencia.png",
+      "prompt": "Use case: stylized-concept. Asset: 3D building reference. Output: PNG, square 1024x1024 or larger.\nA cute toy miniature of a small modern Brazilian residential condominium tower, 5 floors, white and warm gray walls, small balconies with glass, flat roof with a water tank, a little gated entrance with a palm tree on each side, chunky rounded toy proportions, simple and readable from far away, three-quarter front view.\nStyle: cute toy-like 3D miniature figure, chibi proportions, vibrant saturated colors, rounded soft polished shapes, glossy painted plastic look, soft studio lighting, gentle shading. Single subject, full body, three-quarter front view, centered, whole subject visible with margin around it, plain flat light gray background (#d9d9d9), no ground shadow, no props unless described, no text, no logo, no watermark. No pedestal. Smooth simplified sculpting.",
+      "status": "generated",
+      "selectedFile": "construcoes/condominio-referencia.png"
+    },
+    {
+      "file": "casas/03-tapuirama.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nA small Brazilian countryside town near a big blue reservoir lake, a little main square with a church, simple colorful houses, a fishing boat on the water, green hills and cerrado vegetation around, sunny day.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/03-tapuirama-v2.png"
+    },
+    {
+      "file": "casas/24-av-afonso-pena.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nA central downtown avenue next to a big city square with a white modernist acoustic shell stage (built in 1962), fountains, palm trees and pigeons, people sitting on benches, tall buildings around, vibrant city center.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/24-av-afonso-pena-v3.png"
+    },
+    {
+      "file": "casas/29-ufu-campus-santa-monica.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nA large public federal university campus in Brazil, modern academic buildings with big glass windows, a wide green lawn with students sitting, a central library, a campus entrance gate (no letters), yellow ipe trees in bloom, inspiring sunny day.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/29-ufu-campus-santa-monica-v2.png"
+    },
+    {
+      "file": "cartas/verso-sorte.png",
+      "prompt": "Use case: stylized-concept. Asset: board game graphic. Output: PNG, portrait 5:7, 1000x1400.\nThe back design of a board game card, vertical, rounded corners, bright orange (#f0892f) background with a subtle sunburst pattern, a big cheerful golden four-leaf clover and a smiling sun in the center, flying coins, decorative thin cream border, no text.\nStyle: polished cartoon board game graphic design, cheerful Brazilian countryside city mood, vibrant colors, rounded friendly shapes, bold clean outlines, soft gradients, high readability, centered composition. No watermark.",
+      "status": "generated",
+      "selectedFile": "cartas/verso-sorte-v2.png"
+    },
+    {
+      "file": "cartas/verso-reves.png",
+      "prompt": "Use case: stylized-concept. Asset: board game graphic. Output: PNG, portrait 5:7, 1000x1400.\nThe back design of a board game card, vertical, rounded corners, deep red-purple background with a subtle storm pattern, a funny cartoon banana peel and a small rain cloud in the center, a pequi fruit on the side, decorative thin cream border, humorous not scary, no text.\nStyle: polished cartoon board game graphic design, cheerful Brazilian countryside city mood, vibrant colors, rounded friendly shapes, bold clean outlines, soft gradients, high readability, centered composition. No watermark.",
+      "status": "generated",
+      "selectedFile": "cartas/verso-reves.png"
+    },
+    {
+      "file": "logo/logo.png",
+      "prompt": "Use case: stylized-concept. Asset: board game graphic. Output: PNG, landscape 3:2, 2048 wide.\nA playful board game logo reading \"BANCO IMOBILIÁRIO\" in smaller dark letters on top and \"UBERLÂNDIA\" in big bold rounded red letters (#c8392b) below, chunky friendly font like Baloo, a little toy house with a terracotta roof and a golden sun (#f4a83a) behind the text, a small triangle shape as a nod to the Triângulo Mineiro region, plain white background.\nStyle: polished cartoon board game graphic design, cheerful Brazilian countryside city mood, vibrant colors, rounded friendly shapes, bold clean outlines, soft gradients, high readability, centered composition. No watermark.",
+      "status": "generated",
+      "selectedFile": "logo/logo.png"
+    },
+    {
+      "file": "peoes/alexandre-pires-referencia.png",
+      "prompt": "Use case: stylized-concept. Asset: 3D character reference. Output: PNG, square 1024x1024 or larger.\nAffectionate chibi caricature of Alexandre Pires, Brazilian pagode and romantic singer, warm big smile, short dark hair, elegant light suit with open collar shirt, holding a small microphone in one hand, charismatic friendly look, respectful and flattering, A-pose.\nStyle: cute toy-like 3D miniature figure, chibi proportions, vibrant saturated colors, rounded soft polished shapes, glossy painted plastic look, soft studio lighting, gentle shading. Single subject, full body, front view, centered, whole subject visible with margin around it, plain flat light gray background (#d9d9d9), no ground shadow, no props unless described, no text, no logo, no watermark. No pedestal. Arms separated from torso, feet slightly apart. Simplified toy sculpting rather than realistic microtexture.",
+      "status": "generated",
+      "sourceFile": "C:\\Users\\João Vitor\\.codex\\generated_images\\01a0f8ae-57d2-7b23-b4cd-c5505d03a1e6\\exec-7c12ec21-a36b-496a-9269-ba6d29a6db54.png",
+      "bytes": 1274710,
+      "selectedFile": "peoes/alexandre-pires-referencia.png"
+    },
+    {
+      "file": "peoes/grande-otelo-referencia.png",
+      "prompt": "Use case: stylized-concept. Asset: 3D character reference. Output: PNG, square 1024x1024 or larger.\nAffectionate chibi caricature of Grande Otelo, classic Brazilian comedy actor from the 1940s and 1950s cinema, small and lively figure, expressive joyful face with a big smile, vintage striped suit with suspenders and a small hat, playful theatrical charm, respectful and flattering, A-pose.\nStyle: cute toy-like 3D miniature figure, chibi proportions, vibrant saturated colors, rounded soft polished shapes, glossy painted plastic look, soft studio lighting, gentle shading. Single subject, full body, front view, centered, whole subject visible with margin around it, plain flat light gray background (#d9d9d9), no ground shadow, no props unless described, no text, no logo, no watermark. No pedestal. Arms separated from torso, feet slightly apart. Simplified toy sculpting rather than realistic microtexture.",
+      "status": "generated",
+      "sourceFile": "C:\\Users\\João Vitor\\.codex\\generated_images\\01a0f8ae-57d2-7b23-b4cd-c5505d03a1e6\\exec-5a4fd789-7f24-4c39-a1ea-2d7ad7189628.png",
+      "bytes": 1533060,
+      "selectedFile": "peoes/grande-otelo-referencia.png"
+    },
+    {
+      "file": "peoes/sabia-referencia.png",
+      "prompt": "Use case: stylized-concept. Asset: 3D character reference. Output: PNG, square 1024x1024 or larger.\nA cute rufous-bellied thrush (sabia-laranjeira) bird character standing upright like a little person, soft brown back, bright orange-rust belly, big shiny eyes, small yellowish beak, wings shaped like little hands, two small feet, singing happily with a tiny music note vibe, A-pose.\nStyle: cute toy-like 3D miniature figure, chibi proportions, vibrant saturated colors, rounded soft polished shapes, glossy painted plastic look, soft studio lighting, gentle shading. Single subject, full body, front view, centered, whole subject visible with margin around it, plain flat light gray background (#d9d9d9), no ground shadow, no props unless described, no text, no logo, no watermark. No pedestal. Arms separated from torso, feet slightly apart. Simplified toy sculpting rather than realistic microtexture.",
+      "status": "generated",
+      "sourceFile": "C:\\Users\\João Vitor\\.codex\\generated_images\\01a0f8ae-57d2-7b23-b4cd-c5505d03a1e6\\exec-5ac85224-b437-4102-8bc6-7ddbc83d19ad.png",
+      "bytes": 1423632,
+      "selectedFile": "peoes/sabia-referencia-v2.png"
+    },
+    {
+      "file": "estacoes/matinho-seco-referencia.png",
+      "prompt": "Use case: stylized-concept. Asset: 3D seasonal prop reference. Output: PNG, square 1024x1024 or larger.\nA small clump of withered cerrado vegetation: dry yellow grass, a small twisted leafless shrub with drooping brown leaves, on a patch of cracked orange-red earth, toy miniature.\nStyle: cute toy-like 3D miniature figure, chibi proportions, vibrant saturated colors, rounded soft polished shapes, glossy painted plastic look, soft studio lighting, gentle shading. Single subject, full body, front view, centered, whole subject visible with margin around it, plain flat light gray background (#d9d9d9), no ground shadow, include only props described, no text, no logo, no watermark.",
+      "status": "generated",
+      "sourceFile": "C:\\Users\\João Vitor\\.codex\\generated_images\\01a0f8ae-57d2-7b23-b4cd-c5505d03a1e6\\exec-4c4e6dd9-2ec4-4ba8-8100-7e70900c0b0c.png",
+      "bytes": 1729499,
+      "selectedFile": "estacoes/matinho-seco-referencia.png"
+    },
+    {
+      "file": "estacoes/poste-cemig-referencia.png",
+      "prompt": "Use case: stylized-concept. Asset: 3D seasonal prop reference. Output: PNG, square 1024x1024 or larger.\nA cute toy miniature of a Brazilian concrete street light pole with power cables, the lamp turned off and dark, a tiny sad face on the lamp, a small puddle at its base.\nStyle: cute toy-like 3D miniature figure, chibi proportions, vibrant saturated colors, rounded soft polished shapes, glossy painted plastic look, soft studio lighting, gentle shading. Single subject, full body, front view, centered, whole subject visible with margin around it, plain flat light gray background (#d9d9d9), no ground shadow, include only props described, no text, no logo, no watermark.",
+      "status": "generated",
+      "sourceFile": "C:\\Users\\João Vitor\\.codex\\generated_images\\01a0f8ae-57d2-7b23-b4cd-c5505d03a1e6\\exec-570d16c4-5d89-41c1-a37a-08e7d6ac56bf.png",
+      "bytes": 1362819,
+      "selectedFile": "estacoes/poste-cemig-referencia-v2.png"
+    },
+    {
+      "file": "estacoes/boi-rodeio-referencia.png",
+      "prompt": "Use case: stylized-concept. Asset: 3D seasonal prop reference. Output: PNG, square 1024x1024 or larger.\nA cute toy miniature white Nelore bull with a small hump and short horns, bucking playfully with front legs lifted, a cheerful cartoon cowboy (rodeo rider) in a purple shirt, jeans and a straw cowboy hat riding on top, one arm raised in the air, fun not violent.\nStyle: cute toy-like 3D miniature figure, chibi proportions, vibrant saturated colors, rounded soft polished shapes, glossy painted plastic look, soft studio lighting, gentle shading. Single subject, full body, front view, centered, whole subject visible with margin around it, plain flat light gray background (#d9d9d9), no ground shadow, include only props described, no text, no logo, no watermark.",
+      "status": "generated",
+      "sourceFile": "C:\\Users\\João Vitor\\.codex\\generated_images\\01a0f8ae-57d2-7b23-b4cd-c5505d03a1e6\\exec-d19303f2-c24a-4978-90fe-6f8e21724310.png",
+      "bytes": 1529194,
+      "selectedFile": "estacoes/boi-rodeio-referencia.png"
+    },
+    {
+      "file": "estacoes/palco-sertanejo-referencia.png",
+      "prompt": "Use case: stylized-concept. Asset: 3D seasonal prop reference. Output: PNG, square 1024x1024 or larger.\nA cute toy miniature country music stage for a rural fair, wooden platform, dark purple backdrop with string lights, two generic cartoon sertanejo singers on it, one in a blue shirt with an acoustic guitar and one in a red shirt with a microphone, both wearing cowboy hats, small speakers on the sides.\nStyle: cute toy-like 3D miniature figure, chibi proportions, vibrant saturated colors, rounded soft polished shapes, glossy painted plastic look, soft studio lighting, gentle shading. Single subject, full body, front view, centered, whole subject visible with margin around it, plain flat light gray background (#d9d9d9), no ground shadow, include only props described, no text, no logo, no watermark.",
+      "status": "generated",
+      "sourceFile": "C:\\Users\\João Vitor\\.codex\\generated_images\\01a0f8ae-57d2-7b23-b4cd-c5505d03a1e6\\exec-8c1bcb75-6ab3-48ee-b777-95635fb0ae8b.png",
+      "bytes": 1735026,
+      "selectedFile": "estacoes/palco-sertanejo-referencia.png"
+    },
+    {
+      "file": "estacoes/onibus-sit-referencia.png",
+      "prompt": "Use case: stylized-concept. Asset: 3D seasonal prop reference. Output: PNG, square 1024x1024 or larger.\nA cute chunky toy miniature Brazilian city bus, blue body (#1f6fb8) with a white stripe along the side, big round headlights with a friendly face look, full of tiny cartoon passengers visible through the windows, crowded and cheerful, side three-quarter view.\nStyle: cute toy-like 3D miniature figure, chibi proportions, vibrant saturated colors, rounded soft polished shapes, glossy painted plastic look, soft studio lighting, gentle shading. Single subject, full body, side three-quarter view, centered, whole subject visible with margin around it, plain flat light gray background (#d9d9d9), no ground shadow, include only props described, no text, no logo, no watermark.",
+      "status": "generated",
+      "sourceFile": "C:\\Users\\João Vitor\\.codex\\generated_images\\01a0f8ae-57d2-7b23-b4cd-c5505d03a1e6\\exec-2f4b5dfe-c587-4310-9ae8-e9885e01325d.png",
+      "bytes": 1656276,
+      "selectedFile": "estacoes/onibus-sit-referencia.png"
+    },
+    {
+      "file": "estacoes/estudante-referencia.png",
+      "prompt": "Use case: stylized-concept. Asset: 3D seasonal prop reference. Output: PNG, square 1024x1024 or larger.\nA cute chibi university student character, casual t-shirt and jeans, sneakers, a big backpack, holding a notebook, friendly smile, A-pose.\nStyle: cute toy-like 3D miniature figure, chibi proportions, vibrant saturated colors, rounded soft polished shapes, glossy painted plastic look, soft studio lighting, gentle shading. Single subject, full body, front view, centered, whole subject visible with margin around it, plain flat light gray background (#d9d9d9), no ground shadow, include only props described, no text, no logo, no watermark.",
+      "status": "generated",
+      "sourceFile": "C:\\Users\\João Vitor\\.codex\\generated_images\\01a0f8ae-57d2-7b23-b4cd-c5505d03a1e6\\exec-5101fd8d-dae0-4ab3-b3a6-4b322ef12a1b.png",
+      "bytes": 1467077,
+      "selectedFile": "estacoes/estudante-referencia-v4.png"
+    },
+    {
+      "file": "casas/00-marco-zero.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, square 1024x1024.\nA small charming historic town square in a Brazilian city, a stone marker monument as the city's point zero in the center, old colonial houses with colorful facades around it, cobblestone pavement, trees, a big friendly arrow on the ground pointing forward as a starting point, sunny morning.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/00-marco-zero-v2.png"
+    },
+    {
+      "file": "casas/10-cadeia.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, square 1024x1024.\nA cute cartoon small-town jail building with thick bars on a window, a sad but funny cartoon prisoner in striped clothes holding the bars, and a cheerful visitor outside waving with a basket of pao de queijo, humorous and light, corner composition.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/10-cadeia-v2.png",
+      "reviewState": "revised-from-real-reference"
+    },
+    {
+      "file": "casas/20-parque-do-sabia.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, square 1024x1024.\nA big lush green city park in Brazil with a calm lake, tall trees, walking paths, people relaxing on the grass, a rufous-bellied thrush bird singing on a branch in the foreground, a football stadium roof peeking in the background, peaceful sunny afternoon.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/20-parque-do-sabia-v3.png",
+      "reviewState": "revised-from-real-reference"
+    },
+    {
+      "file": "casas/30-va-para-a-cadeia.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, square 1024x1024.\nA funny cartoon police officer in a light blue Brazilian uniform blowing a whistle and pointing firmly to the side, a small police car with blinking lights behind, comic and friendly, not scary, corner composition.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/30-va-para-a-cadeia-v2.png"
+    },
+    {
+      "file": "casas/01-cruzeiro-dos-peixotos.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nA tiny rural district in the Brazilian countryside, a small white chapel with a simple wooden cross in front, red dirt road, a few simple houses, cows grazing in green pasture, a cerrado tree, calm blue sky.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "sourceFile": "C:\\Users\\João Vitor\\.codex\\generated_images\\01a0f8ae-57d2-7b23-b4cd-c5505d03a1e6\\exec-3014a3af-e191-4df2-93f5-6570e9e724ff.png",
+      "bytes": 2304219,
+      "selectedFile": "casas/01-cruzeiro-dos-peixotos.png"
+    },
+    {
+      "file": "casas/06-luizote-de-freitas.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nA lively working-class Brazilian neighborhood, rows of simple colorful single-story houses with small gates, a street market stall with fruits, people chatting on the sidewalk, kids flying a kite, warm everyday vibe.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "sourceFile": "C:\\Users\\João Vitor\\.codex\\generated_images\\01a0f8ae-57d2-7b23-b4cd-c5505d03a1e6\\exec-8b605dde-4112-43f2-b216-295aaef7703a.png",
+      "bytes": 2314189,
+      "selectedFile": "casas/06-luizote-de-freitas-v3.png",
+      "reviewState": "revised-from-real-reference"
+    },
+    {
+      "file": "casas/08-jardim-canaa.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nA young residential Brazilian neighborhood with small new colorful houses, a little neighborhood bakery on the corner, a soccer field of red dirt with kids playing, young trees along the street, bright sunny day.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "sourceFile": "C:\\Users\\João Vitor\\.codex\\generated_images\\01a0f8ae-57d2-7b23-b4cd-c5505d03a1e6\\exec-8ccdeefb-d4cb-4577-85a0-c014cbcbfd67.png",
+      "bytes": 2305891,
+      "selectedFile": "casas/08-jardim-canaa-v2.png",
+      "reviewState": "revised-from-real-reference"
+    },
+    {
+      "file": "casas/09-planalto.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nA Brazilian residential neighborhood with its own small bus terminal, a covered bus platform with a blue city bus arriving, simple houses and a small commercial street around it, people waiting with bags, cheerful daily commute scene.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "sourceFile": "C:\\Users\\João Vitor\\.codex\\generated_images\\01a0f8ae-57d2-7b23-b4cd-c5505d03a1e6\\exec-b77b4207-85ad-41c8-946c-57cd4f5ee2c3.png",
+      "bytes": 2221946,
+      "selectedFile": "casas/09-planalto-v2.png",
+      "reviewState": "revised-from-real-reference"
+    },
+    {
+      "file": "casas/11-presidente-roosevelt.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nA traditional residential Brazilian neighborhood, tidy houses with front gardens and flowering pink ipe trees, a busy local commercial street with small shops and a pharmacy, a neighborhood church tower, pleasant sunny day.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "sourceFile": "C:\\Users\\João Vitor\\.codex\\generated_images\\01a0f8ae-57d2-7b23-b4cd-c5505d03a1e6\\exec-b39c5b1a-8fac-4b00-abb7-7c2e338f53ce.png",
+      "bytes": 2829981,
+      "selectedFile": "casas/11-presidente-roosevelt-v5.png",
+      "reviewState": "revised-from-real-reference"
+    },
+    {
+      "file": "casas/13-pacaembu.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nA cozy Brazilian residential neighborhood, quiet street with colorful houses, a small square with a bench and a popsicle cart, a boy holding a toy board game box under his arm as a playful wink, pink flowering trees.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/13-pacaembu-v2.png",
+      "sourceFile": "C:\\Users\\João Vitor\\.codex\\generated_images\\01a0f8ae-57d2-7b23-b4cd-c5505d03a1e6\\exec-1685f55f-f4ed-47dd-ab46-0671773f85c8.png",
+      "bytes": 2539957,
+      "reviewState": "revised-from-real-reference",
+      "reviewNote": "Revisão baseada em fotografia identificada de comércio do bairro."
+    },
+    {
+      "file": "casas/14-marta-helena.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nA busy neighborhood main street in a Brazilian city, small shops with colorful awnings, a corner snack bar, people shopping, a motorcycle delivery rider, houses on the side streets, warm afternoon light.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/14-marta-helena-v2.png",
+      "sourceFile": "C:\\Users\\João Vitor\\.codex\\generated_images\\01a0f8ae-57d2-7b23-b4cd-c5505d03a1e6\\exec-a8ac85e2-1a93-4b26-99ba-0a3ade8b2b3f.png",
+      "bytes": 2140946,
+      "reviewState": "revised-from-real-reference"
+    },
+    {
+      "file": "casas/16-custodio-pereira.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nA popular Brazilian neighborhood with simple houses and small family businesses, a hardware store, a corner bar with plastic tables, a street with neighbors greeting each other, laundry on a balcony, warm orange sunset.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/16-custodio-pereira-v2.png",
+      "sourceFile": "C:\\Users\\João Vitor\\.codex\\generated_images\\01a0f8ae-57d2-7b23-b4cd-c5505d03a1e6\\exec-0e31780a-f6ff-40ad-98e3-0a2491a52483.png",
+      "bytes": 2263275,
+      "reviewState": "revised-from-real-reference"
+    },
+    {
+      "file": "casas/18-segismundo-pereira.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nA residential Brazilian neighborhood next to a wide avenue with a bus corridor, simple two-story houses, a small evangelical church and a bakery, a blue city bus passing on the avenue, sunny day.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/18-segismundo-pereira-v2.png",
+      "sourceFile": "C:\\Users\\João Vitor\\.codex\\generated_images\\01a0f8ae-57d2-7b23-b4cd-c5505d03a1e6\\exec-aa0c43e6-0408-40c7-bac1-5c64f3d7c5c2.png",
+      "bytes": 2309243,
+      "reviewState": "revised-from-real-reference"
+    },
+    {
+      "file": "casas/19-tibery.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nA modernist white curved concrete theater building designed in the style of Oscar Niemeyer, sweeping organic curves, a reflecting pool or open plaza in front, families walking around, a Brazilian neighborhood skyline behind, bright blue sky.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/19-tibery-v2.png",
+      "sourceFile": "C:\\Users\\João Vitor\\.codex\\generated_images\\01a0f8ae-57d2-7b23-b4cd-c5505d03a1e6\\exec-8dd8b747-9143-4986-92a5-9c36d36ddb03.png",
+      "bytes": 2221582
+    },
+    {
+      "file": "casas/21-av-joao-pinheiro.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nA traditional downtown avenue in a Brazilian countryside city, old commercial buildings with colorful facades and shop signs without letters, wide sidewalks with trees, cars and people shopping, lively daytime scene.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/21-av-joao-pinheiro-v2.png",
+      "sourceFile": "C:\\Users\\João Vitor\\.codex\\generated_images\\01a0f8ae-57d2-7b23-b4cd-c5505d03a1e6\\exec-ca949f8f-736f-465b-bf0c-8d0bc12ba65b.png",
+      "bytes": 2325540,
+      "reviewState": "revised-from-real-reference"
+    },
+    {
+      "file": "casas/23-av-joao-naves-de-avila.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nA wide modern city avenue with an exclusive central bus corridor, a long blue articulated bus on the dedicated lane, covered bus stations in the middle, tall buildings and a shopping mall on the sides, busy and dynamic.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/23-av-joao-naves-de-avila-v4.png",
+      "sourceFile": "C:\\Users\\João Vitor\\.codex\\generated_images\\01a0f8ae-57d2-7b23-b4cd-c5505d03a1e6\\exec-3834cb22-4a9e-4381-88f3-8687ab921b51.png",
+      "bytes": 2226831,
+      "reviewState": "revised-from-real-reference"
+    },
+    {
+      "file": "casas/26-umuarama.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nA university hospital complex in a Brazilian city, a large white hospital building with a red cross sign shape (no letters), a university campus with trees next to it, students in white lab coats walking, an ambulance parked, clean and hopeful.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/26-umuarama-v3.png",
+      "sourceFile": "C:\\Users\\João Vitor\\.codex\\generated_images\\01a0f8ae-57d2-7b23-b4cd-c5505d03a1e6\\exec-89453cd5-5a41-49c0-b0b2-feab9585f8e3.png",
+      "bytes": 2080532
+    },
+    {
+      "file": "casas/27-santa-monica.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nA lively Brazilian college neighborhood, student houses with colorful walls, a bar with students at sidewalk tables, bicycles, a stationery copy shop, a bus stop with students holding backpacks and books, energetic young vibe.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/27-santa-monica-v2.png",
+      "sourceFile": "C:\\Users\\João Vitor\\.codex\\generated_images\\01a0f8ae-57d2-7b23-b4cd-c5505d03a1e6\\exec-7356f084-f6d2-4f9b-951d-e071348ff1d3.png",
+      "bytes": 2309729,
+      "reviewState": "revised-from-real-reference"
+    },
+    {
+      "file": "casas/31-patrimonio.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nThe oldest neighborhood of a Brazilian countryside city founded in the 1800s, a small historic white church with a bell tower, simple colonial houses with wooden windows, a stone street, old trees, nostalgic golden light.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/31-patrimonio.png"
+    },
+    {
+      "file": "casas/32-fundinho.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nA charming historic city center in Brazil, steep cobblestone streets, colorful old colonial and art deco houses, a small cultural center and museum, cafes with outdoor tables, artists and visitors, cultural and cozy atmosphere.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/32-fundinho.png"
+    },
+    {
+      "file": "casas/34-av-rondon-pacheco.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nA wide Brazilian city avenue with a green central median along a channeled stream, rows of restaurants and bars with outdoor tables on the sides, evening lights turning on, a few puddles on the road as a hint that it floods in the rain, lively food scene.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/34-av-rondon-pacheco.png",
+      "sourceFile": "C:\\Users\\João Vitor\\.codex\\generated_images\\01a0f8ae-57d2-7b23-b4cd-c5505d03a1e6\\exec-6fb1a787-203f-43db-a70b-e478490fa38a.png",
+      "bytes": 3249327
+    },
+    {
+      "file": "casas/37-jardim-karaiba.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nAn upscale gated residential community in Brazil, modern elegant houses with large glass walls, manicured lawns, palm trees, a swimming pool, a security gatehouse at the entrance, clean and luxurious, golden hour.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/37-jardim-karaiba.png"
+    },
+    {
+      "file": "casas/39-morada-da-colina.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nLuxurious modern mansions on top of a green hill overlooking a Brazilian city skyline, infinity pool, tall palm trees, a fancy car in the driveway, dramatic sunset sky, the most expensive address in town.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/39-morada-da-colina.png"
+    },
+    {
+      "file": "casas/05-transporte-coletivo.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nA big central city bus terminal in Brazil, large covered platforms, several blue city buses with white stripes lined up, crowds of commuters with backpacks, a big clock on the wall, busy morning rush hour.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/05-transporte-coletivo-v2.png"
+    },
+    {
+      "file": "casas/15-aeroporto.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nA brand new modern regional airport terminal in Brazil, sleek glass and steel building, a commercial airplane taking off over it, a control tower, travelers with suitcases, clear blue sky.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/15-aeroporto-v2.png",
+      "reviewState": "revised-from-real-reference"
+    },
+    {
+      "file": "casas/35-rodoviaria.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nA busy intercity bus station in a Brazilian city, big long-distance coaches parked at numbered platforms (no numbers visible), travelers with suitcases and bags, a snack kiosk selling pao de queijo, warm travel atmosphere.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/35-rodoviaria-v3.png",
+      "reviewState": "revised-from-real-reference"
+    },
+    {
+      "file": "casas/12-cemig.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nAn electric power substation with tall transmission towers and power lines, a giant glowing light bulb as a symbol, little sparks of electricity, a bright city at night in the background, energetic and friendly.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/12-cemig-v2.png"
+    },
+    {
+      "file": "casas/25-algar-telecom.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nA tall telecommunications tower with antennas sending colorful signal waves, fiber optic cables glowing in rainbow colors, a smartphone and a vintage telephone floating as icons, a city in the background, modern tech vibe.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/25-algar-telecom-v2.png"
+    },
+    {
+      "file": "casas/28-dmae.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nA big water tower and treatment plant with clean blue water, a friendly water drop character, a garbage collection truck in the foreground, a faucet pouring clear water, green and blue fresh palette.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/28-dmae-v2.png"
+    },
+    {
+      "file": "casas/36-praia-clube.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nA big sports and leisure club in a Brazilian city without a beach, a huge swimming pool with blue water and umbrellas, a volleyball court with a match happening, palm trees, a beach-like atmosphere far from the sea, sunny and fun.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/36-praia-clube-v2.png",
+      "reviewState": "revised-from-real-reference"
+    },
+    {
+      "file": "casas/sorte-ou-reves.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nA big playful three-dimensional question mark in bright orange (#f0892f), surrounded by flying coins, a four-leaf clover on one side and a banana peel on the other side, symbol of luck and bad luck, fun and dynamic.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/sorte-ou-reves.png"
+    },
+    {
+      "file": "casas/previsao-do-tempo.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nA cheerful weather symbol composition in light blue (#7fb6e6): a sun, a rain cloud, a festive firework and a school backpack arranged in a circle like a spinning wheel, a weather vane in the center, playful and magical.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/previsao-do-tempo.png"
+    },
+    {
+      "file": "casas/04-iptu.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nA funny cartoon scene of a person receiving a long property tax payment booklet that unrolls to the floor, a little house with a worried face, a calculator and coins flying away, humorous not stressful.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/04-iptu.png"
+    },
+    {
+      "file": "casas/38-camaru.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, portrait 2:3, 1024x1536.\nA big agricultural and livestock fair in Brazil, white Nelore cattle in exhibition pens, a rodeo arena, a Ferris wheel and colorful tents, food stands, cowboy hats, festive lights, coins and money falling like confetti, joyful.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/38-camaru.png"
+    },
+    {
+      "file": "casas/centro-tabuleiro.png",
+      "prompt": "Use case: stylized-concept. Asset: printed board illustration. Output: PNG, square 2048x2048.\nA charming illustrated map of a Brazilian countryside city seen from above, green cerrado around, a big park with a lake, a university campus, a modernist white theater, avenues and colorful neighborhoods, a river and a reservoir at the edge, the center left as an empty cream area for a logo.\nStyle: flat 2D cartoon illustration printed on a board game tile, bold clean dark outlines (#24211c), soft cel shading, vibrant but slightly warm print colors, cream paper background tone (#fbf5e6), simple readable shapes, cheerful mood, top area kept simple. No text, no letters, no numbers, no border, no frame, no watermark.",
+      "status": "generated",
+      "selectedFile": "casas/centro-tabuleiro-v2.png",
+      "reviewState": "revised-from-real-reference"
+    },
+    {
+      "file": "pecas/dado-faces.png",
+      "prompt": "Use case: stylized-concept. Asset: board game graphic. Output: PNG, square 2048x2048.\nA texture sheet with six square dice faces in a 3 by 2 grid, each face cream white (#fffdf6) with rounded corners, pips from 1 to 6 in dark ink (#24211c), the 1 pip shaped like a small orange sun, clean flat design, plain white background.\nStyle: polished cartoon board game graphic design, cheerful Brazilian countryside city mood, vibrant colors, rounded friendly shapes, bold clean outlines, soft gradients, high readability, centered composition. No watermark.",
+      "status": "generated",
+      "selectedFile": "pecas/dado-faces.png"
+    },
+    {
+      "file": "pecas/roleta.png",
+      "prompt": "Use case: stylized-concept. Asset: board game graphic. Output: PNG, square 2048x2048.\nA top-down circular prize wheel divided into four equal slices: dry season slice in orange (#d98a4e) with a cracked earth and sun icon, rainy season slice in dark blue (#26364a) with a rain cloud and lightning icon, countryside fair season slice in deep purple (#2b1f3d) with bunting flags and fireworks icon, back to school slice in sky blue (#8ec5e8) with a backpack and bus icon, golden rim with light bulbs, no text, plain white background, perfectly centered and flat.\nStyle: polished cartoon board game graphic design, cheerful Brazilian countryside city mood, vibrant colors, rounded friendly shapes, bold clean outlines, soft gradients, high readability, centered composition. No watermark.",
+      "status": "generated",
+      "selectedFile": "pecas/roleta.png"
+    },
+    {
+      "file": "cartas/escritura-moldura.png",
+      "prompt": "Use case: stylized-concept. Asset: board game graphic. Output: PNG, portrait 5:7, 1000x1400.\nAn empty property deed card frame for a board game, vertical, cream paper (#fbf5e6) with a fine ornamental border in dark ink, an empty colored band at the top left as plain white (it will be recolored), a small house and key emblem at the bottom, lots of empty space in the middle for text, subtle paper texture, no text.\nStyle: polished cartoon board game graphic design, cheerful Brazilian countryside city mood, vibrant colors, rounded friendly shapes, bold clean outlines, soft gradients, high readability, centered composition. No watermark.",
+      "status": "generated",
+      "selectedFile": "cartas/escritura-moldura-v2.png"
+    },
+    {
+      "file": "telas/espera-paisagem.png",
+      "prompt": "Use case: stylized-concept. Asset: game screen background. Output: PNG, landscape 16:9, 1920x1080.\nA cozy wooden game table seen from above at a slight angle, a closed board game box, scattered toy houses, dice and colorful cards, a city skyline of a Brazilian countryside town through a window in warm sunset light, inviting mood, large empty area in the center for a room code and QR code, no text.\nStyle: polished cartoon board game graphic design, cheerful Brazilian countryside city mood, vibrant colors, rounded friendly shapes, bold clean outlines, soft gradients, high readability, centered composition. No watermark.",
+      "status": "generated",
+      "selectedFile": "telas/espera-paisagem.png"
+    },
+    {
+      "file": "telas/espera-retrato.png",
+      "prompt": "Use case: stylized-concept. Asset: game screen background. Output: PNG, portrait 9:16, 1080x1920.\nA cozy wooden game table seen from above at a slight angle, a closed board game box, scattered toy houses, dice and colorful cards, a city skyline of a Brazilian countryside town through a window in warm sunset light, inviting mood, large empty area in the center for a room code and QR code, no text.\nStyle: polished cartoon board game graphic design, cheerful Brazilian countryside city mood, vibrant colors, rounded friendly shapes, bold clean outlines, soft gradients, high readability, centered composition. No watermark.",
+      "status": "generated",
+      "selectedFile": "telas/espera-retrato.png"
+    },
+    {
+      "file": "telas/vitoria-paisagem.png",
+      "prompt": "Use case: stylized-concept. Asset: game screen background. Output: PNG, landscape 16:9, 1920x1080.\nA festive celebration scene on a board game table, a golden trophy shaped like a house in the center, confetti, fireworks, flying banknotes and coins, a stage with warm spotlights, joyful, large empty area at the top for the winner's name, no text.\nStyle: polished cartoon board game graphic design, cheerful Brazilian countryside city mood, vibrant colors, rounded friendly shapes, bold clean outlines, soft gradients, high readability, centered composition. No watermark.",
+      "status": "generated",
+      "selectedFile": "telas/vitoria-paisagem.png"
+    },
+    {
+      "file": "telas/vitoria-retrato.png",
+      "prompt": "Use case: stylized-concept. Asset: game screen background. Output: PNG, portrait 9:16, 1080x1920.\nA festive celebration scene on a board game table, a golden trophy shaped like a house in the center, confetti, fireworks, flying banknotes and coins, a stage with warm spotlights, joyful, large empty area at the top for the winner's name, no text.\nStyle: polished cartoon board game graphic design, cheerful Brazilian countryside city mood, vibrant colors, rounded friendly shapes, bold clean outlines, soft gradients, high readability, centered composition. No watermark.",
+      "status": "generated",
+      "selectedFile": "telas/vitoria-retrato.png"
+    },
+    {
+      "file": "telas/falencia-paisagem.png",
+      "prompt": "Use case: stylized-concept. Asset: game screen background. Output: PNG, landscape 16:9, 1920x1080.\nA funny bittersweet board game scene, an empty wallet with a moth flying out, a toy house with a \"sold\" style tag (blank), a small rain cloud over an empty chair, a cup of coffee and a pao de queijo as consolation, humorous and gentle, large empty area for text, no text.\nStyle: polished cartoon board game graphic design, cheerful Brazilian countryside city mood, vibrant colors, rounded friendly shapes, bold clean outlines, soft gradients, high readability, centered composition. No watermark.",
+      "status": "generated",
+      "selectedFile": "telas/falencia-paisagem.png"
+    },
+    {
+      "file": "telas/falencia-retrato.png",
+      "prompt": "Use case: stylized-concept. Asset: game screen background. Output: PNG, portrait 9:16, 1080x1920.\nA funny bittersweet board game scene, an empty wallet with a moth flying out, a toy house with a \"sold\" style tag (blank), a small rain cloud over an empty chair, a cup of coffee and a pao de queijo as consolation, humorous and gentle, large empty area for text, no text.\nStyle: polished cartoon board game graphic design, cheerful Brazilian countryside city mood, vibrant colors, rounded friendly shapes, bold clean outlines, soft gradients, high readability, centered composition. No watermark.",
+      "status": "generated",
+      "selectedFile": "telas/falencia-retrato.png"
+    },
+    {
+      "file": "construcoes/kit-seco-referencia.png",
+      "prompt": "Use case: stylized-concept. Asset: 3D season accessory reference. Output: PNG, square 1024x1024.\nA tuft of dry yellow grass with a dusty rock.\nStyle: cute toy-like 3D miniature figure, chibi proportions, vibrant saturated colors, rounded soft polished shapes, glossy painted plastic look, soft studio lighting, gentle shading. Single subject, full body, front view, centered, whole subject visible with margin around it, plain flat light gray background (#d9d9d9), no ground shadow, no props unless described, no text, no logo, no watermark.",
+      "status": "generated",
+      "selectedFile": "construcoes/kit-seco-referencia.png"
+    },
+    {
+      "file": "construcoes/kit-chuva-referencia.png",
+      "prompt": "Use case: stylized-concept. Asset: 3D season accessory reference. Output: PNG, square 1024x1024.\nA shallow blue rain puddle with a glossy surface.\nStyle: cute toy-like 3D miniature figure, chibi proportions, vibrant saturated colors, rounded soft polished shapes, glossy painted plastic look, soft studio lighting, gentle shading. Single subject, full body, front view, centered, whole subject visible with margin around it, plain flat light gray background (#d9d9d9), no ground shadow, no props unless described, no text, no logo, no watermark.",
+      "status": "generated",
+      "selectedFile": "construcoes/kit-chuva-referencia-v2.png"
+    },
+    {
+      "file": "construcoes/kit-camaru-referencia.png",
+      "prompt": "Use case: stylized-concept. Asset: 3D season accessory reference. Output: PNG, square 1024x1024.\nA short string of colorful triangle bunting flags on two tiny poles.\nStyle: cute toy-like 3D miniature figure, chibi proportions, vibrant saturated colors, rounded soft polished shapes, glossy painted plastic look, soft studio lighting, gentle shading. Single subject, full body, front view, centered, whole subject visible with margin around it, plain flat light gray background (#d9d9d9), no ground shadow, no props unless described, no text, no logo, no watermark.",
+      "status": "generated",
+      "selectedFile": "construcoes/kit-camaru-referencia.png"
+    },
+    {
+      "file": "construcoes/kit-aulas-referencia.png",
+      "prompt": "Use case: stylized-concept. Asset: 3D season accessory reference. Output: PNG, square 1024x1024.\nA small clothesline with a backpack and a t-shirt.\nStyle: cute toy-like 3D miniature figure, chibi proportions, vibrant saturated colors, rounded soft polished shapes, glossy painted plastic look, soft studio lighting, gentle shading. Single subject, full body, front view, centered, whole subject visible with margin around it, plain flat light gray background (#d9d9d9), no ground shadow, no props unless described, no text, no logo, no watermark.",
+      "status": "generated",
+      "selectedFile": "construcoes/kit-aulas-referencia.png"
+    },
+    {
+      "file": "dinheiro/nota-1.png",
+      "prompt": "Use case: stylized-concept. Asset: board game banknote. Output: PNG, landscape 2:1, 1600x800.\nA cartoon board game banknote, horizontal, main color white and light gray, ornamental guilloche border, a triangle emblem on the left, a cute illustration of a pao de queijo in an oval on the right, a large clear number \"1\" in the corners and center, small text \"BANCO DO TRIÂNGULO\" at the top, playful and clean.\nStyle: polished cartoon board game graphic design, cheerful Brazilian countryside city mood, vibrant colors, rounded friendly shapes, bold clean outlines, soft gradients, high readability, centered composition. No watermark.",
+      "status": "generated",
+      "selectedFile": "dinheiro/nota-1.png"
+    },
+    {
+      "file": "dinheiro/nota-5.png",
+      "prompt": "Use case: stylized-concept. Asset: board game banknote. Output: PNG, landscape 2:1, 1600x800.\nA cartoon board game banknote, horizontal, main color pink (#e66fb4), ornamental guilloche border, a triangle emblem on the left, a cute illustration of a pequi fruit in an oval on the right, a large clear number \"5\" in the corners and center, small text \"BANCO DO TRIÂNGULO\" at the top, playful and clean.\nStyle: polished cartoon board game graphic design, cheerful Brazilian countryside city mood, vibrant colors, rounded friendly shapes, bold clean outlines, soft gradients, high readability, centered composition. No watermark.",
+      "status": "generated",
+      "selectedFile": "dinheiro/nota-5.png"
+    },
+    {
+      "file": "dinheiro/nota-10.png",
+      "prompt": "Use case: stylized-concept. Asset: board game banknote. Output: PNG, landscape 2:1, 1600x800.\nA cartoon board game banknote, horizontal, main color yellow (#f5d327), ornamental guilloche border, a triangle emblem on the left, a cute illustration of a yellow ipe tree in an oval on the right, a large clear number \"10\" in the corners and center, small text \"BANCO DO TRIÂNGULO\" at the top, playful and clean.\nStyle: polished cartoon board game graphic design, cheerful Brazilian countryside city mood, vibrant colors, rounded friendly shapes, bold clean outlines, soft gradients, high readability, centered composition. No watermark.",
+      "status": "generated",
+      "selectedFile": "dinheiro/nota-10.png"
+    },
+    {
+      "file": "dinheiro/nota-20.png",
+      "prompt": "Use case: stylized-concept. Asset: board game banknote. Output: PNG, landscape 2:1, 1600x800.\nA cartoon board game banknote, horizontal, main color light blue (#7fd3f7), ornamental guilloche border, a triangle emblem on the left, a cute illustration of a rufous-bellied thrush bird in an oval on the right, a large clear number \"20\" in the corners and center, small text \"BANCO DO TRIÂNGULO\" at the top, playful and clean.\nStyle: polished cartoon board game graphic design, cheerful Brazilian countryside city mood, vibrant colors, rounded friendly shapes, bold clean outlines, soft gradients, high readability, centered composition. No watermark.",
+      "status": "generated",
+      "selectedFile": "dinheiro/nota-20.png"
+    },
+    {
+      "file": "dinheiro/nota-50.png",
+      "prompt": "Use case: stylized-concept. Asset: board game banknote. Output: PNG, landscape 2:1, 1600x800.\nA cartoon board game banknote, horizontal, main color orange (#f39237), ornamental guilloche border, a triangle emblem on the left, a cute illustration of a viola caipira guitar in an oval on the right, a large clear number \"50\" in the corners and center, small text \"BANCO DO TRIÂNGULO\" at the top, playful and clean.\nStyle: polished cartoon board game graphic design, cheerful Brazilian countryside city mood, vibrant colors, rounded friendly shapes, bold clean outlines, soft gradients, high readability, centered composition. No watermark.",
+      "status": "generated",
+      "selectedFile": "dinheiro/nota-50.png"
+    },
+    {
+      "file": "dinheiro/nota-100.png",
+      "prompt": "Use case: stylized-concept. Asset: board game banknote. Output: PNG, landscape 2:1, 1600x800.\nA cartoon board game banknote, horizontal, main color green (#2fa84f), ornamental guilloche border, a triangle emblem on the left, a cute illustration of a white Nelore bull in an oval on the right, a large clear number \"100\" in the corners and center, small text \"BANCO DO TRIÂNGULO\" at the top, playful and clean.\nStyle: polished cartoon board game graphic design, cheerful Brazilian countryside city mood, vibrant colors, rounded friendly shapes, bold clean outlines, soft gradients, high readability, centered composition. No watermark.",
+      "status": "generated",
+      "selectedFile": "dinheiro/nota-100.png"
+    },
+    {
+      "file": "dinheiro/nota-500.png",
+      "prompt": "Use case: stylized-concept. Asset: board game banknote. Output: PNG, landscape 2:1, 1600x800.\nA cartoon board game banknote, horizontal, main color dark blue (#2b4fa8), ornamental guilloche border, a triangle emblem on the left, a cute illustration of a modernist acoustic shell stage in an oval on the right, a large clear number \"500\" in the corners and center, small text \"BANCO DO TRIÂNGULO\" at the top, playful and clean.\nStyle: polished cartoon board game graphic design, cheerful Brazilian countryside city mood, vibrant colors, rounded friendly shapes, bold clean outlines, soft gradients, high readability, centered composition. No watermark.",
+      "status": "generated",
+      "selectedFile": "dinheiro/nota-500.png"
+    },
+    {
+      "file": "peoes/victor-e-leo-referencia.png",
+      "prompt": "Brazilian duo Victor & Leo together in one miniature. Use real photo identity reference; no pedestal; full-body square PNG.",
+      "status": "generated",
+      "model": "peoes/victor-e-leo.glb",
+      "selectedFile": "peoes/victor-e-leo-referencia.png"
+    },
+    {
+      "file": "peoes/periquito-referencia-v2.png",
+      "prompt": "Official UEC Periquitão adapted into a full-body square toy reference. Final prompt and official source in raw/peoes/PERiquitao-v2.md.",
+      "approvedByUser": true,
+      "selectedFile": "peoes/periquito-referencia-v2.png",
+      "status": "generated"
+    },
+    {
+      "file": "peoes/viola-caipira-referencia.png",
+      "prompt": "Anthropomorphic ten-string viola caipira toy, square PNG. Initial and edit prompts in raw/peoes/PROMPTS-GERADOS.md.",
+      "selectedFile": "peoes/viola-caipira-referencia.png",
+      "status": "generated"
+    }
+  ],
+  "generated": 75,
+  "total": 75,
+  "excluded": [
+    {
+      "name": "Pabllo Vittar",
+      "reason": "Retirada pelo dono durante a produção. Não gerar nem integrar."
+    }
+  ]
+}

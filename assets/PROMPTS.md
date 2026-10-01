@@ -4,6 +4,8 @@ Este arquivo tem um prompt pronto para cada peça de arte do jogo. Você gera fo
 
 Como usar cada prompt: copie o texto do item e cole no fim o **bloco de estilo** indicado (A, B ou C). Se a imagem sair boa, use ela como referência (imagem de entrada) nas próximas, para manter o mesmo traço.
 
+Revisões de identidade dos locais: consulte `REVISOES-LOCAIS-OUTUBRO.md` e os documentos de fontes e prompts indicados ali. Para integrar ou visualizar, use `ASSETS-MANIFEST.json.jobs[].selectedFile`, que aponta à variante revisada. Os nomes sem versão abaixo identificam o conceito inicial; não substituem as referências reais selecionadas pelo dono. Não gerar fachadas ou geografia genéricas quando houver foto de identidade disponível.
+
 ---
 
 ## 1. Guia de estilo
@@ -11,6 +13,8 @@ Como usar cada prompt: copie o texto do item e cole no fim o **bloco de estilo**
 **Clima geral:** miniaturas 3D com cara de brinquedo de mesa, cores vivas, formas arredondadas e polidas (plástico pintado, madeira envernizada), iluminação suave de estúdio, sombras macias. Nada realista, nada sombrio. Alegre, caloroso, com humor mineiro.
 
 **Ilustrações 2D das casas:** cartoon simples, contorno escuro e limpo, sombreado leve, com cara de impresso em papel creme no tabuleiro. Sem texto na imagem: o jogo escreve nome e preço por cima (as IAs erram letras).
+
+**Fidelidade local (reforçada pelo dono durante a produção):** as artes precisam lembrar Uberlândia. Para marcos reconhecíveis, usar fotografias claras do lugar real, com a fachada e a forma arquitetônica visíveis. Evitar litoral, baías, Pão de Açúcar, Cristo Redentor, montanhas escarpadas e ruas com relevo exagerado de Rio de Janeiro ou Ouro Preto. Nos bairros urbanos, priorizar relevo suave, ruas comuns, fachadas locais e cerrado. Fotografias pequenas, escuras ou cortadas não servem como base de arquitetura. Os personagens escolares devem seguir cartoon brasileiro cotidiano, sem olhos enormes e cabelo elaborado de anime.
 
 ### Paleta
 
@@ -97,10 +101,10 @@ As imagens 2D não têm limite apertado, então podem andar em paralelo com o Tr
 
 ### Cronograma sugerido do Tripo (8 modelos por mês)
 
-| Mês | Modelos (8) |
+| Mês | Modelos previstos |
 | --- | --- |
 | 1 | Periquito, Viola caipira, casa, condomínio, Sabiá, ônibus do SIT, boi de rodeio com peão, palco com dupla sertaneja |
-| 2 | Alexandre Pires, Grande Otelo, Pabllo Vittar, Victor (Victor & Léo), Léo (Victor & Léo), estudante de mochila, matinho seco, poste da CEMIG apagado |
+| 2 | Alexandre Pires, Grande Otelo, Victor & Léo juntos, estudante de mochila, matinho seco, poste da CEMIG apagado; créditos restantes reservados para ajustes |
 | 3 | Kit de acessórios de estação (bandeirinhas, poça, varal), dado 3D (opcional) e o que precisar refazer |
 
 Se algum modelo sair ruim, refazer gasta crédito: capriche na imagem de referência antes de mandar.
@@ -129,7 +133,7 @@ Se algum modelo sair ruim, refazer gasta crédito: capriche na imagem de referê
 
 ## 4. Prompts
 
-### 4.1 Peões (10)
+### 4.1 Peões (6 opções, 7 personagens individuais)
 
 Todos: prompt + **Bloco A**. Base de cada peão: um pedestal redondo baixo e liso não entra na imagem (o jogo coloca a base colorida do jogador).
 
@@ -151,19 +155,13 @@ Arquivo: `assets/raw/peoes/grande-otelo-referencia.png`
 Affectionate chibi caricature of Grande Otelo, classic Brazilian comedy actor from the 1940s and 1950s cinema, small and lively figure, expressive joyful face with a big smile, vintage striped suit with suspenders and a small hat, playful theatrical charm, respectful and flattering, A-pose.
 ```
 
-**Pabllo Vittar** (morou no Glória, estudou na UFU, cidadã honorária)
-Arquivo: `assets/raw/peoes/pabllo-vittar-referencia.png`
-```
-Affectionate chibi caricature of Pabllo Vittar, Brazilian drag pop star, very long voluminous colorful hair, sparkly sequined stage outfit, high boots, glamorous makeup, big joyful smile, fun dancing energy, respectful and flattering, A-pose.
-```
-
 **Victor & Léo** (a dupla cresceu em Uberlândia)
-Arquivos: `assets/raw/peoes/victor-referencia.png` e `assets/raw/peoes/leo-referencia.png`
-São dois personagens. O esqueleto do Tripo funciona com um personagem por modelo, então gere dois modelos (custa 2 créditos) e o jogo coloca os dois juntos na mesma base. Alternativa barata: um modelo só com os dois lado a lado, sem esqueleto, animado no código (pulinho e balanço).
+Arquivos: `assets/raw/peoes/victor-e-leo-referencia.png` e `assets/raw/peoes/victor-e-leo.glb`.
+Decisão do dono: a dupla é um único peão, com os dois juntos na mesma peça. Gerar uma referência conjunta e exportar um modelo só. A animação de conjunto (pulinho e balanço) pode ser feita no código, sem depender de um auto-rig bípede para dois corpos. No Bloco A, substituir "Single subject" por "Two characters together forming a single game pawn".
 ```
-Affectionate chibi caricature of a Brazilian sertanejo folk singer, one of the brothers of the duo Victor & Leo, casual country style, plaid shirt, jeans and boots, holding an acoustic guitar, warm gentle smile, respectful and flattering, A-pose.
+Affectionate chibi caricature of the Brazilian sertanejo duo Victor & Leo together, two distinguishable brothers standing side by side as a single game pawn, Victor in a plaid shirt with an acoustic guitar, Leo in a burgundy shirt with a microphone, jeans and boots, warm gentle smiles, respectful and flattering, full bodies visible, compact composition, no pedestal. Use photographs of the real duo as identity references.
 ```
-(Para o segundo irmão, troque a camisa xadrez por uma de outra cor e o violão por uma viola ou gaita, para os dois ficarem diferentes.)
+(Os dois personagens ficam sempre juntos no mesmo peão.)
 
 **Viola caipira** (recorde mundial de 674 violeiros na Arena Sabiazinho, 2017)
 Arquivo: `assets/raw/peoes/viola-caipira-referencia.png`
@@ -249,7 +247,7 @@ A cute chunky toy miniature Brazilian city bus, blue body (#1f6fb8) with a white
 
 **Estudante de mochila** (pode virar peão de enfeite com animação de andar no Tripo)
 ```
-A cute chibi university student character, casual t-shirt and jeans, sneakers, a big backpack, holding a notebook, friendly smile, A-pose.
+A cute preteen Brazilian boy student from Uberlandia, Minas Gerais, with a nerdy bookish look, round glasses, ordinary short dark slightly curly hair, smaller expressive brown eyes, a rounded nose, a moss-green t-shirt and blue jeans, plain sneakers, a big blue backpack and a yellow notebook. Friendly shy smile. Cartoon painted toy miniature with moderate caricature, head and eyes proportionate, front-facing A-pose with arms separated from the torso. Fully clothed, no text. Avoid anime, manga, enormous glossy eyes and elaborate spiky hair. For this character, replace "chibi proportions" in Block A with "moderately caricatured Brazilian cartoon proportions, body about four heads tall".
 ```
 
 ### 4.4 As 40 casas do tabuleiro
@@ -262,6 +260,7 @@ Todas: prompt + **Bloco B**, proporção 2:3 (768 x 1152), menos os cantos (1:1,
 ```
 A small charming historic town square in a Brazilian city, a stone marker monument as the city's point zero in the center, old colonial houses with colorful facades around it, cobblestone pavement, trees, a big friendly arrow on the ground pointing forward as a starting point, sunny morning.
 ```
+Revisão selecionada: `casas/00-marco-zero-v2.png`, baseada na foto do usuário do Marco Zero real, com medalhão radial e fachadas históricas. O conceito genérico com obelisco e seta acima foi superado; histórico em `documentacao/revisoes/HISTORICO-REVISOES.md`.
 
 **10 Cadeia** (só visitando). `10-cadeia.png`, 1:1
 ```
@@ -275,7 +274,7 @@ A big lush green city park in Brazil with a calm lake, tall trees, walking paths
 
 **30 Vá para a Cadeia**. `30-va-para-a-cadeia.png`, 1:1
 ```
-A funny cartoon police officer in a light blue Brazilian uniform blowing a whistle and pointing firmly to the side, a small police car with blinking lights behind, comic and friendly, not scary, corner composition.
+A funny cartoon Minas Gerais military police officer in a khaki uniform, black tactical vest, beret, belt and boots, blowing a whistle and pointing firmly to the side, a white PMMG pickup with blue, yellow and red stripes, blue POLÍCIA lettering and police decals matching raw/casas/referencias/pmmg-usuario.png, with blinking lights behind, comic and friendly, not scary, corner composition.
 ```
 
 #### Marrom: Distritos
