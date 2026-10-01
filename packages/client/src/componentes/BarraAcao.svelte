@@ -9,7 +9,16 @@
   import { jogo } from '../lib/conexao.svelte';
   import { nomeJogador } from '../lib/jogadores';
 
-  let { abrir, rotuloAutomatico }: { abrir: (p: Atalho) => void; rotuloAutomatico: string | null } = $props();
+  let {
+    abrir,
+    rotuloAutomatico,
+    fixa = true,
+  }: {
+    abrir: (p: Atalho) => void;
+    rotuloAutomatico: string | null;
+    /** Falsa quando a barra faz parte do fluxo da tela (mesa 3D ocupa o resto do espaço). */
+    fixa?: boolean;
+  } = $props();
 
   const pub = $derived(jogo.publico!);
   const acoes = $derived(new Set(jogo.meuId ? acoesDisponiveis(pub, jogo.meuId) : []));
@@ -49,7 +58,7 @@
   });
 </script>
 
-<nav class="barra" aria-label="Ações">
+<nav class="barra" class:fixa aria-label="Ações">
   {#if confirmandoFalencia}
     <div class="confirma">
       <span>Declarar falência? Você sai da partida.</span>
@@ -84,11 +93,13 @@
 </nav>
 
 <style>
-  .barra {
+  .barra.fixa {
     position: fixed;
     left: 0;
     right: 0;
     bottom: 0;
+  }
+  .barra {
     z-index: 30;
     padding: 10px calc(var(--seg-dir) + 10px) calc(var(--seg-baixo) + 8px) calc(var(--seg-esq) + 10px);
     background: rgba(16, 18, 24, .94);

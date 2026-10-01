@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ESTACOES, PEOES, TABULEIRO } from '@bi/shared';
+  import { ESTACOES, PEOES, TABULEIRO, formatarReais } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
   import { casaEmDestaque, corDaCasa, iconeCasa } from '../lib/tabuleiro';
   import BarraAcao, { type Atalho } from './BarraAcao.svelte';
@@ -10,6 +10,8 @@
   import Divida from './Divida.svelte';
   import Estacoes from './Estacoes.svelte';
   import Historico from './Historico.svelte';
+  import MaoCartas from './MaoCartas.svelte';
+  import Mesa3D from './Mesa3D.svelte';
   import Negociar from './Negociar.svelte';
   import Painel from './Painel.svelte';
   import PainelPrivado from './PainelPrivado.svelte';
@@ -17,7 +19,7 @@
   import Tabuleiro from './Tabuleiro.svelte';
   import Votacao from './Votacao.svelte';
 
-  type Aberto = 'casa' | 'negociar' | 'jogadores' | 'historico' | 'estacoes';
+  type Aberto = 'casa' | 'negociar' | 'jogadores' | 'historico' | 'estacoes' | 'carteira';
   type Automatico = 'votacao' | 'divida';
 
   const pub = $derived(jogo.publico!);
@@ -30,6 +32,10 @@
   let aberto = $state<Aberto | null>(null);
   let casaAberta = $state(0);
   let ampliado = $state(false);
+  /** Grade 2D escolhida pelo jogador ("Ver em grade") ou imposta quando a cena 3D falha (sem WebGL). */
+  let verGrade = $state(false);
+  let mesaFalhou = $state(false);
+  const mesa3d = $derived(!modoControle && !verGrade && !mesaFalhou);
   /** Chave do painel automático que o jogador minimizou; uma votação ou dívida nova reabre sozinha. */
   let chaveMinimizada = $state<string | null>(null);
 
@@ -73,9 +79,14 @@
   }
 
   const fechar = () => (aberto = null);
+
+  function falhaNaMesa() {
+    mesaFalhou = true;
+    jogo.aviso('Não deu para montar a mesa 3D neste aparelho. Mostrando a grade.', 'info');
+  }
 </script>
 
-<div class="partida" class:minha-vez={jogo.minhaVez}>
+<div class="partida" class:minha-vez={jogo.minhaVez} class:mesa3d>
   <header class="topo">
     <div class="vez" style:--cor={daVez?.cor}>
       <span class="emoji">{daVez ? PEOES[daVez.peao].emoji : ''}</span>
@@ -94,11 +105,29 @@
     </div>
   </header>
 
+  {#if mesa3d}
+    <div class="palco">
+      <Mesa3D layout="pov" aoTocarCasa={abrirCasa} aoFalhar={falhaNaMesa} />
+      <p class="ticker" aria-live="polite">{jogo.feed[0]?.texto ?? 'Rolem os dados, uai!'}</p>
+      <div class="atalhos">
+        {#if eu}
+          <button class="btn pequeno dinheiro-chip" onclick={() => (aberto = 'carteira')} aria-label="Minha carteira e posses">
+            💰 {formatarReais(eu.dinheiro)}
+          </button>
+        {/if}
+        <button class="btn pequeno" onclick={() => (verGrade = true)}>▦ Ver em grade</button>
+      </div>
+      <MaoCartas aoAbrirCasa={abrirCasa} />
+    </div>
+  {:else}
   <main class="conteudo">
     {#if !modoControle}
       <div class="mesa-barra">
         <span class="fraco dica">Toque numa casa para ver os detalhes</span>
-        <button class="btn pequeno" onclick={() => (ampliado = !ampliado)}>{ampliado ? '🔎 Reduzir' : '🔍 Ampliar'}</button>
+        <span class="mesa-botoes">
+          {#if !mesaFalhou}<button class="btn pequeno" onclick={() => (verGrade = false)}>🧊 Ver em 3D</button>{/if}
+          <button class="btn pequeno" onclick={() => (ampliado = !ampliado)}>{ampliado ? '🔎 Reduzir' : '🔍 Ampliar'}</button>
+        </span>
       </div>
       <div class="mesa" class:ampliado>
         <div class="mesa-interna">
@@ -139,8 +168,9 @@
 
     <PainelPrivado aoTocarCasa={abrirCasa} />
   </main>
+  {/if}
 
-  <BarraAcao abrir={abrirAtalho} {rotuloAutomatico} />
+  <BarraAcao abrir={abrirAtalho} {rotuloAutomatico} fixa={!mesa3d} />
 </div>
 
 {#if aberto === 'casa'}
@@ -155,6 +185,10 @@
   <Historico aoFechar={fechar} />
 {:else if aberto === 'estacoes'}
   <Estacoes aoFechar={fechar} />
+{:else if aberto === 'carteira'}
+  <Painel titulo="💰 Minha carteira" aoFechar={fechar}>
+    <PainelPrivado aoTocarCasa={abrirCasa} />
+  </Painel>
 {/if}
 
 {#if mostrarAutomatico}
@@ -171,6 +205,7 @@
     padding-bottom: calc(var(--seg-baixo) + 150px);
   }
   .partida.minha-vez .topo { border-bottom-color: var(--sol); box-shadow: 0 2px 18px rgba(244, 168, 58, .35); }
+  .partida.mesa3d { height: 100dvh; min-height: 0; padding-bottom: 0; display: flex; flex-direction: column; overflow: hidden; }
   .topo {
     position: sticky;
     top: 0;
@@ -200,6 +235,36 @@
   .direita { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 13px; }
   .dados-topo { font-size: 15px; }
 
+  .palco { position: relative; flex: 1; min-height: 0; }
+  .ticker {
+    position: absolute;
+    top: 8px;
+    left: calc(var(--seg-esq) + 8px);
+    max-width: 58%;
+    margin: 0;
+    padding: 6px 10px;
+    border-radius: 12px;
+    background: var(--vidro);
+    border: 1px solid var(--vidro-borda);
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.2;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .atalhos {
+    position: absolute;
+    left: calc(var(--seg-esq) + 8px);
+    top: 54px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    z-index: 5;
+  }
+  .atalhos .btn { background: var(--vidro); min-height: 38px; }
+  .dinheiro-chip { color: var(--sol); font-family: var(--f-display); font-size: 17px; }
+  .mesa-botoes { display: flex; gap: 6px; }
   .conteudo {
     max-width: 640px;
     margin: 0 auto;

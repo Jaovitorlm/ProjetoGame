@@ -5,6 +5,7 @@
   import { casaEmDestaque } from '../lib/tabuleiro';
   import Centro from './Centro.svelte';
   import Fim from './Fim.svelte';
+  import Mesa3D from './Mesa3D.svelte';
   import Placar from './Placar.svelte';
   import Tabuleiro from './Tabuleiro.svelte';
 
@@ -38,6 +39,7 @@
   const pub = $derived(jogo.publico);
   const sala = $derived(jogo.sala);
   const destaque = $derived(casaEmDestaque(pub));
+  let mesaFalhou = $state(false);
 </script>
 
 {#if !sala}
@@ -95,11 +97,15 @@
 {:else}
   <main class="tela">
     <div class="tabuleiro-area">
-      <Tabuleiro publico={pub} grande {destaque}>
-        {#snippet centro()}
-          <Centro grande />
-        {/snippet}
-      </Tabuleiro>
+      {#if mesaFalhou}
+        <Tabuleiro publico={pub} grande {destaque}>
+          {#snippet centro()}
+            <Centro grande />
+          {/snippet}
+        </Tabuleiro>
+      {:else}
+        <Mesa3D layout="tela" aoFalhar={() => (mesaFalhou = true)} />
+      {/if}
     </div>
     <aside class="lateral">
       <div class="cabecalho">
@@ -171,7 +177,7 @@
     padding: 2vh;
     overflow: hidden;
   }
-  .tabuleiro-area { height: 96dvh; aspect-ratio: 1; flex: none; max-width: 64vw; }
+  .tabuleiro-area { position: relative; height: 96dvh; aspect-ratio: 1; flex: none; max-width: 64vw; }
   .lateral {
     flex: 1;
     min-width: 0;

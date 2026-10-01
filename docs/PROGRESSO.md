@@ -1,16 +1,23 @@
 # Progresso do desenvolvimento
 
-Atualizado em 01/10/2026, à tarde.
+Atualizado em 02/10/2026.
 
 ## Checkpoint para a próxima sessão (ler primeiro)
 
-**Onde estamos:** o protótipo 2D (etapa 4) funciona, e o João e a Fer já jogaram uma partida nele (sala `YJXT`). O João avisou que **o jogo deveria ser 3D com animações, como combinado**: essa é a prioridade número um da próxima sessão. O João pediu para não trabalhar no projeto até a próxima sessão.
+**Onde estamos:** a mesa 3D está jogável (etapa 6, com arte provisória). O celular em pé mostra a visão POV e a tela principal (`/tela`) mostra o tabuleiro inteiro, os dois com a mesma cena Three.js. As animações são dirigidas pelos eventos do servidor. A grade 2D continua como reserva.
 
-**Próxima tarefa: mesa 3D com animações (etapas 5 e 6).**
-- Nada da mesa 3D foi feito ainda. Duas tentativas foram interrompidas antes de produzir código (limite de uso e depois pedido do dono); não há branch, worktree nem dependência pendente.
-- Referência visual aprovada: `prototipos/conceito-3d.html`. Escopo completo em `CLAUDE.md` ("Cuidados com os celulares", "Arte e animação", "Como as animações devem ser feitas").
-- Plano: Three.js + Threlte, carregados sob demanda; mesa 3D vira a visão padrão do celular (visão POV, mão de cartas em leque) e da tela principal; a grade 2D atual (`Tabuleiro.svelte`) fica como reserva ("Ver em grade" e quando não houver WebGL). Animações dirigidas pelos eventos do servidor: pulo do peão com squash and stretch, dados 3D, casinha brotando, troca de cor e luz por estação; opção de pular ou acelerar.
-- Depois dela: etapa 7 (clima das estações, roleta animada).
+**Próxima tarefa:** etapa 7 (clima das estações: partículas, objetos 3D, roleta animada, música) e depois a arte final (etapa 8). Pontos de extensão já prontos: `packages/client/src/mesa/estacoes.ts` (`AmbienteDaEstacao`) e o passo `estacao` da fila de animações.
+
+**Etapa 6, o que entrou (02/10):**
+- Cena em `packages/client/src/mesa/`. `Cena.ts` é o único arquivo com renderizador, câmera e animações; o Svelte (`Mesa3D.svelte`) só cria o canvas, assina os lotes de estado com eventos (`jogo.assinarLotes`) e mostra os botões. Carregada por import dinâmico (chunk `Cena-*.js`, uns 145 kB gzip), então início e lobby continuam leves.
+- Módulos puros, sem WebGL e com testes Vitest (47 no cliente): `geometria` (casa para coordenada 3D, peões na mesma casa, toque para casa), `trajetoria` (caminho do pulo, arco, squash and stretch, elástico), `dados` (rotação que deixa a face sorteada para cima), `animador` (tweens), `fila` (eventos viram passos; fila com pular/acelerar; o estado final do lote é sempre aplicado), `camera` (poses POV e tela), `lib/mao` (mão de cartas).
+- Animações: pulo do peão casa a casa (arco, achata ao pousar, poeirinha, som), pulo longo para a Cadeia, dados 3D ~1 s que param na face do servidor, casinha/condomínio brotando com elástico, marcador de dono, hipoteca, moedas voando entre peões, troca suave de céu, luz e cor da mesa por estação, selos de efeito nas casas.
+- Fila: o servidor manda o estado final junto com os eventos; a mesa anima os eventos e depois mostra o estado verdadeiro. "Pular animação" aplica tudo na hora; fila atrasada acelera sozinha; 4 lotes atrasados ou aba oculta pulam direto; reconexão (sem eventos) mostra o estado direto.
+- POV (retrato): arrastar gira; toque aproxima na casa tocada; com a mesa aproximada, tocar numa casa abre o detalhe e o botão "Voltar à mesa" desfaz o zoom (decisão: o toque em casa aproximada abre o detalhe em vez de só voltar); pinça aproxima; a câmera acompanha o peão que pula e depois volta; giro lento ocioso (desligável, lembrado em `bi.giroAutomatico`, desligado com `prefers-reduced-motion`).
+- Mão de cartas em leque (`MaoCartas.svelte`): escrituras e Habeas Corpus; tocar amplia com a tabela de aluguéis e leva ao detalhe da casa. A carteira (`PainelPrivado`) abre pelo botão de dinheiro.
+- Fallback: "Ver em grade" / "Ver em 3D" na partida; sem WebGL ou se a cena falhar, a grade 2D aparece sozinha (aviso). Ao sair da partida a cena libera tudo (`dispose`), sem listeners nem RAF soltos. Aba oculta pausa o desenho; ao voltar (`visibilitychange`, `pageshow`) reajusta o canvas e retoma.
+- Decisão: **Three.js direto, sem Threlte** (menos atrito com Svelte 5 e a cena precisa de controle fino do laço de animação). O `CLAUDE.md` foi ajustado.
+- Verificado no Chrome com WebGL por software (SwiftShader): retrato 390x844 e paisagem 1280x720, pulo, dados, casinha, pular animação, zoom, grade, tela principal ligando e desligando, fallback sem WebGL, `testes/e2e.py`. Screenshots `docs/screenshots/mesa3d-*.png`. **Não verificado:** iPhone/Safari e S26 reais (desempenho, DPR 3, tela bloqueada), `prefers-reduced-motion` e o giro ocioso na prática, pinça em toque real.
 
 **Mudanças de 01/10 à tarde (pedidas pelo dono):**
 - **Leilão removido do jogo.** Quem cai numa casa sem dono e não quer comprar toca em "Não comprar": a casa continua sem dono e a vez segue. Saíram a fase `leilao`, as ações `lance`/`desistir_leilao`, os eventos de leilão, as regras "Leilão obrigatório" e "Lance-fantasma do banco" e o painel de leilão.
@@ -28,8 +35,8 @@ Atualizado em 01/10/2026, à tarde.
 | 2. Motor de regras | Feita. 102 testes, simulador com bots. |
 | 3. Multiplayer | Feita. 42 testes, incluindo integração pela rede. |
 | 4. Protótipo jogável | Feito. O casal já jogou nele. |
-| 5. Direção de arte | Iniciada: `assets/PROMPTS.md` com um prompt por item de arte (veja abaixo). |
-| 6. Mesa 3D e animações | **Próxima, prioridade.** Não iniciada (ver checkpoint). |
+| 5. Direção de arte | Iniciada: `assets/PROMPTS.md` com um prompt por item de arte. Visão POV com mão de cartas entregue (arte provisória). |
+| 6. Mesa 3D e animações | Feita com arte provisória (ver checkpoint). Falta testar nos aparelhos reais. |
 | 7 a 11 | Não iniciadas. |
 
 ## O que foi feito
@@ -108,6 +115,6 @@ Os bots são simples; servem para comparar regras, não para prever a duração 
 
 ## Próximos passos
 
-- Etapa 5/6: mesa 3D com Three.js/Threlte e arte provisória, visão POV no celular e mesa inteira na tela principal (base do `prototipos/conceito-3d.html`).
+- Testar a mesa 3D no S26 e no iPhone; ajustar desempenho (sombras, DPR) se precisar.
 - Etapa 7: estações com clima, partículas e roleta animada.
 - Etapa 9: PWA com `vite-plugin-pwa`, sons.

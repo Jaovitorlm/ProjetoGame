@@ -46,12 +46,13 @@ export function somSuaVez(): void {
   } catch { /* ignora */ }
 }
 
-export function somCurto(tipo: 'dados' | 'moeda' | 'erro' | 'carta'): void {
+export function somCurto(tipo: 'dados' | 'moeda' | 'erro' | 'carta' | 'pulo'): void {
   try {
     if (!ctx) return;
     if (tipo === 'dados') { nota(220, 0, 0.06, 0.12, 'square'); nota(260, 0.08, 0.06, 0.12, 'square'); }
     if (tipo === 'moeda') { nota(988, 0, 0.08, 0.12, 'square'); nota(1319, 0.07, 0.2, 0.12, 'square'); }
     if (tipo === 'erro') nota(180, 0, 0.25, 0.15, 'sawtooth');
+    if (tipo === 'pulo') nota(330, 0, 0.07, 0.1, 'sine');
     if (tipo === 'carta') { nota(523, 0, 0.12); nota(784, 0.1, 0.2); }
   } catch { /* ignora */ }
 }

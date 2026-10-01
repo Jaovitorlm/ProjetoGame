@@ -43,7 +43,7 @@ Este arquivo é a especificação do jogo: tudo que já foi decidido está aqui.
 | Servidor | Node.js LTS + Socket.IO (Express se precisar) |
 | Regras e testes | TypeScript puro + Vitest |
 | Build do cliente | Vite (`--host` para abrir no celular) |
-| Mesa 3D | Three.js (licença MIT), integrado ao Svelte pelo Threlte |
+| Mesa 3D | Three.js (licença MIT) direto, numa classe de cena isolada que o Svelte só monta (decidido em 02/10/2026: Threlte dispensado) |
 | Painéis, cartas, menus | HTML/CSS com Svelte 5, por cima do canvas 3D |
 | QR code | pacote `qrcode` |
 | Tela cheia | PWA (`vite-plugin-pwa`), para "Adicionar à Tela de Início" no iPhone e no Android |
@@ -306,7 +306,7 @@ Ordem obrigatória: primeiro um jogo completo e feio que o casal consegue jogar 
 3. **Multiplayer:** salas com código e QR code, escolha de peão, estado público e privado, token de reconexão, salvamento em JSON. Já incluir o cliente "Tela principal" e a troca automática dos celulares entre modo completo e modo controle.
 4. **Protótipo jogável:** interface simples sem arte (lista ou grade), para o casal jogar partidas reais. Marco mais importante.
 5. **Direção de arte:** paleta, fontes, guia visual; 2 ou 3 casas e 1 peão do Tripo de teste no celular; visão POV com mão de cartas.
-6. **Mesa 3D e animações:** cena Three.js (Threlte), pulo do peão, dados, compras, construções, mão de cartas e painéis em HTML por cima. A cena precisa funcionar nos dois layouts: POV em retrato no celular e mesa inteira em paisagem na tela principal.
+6. **Mesa 3D e animações:** cena Three.js, pulo do peão, dados, compras, construções, mão de cartas e painéis em HTML por cima. A cena precisa funcionar nos dois layouts: POV em retrato no celular e mesa inteira em paisagem na tela principal.
 7. **Estações e clima:** roleta animada, as 4 estações com seus objetos 3D, partículas e luz, selos de efeito nas casas, música por estação.
 8. **Arte final:** substituir a arte provisória pelos modelos do Tripo e pelas ilustrações de IA (prompts, compressão dos GLB, texturas WebP).
 9. **Som e acabamento:** sons, vibração no Android, aviso visual de vez, tutorial curto, PWA, desempenho.

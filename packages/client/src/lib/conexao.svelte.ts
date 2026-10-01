@@ -11,6 +11,9 @@ import { montarDemo } from './demo';
 import { eventoEnvolve } from './jogadores';
 import { somCurto, somSuaVez, vibrar } from './som';
 
+/** Quem anima o jogo recebe cada estado novo junto com os eventos que o produziram. */
+type OuvinteDeLote = (publico: EstadoPublico, eventos: Evento[]) => void;
+
 type SocketJogo = Socket<ServidorParaCliente, ClienteParaServidor>;
 
 /** Jogador (celular) ou tela principal. */
@@ -98,6 +101,7 @@ class Jogo {
   private timerFaixa: ReturnType<typeof setTimeout> | null = null;
   private timerRetomar: ReturnType<typeof setTimeout> | null = null;
   private timersToast = new Map<number, ReturnType<typeof setTimeout>>();
+  private ouvintesDeLote = new Set<OuvinteDeLote>();
 
   get token(): string | null {
     return lerLocal(CHAVES.token);
@@ -131,6 +135,12 @@ class Jogo {
   /** Celular com tela principal ligada: sem tabuleiro, eventos só como resumo curto. */
   get modoControle(): boolean {
     return this.tipo === 'jogador' && !!this.sala?.telaPrincipalAtiva;
+  }
+
+  /** Assina os estados com seus eventos (a mesa 3D usa para animar). Devolve a função que cancela. */
+  assinarLotes(ouvinte: OuvinteDeLote): () => void {
+    this.ouvintesDeLote.add(ouvinte);
+    return () => this.ouvintesDeLote.delete(ouvinte);
   }
 
   iniciar(tipo: TipoCliente): void {
@@ -246,6 +256,7 @@ class Jogo {
     // Reconexão chega sem eventos: o resumo começa pelo fim do histórico.
     if (this.feed.length === 0 && !pacote.eventos?.length) this.semearFeed(novo);
     const alertou = this.processarEventos(pacote.eventos ?? []);
+    for (const ouvinte of this.ouvintesDeLote) ouvinte(novo, pacote.eventos ?? []);
     const agora = novo.jogadores[novo.vez]?.id;
     if (alertou || !this.meuId || agora !== this.meuId || novo.fase === 'fim') return;
     const trocouAVez = !!anterior && anterior.jogadores[anterior.vez]?.id !== agora;
