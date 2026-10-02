@@ -32,6 +32,8 @@ Atualizado em 02/10/2026.
 
 **iPhone sem mesa 3D (02/10):** a esposa do dono viu "Não deu para montar a mesa 3D" no iPhone. Causa provável (não confirmada no aparelho): o monte de cartas novo (`baralhos.ts`) usava `ctx.roundRect`, que o Safari anterior ao iOS 16 não tem, e isso derrubava a montagem inteira. Agora tudo passa por `mesa/canvas.ts` (`retanguloArredondado`, com alternativa por `arcTo`), `carregarModelos` ficou dentro do `try` da montagem, e o aviso mostra o motivo técnico entre parênteses (e `console.error`). Testado no Chrome apagando `roundRect`: a mesa monta. **Se continuar falhando no iPhone, o motivo agora aparece no aviso: pedir para ler.**
 
+**Carta neutra no monte (02/10):** o monte de Sorte ou Revés agora tem um verso neutro (roxo com "?" e "SORTE OU REVÉS", desenhado em canvas em `baralhos.ts`); a carta sai dele de costas e só perto da tela vira (entre 50% e 85% do voo) para mostrar a frente de sorte ou de revés, antes de a carta grande abrir. A carta que voa tem duas faces (`costas` e `frente`). A roleta de 5 setores foi restaurada depois de o `converter-mesa.py` sobrescrevê-la (`converter-roleta5.py` é quem a gera).
+
 **Próxima tarefa:** o dono joga no celular (S26) e dá retorno sobre desempenho, a roda de cartas, a carta, a roleta de 5 setores e o Camaru; depois casas afetadas dinâmicas nas outras estações, a etapa 9 (acabamento: sons, tutorial curto, PWA, desempenho) e os modelos 3D.
 
 **Avaliação da arte em `assets/raw/` (02/10, o dono vai continuar depois):**
