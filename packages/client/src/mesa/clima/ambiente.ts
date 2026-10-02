@@ -9,7 +9,8 @@ import type { Recursos } from '../objetos';
 import { texturaDoChao } from '../texturas';
 import { aproximarAmbiente, fatorDeSuavizacao } from './mistura';
 
-const TAXA_DA_TROCA = 2.2;
+/** Quanto mais baixa, mais devagar o céu, a luz e a mesa mudam de cor (a estação nova leva uns 2 segundos para assentar). */
+const TAXA_DA_TROCA = 1.2;
 const DECAIMENTO_DO_CLARAO = 5;
 
 export class Ambiente {

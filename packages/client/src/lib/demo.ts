@@ -45,7 +45,7 @@ export function montarDemo(cenario: string): PacoteDemo {
   if (cenario === 'roleta' || cenario.startsWith('roleta-')) {
     eventos.push({ tipo: 'roleta', jogador: 'j1', resultado: resultadoDaRoleta, anterior: resultadoDaRoleta === 'seco' ? 'normal' : 'seco' });
   }
-  const estacaoDoDemo = (/^estacao-(seco|chuvas|camaru|aulas)$/.exec(cenario)?.[1] ?? 'aulas') as Estacao;
+  const estacaoDoDemo = (/^estacao-(normal|seco|chuvas|camaru|aulas)$/.exec(cenario)?.[1] ?? 'aulas') as Estacao;
   const pedidoDeDados = /^dados-([1-6])-([1-6])$/.exec(cenario);
   const dadosDoDemo: [number, number] = pedidoDeDados ? [Number(pedidoDeDados[1]), Number(pedidoDeDados[2])] : [4, 3];
 

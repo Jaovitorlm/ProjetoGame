@@ -23,6 +23,9 @@ export interface Orcamento {
   passaros: number;
   nuvens: number;
   icones: number;
+  /** Dia normal: borboletas passeando e grãos de pólen no ar. */
+  borboletas: number;
+  polen: number;
   /** Gotas extras só sobre a Rondon alagada. */
   gotasRondon: number;
   /** Anéis de ondulação simultâneos na Rondon. */
@@ -53,7 +56,7 @@ export interface Orcamento {
 }
 
 const BASE = { gotas: 700, poeira: 260, fogos: 90, matinhos: 16, bandeirinhas: 16, estudantes: 12,
-  papeis: 110, avioes: 5, passaros: 3, nuvens: 6, icones: 10,
+  papeis: 110, avioes: 5, passaros: 3, nuvens: 6, icones: 10, borboletas: 5, polen: 50,
   gotasRondon: 90, aneisRondon: 12, respingos: 20, pocas: 7, faiscas: 36,
   lampadas: 14, confete: 160, luzesMoveis: 4, fogosSimultaneos: 4, baloes: 12, feixes: 4, estrelas: 220, lanternas: 12, faiscasDeFesta: 40,
 };
@@ -77,6 +80,8 @@ export function orcamentoDeParticulas(e: EntradaDoOrcamento): Orcamento {
     passaros: contar(BASE.passaros, 1),
     nuvens: contar(BASE.nuvens, 3),
     icones: contar(BASE.icones, 4),
+    borboletas: contar(BASE.borboletas, 2),
+    polen: contar(BASE.polen, 12),
     gotasRondon: contar(BASE.gotasRondon, 14),
     aneisRondon: contar(BASE.aneisRondon, 4),
     respingos: contar(BASE.respingos, 5),

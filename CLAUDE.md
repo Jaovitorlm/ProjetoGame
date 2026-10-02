@@ -194,12 +194,13 @@ Bruno (de Bruno & Marrone) ficou de fora porque nasceu em Goiânia. Urias, Conch
 A cidade sempre está em uma de quatro estações, e cada uma muda regras e o visual do tabuleiro.
 
 - A partida começa num **Dia normal** (decidido em 02/10/2026): clima neutro, sem efeito nenhum e nada acontecendo na mesa. A roleta tem 5 setores (Dia normal, Tempo seco, Muitas chuvas, Volta às aulas da UFU e Tempo do Camaru), então às vezes devolve o jogo a um "apenas um dia normal", para dar um descanso.
+- A troca de estação é gradual (decidido em 02/10/2026): a onda passa, o céu, a luz e a cor da mesa mudam em uns 2 segundos e os efeitos da estação antiga vão sumindo enquanto os da nova aparecem, sem corte.
 - Quem cai numa casa de Previsão do Tempo (casas 7 e 22) gira a roleta. A roleta aparece animada ao mesmo tempo em todos os celulares. Se cair na estação atual, ela continua.
 - A troca de estação tem uma transição animada (cortina ou onda passando pelo tabuleiro) e um aviso claro do efeito que entrou em vigor.
 
 | Estação | Visual na mesa 3D | Efeito no jogo |
 | --- | --- | --- |
-| Dia normal | céu azul claro, mesa verde, luz neutra, nada se mexe | nenhum |
+| Dia normal | céu azul claro, mesa verde, luz neutra, só uma vida leve: nuvens devagar, borboletas passeando e pólen no ar | nenhum |
 | Tempo seco | céu alaranjado, terra da mesa rachada, poeira voando, matinhos e plantas murchas, alerta de umidade baixa, som de cigarra | DMAE cobra o dobro; Distritos (marrom) cobram metade do aluguel |
 | Muitas chuvas | céu escuro, chuva caindo, relâmpago com flash e tremor de tela, enchente: a água sobe sobre o tabuleiro, Rondon Pacheco mais funda, CEMIG no escuro | Av. Rondon Pacheco alagada: não cobra aluguel e não aceita construção; CEMIG não cobra (falta de luz) |
 | Tempo do Camaru | noite de festa azul-violeta com estrelas (nada de marrom, para não parecer a seca), varal de lâmpadas coloridas, bandeirinhas, balões, refletores e luzes coloridas que se mexem, confete, lanternas, fogos de verdade, palco com a dupla sertaneja e boi de rodeio com peão pulando pela mesa (os dois são ilustrações em papelão sempre viradas para a câmera), halos pulsando nas casas afetadas, som de viola | Camaru (casa 38) paga R$ 400; Rodoviária e Aeroporto cobram o dobro; Distritos cobram o dobro |

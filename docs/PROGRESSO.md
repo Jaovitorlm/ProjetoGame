@@ -34,6 +34,8 @@ Atualizado em 02/10/2026.
 
 **Carta neutra no monte (02/10):** o monte de Sorte ou Revés agora tem um verso neutro (roxo com "?" e "SORTE OU REVÉS", desenhado em canvas em `baralhos.ts`); a carta sai dele de costas e só perto da tela vira (entre 50% e 85% do voo) para mostrar a frente de sorte ou de revés, antes de a carta grande abrir. A carta que voa tem duas faces (`costas` e `frente`). A roleta de 5 setores foi restaurada depois de o `converter-mesa.py` sobrescrevê-la (`converter-roleta5.py` é quem a gera).
 
+**Transição de clima gradual e dia normal com vida (02/10):** `mesa/clima/desvanecer.ts` (`Desvanecedor`: troca a `opacity` de cada material e a `intensity` de cada luz de um efeito por valor vezes um fator, sem o efeito saber) e `clima.ts` reescrito: na troca, o efeito antigo some em 1,5 s enquanto o novo aparece em 2,2 s (cruzamento), e só então o antigo é descartado; a primeira estação e o novo orçamento continuam instantâneos. O céu e a luz agora mudam mais devagar (`TAXA_DA_TROCA` 1,2) e a onda dura 1,8 s. Dia normal (`clima/diaNormal.ts`): nuvens passando, borboletas (`posicaoDaBorboleta`) e pólen; sem efeito de regra. `?demo=estacao-normal` mostra. Testes: `test/transicaoDeClima.test.ts`. Não verificado no S26: o custo de ter dois efeitos ao mesmo tempo por ~1,5 s (Camaru com luzes + chuva).
+
 **Próxima tarefa:** o dono joga no celular (S26) e dá retorno sobre desempenho, a roda de cartas, a carta, a roleta de 5 setores e o Camaru; depois casas afetadas dinâmicas nas outras estações, a etapa 9 (acabamento: sons, tutorial curto, PWA, desempenho) e os modelos 3D.
 
 **Avaliação da arte em `assets/raw/` (02/10, o dono vai continuar depois):**

@@ -82,7 +82,7 @@ const REPOUSO_DADOS: [number, number][] = [[-1.05, 0.5], [1.05, -0.3]];
 const LARGADA_DOS_DADOS = { x: 2.4, y: 3.2, z: 8.5 };
 const LOTES_PARA_PULAR = 4;
 const MAXIMO_POEIRA = 32;
-const SEGUNDOS_DA_ONDA = 1.3;
+const SEGUNDOS_DA_ONDA = 1.8;
 
 async function esperarFontes(): Promise<void> {
   try {
