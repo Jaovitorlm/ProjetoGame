@@ -1,4 +1,4 @@
-"""Converte dado-faces.png e roleta.png em WebP leves para a mesa 3D (packages/client/public/arte/mesa)."""
+"""Converte dado-faces.png em WebP leves para a mesa 3D (packages/client/public/arte/mesa). A roleta vem de converter-roleta5.py."""
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -42,8 +42,4 @@ faces[1] = face_um()
 for valor, face in faces.items():
     face.save(SAIDA / f"dado-{valor}.webp", quality=82, method=6)
 
-# A arte tem a ordem seco, chuvas, aulas, camaru no sentido horário, com os setores nas diagonais.
-# Gira 45 graus no sentido horário para os setores ficarem em cima, direita, embaixo e esquerda (como a roda 3D espera).
-roleta = Image.open(PECAS / "roleta.png").convert("RGB")
-roleta = roleta.rotate(-45, resample=Image.BICUBIC, fillcolor=(255, 255, 255))
-roleta.resize((768, 768), Image.LANCZOS).save(SAIDA / "roleta.webp", quality=82, method=6)
+# A roleta de 5 setores NÃO é gerada aqui: use assets/ferramentas/converter-roleta5.py (esta folha só tem 4 estações).
