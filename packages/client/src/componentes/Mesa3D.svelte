@@ -30,7 +30,7 @@
     aoFalhar: (erro: unknown) => void;
   } = $props();
 
-  const MILISSEGUNDOS_DO_AVISO = 7000;
+  const MILISSEGUNDOS_DO_AVISO = 4500;
 
   let canvas: HTMLCanvasElement;
   let cena = $state.raw<CenaMesa | null>(null);
@@ -124,6 +124,11 @@
     atual?.terminar();
   }
 
+  function fecharAviso() {
+    if (timerDoAviso) clearTimeout(timerDoAviso);
+    aviso = null;
+  }
+
   function mostrarAviso(novo: AvisoDeEstacao) {
     aviso = novo;
     if (timerDoAviso) clearTimeout(timerDoAviso);
@@ -161,6 +166,7 @@
   {#if aviso}
     {@const est = ESTACOES[aviso.resultado]}
     <div class="aviso-estacao" role="status">
+      <button class="fechar-aviso" aria-label="Fechar aviso" onclick={fecharAviso}>✕ Fechar</button>
       <b>
         {#if aviso.resultado === aviso.anterior}A roleta parou em {est.emoji} {est.nome}: a estação continua.
         {:else}Mudou o tempo! {est.emoji} {est.nome}{/if}
@@ -224,9 +230,22 @@
     background: rgba(16, 18, 24, .9);
     border: 2px solid var(--sol);
     text-align: center;
-    pointer-events: none;
+    pointer-events: auto;
     z-index: 6;
     animation: entrar .35s ease-out;
+  }
+  .fechar-aviso {
+    align-self: flex-end;
+    min-height: 32px;
+    padding: 2px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--vidro-borda);
+    background: rgba(255, 255, 255, .1);
+    color: var(--texto);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
   }
   .aviso-estacao b { font-family: var(--f-display); font-size: 21px; line-height: 1.1; color: var(--sol); }
   .aviso-estacao span { font-size: 14.5px; }

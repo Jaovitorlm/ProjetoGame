@@ -21,6 +21,8 @@ export interface EfeitoDeClima {
   readonly grupo: Group;
   /** `t` é o tempo total em segundos; nada aqui pode alocar por quadro. */
   atualizar(dt: number, t: number): void;
+  /** Opcional: o quanto do efeito está visível agora (0 a 1) durante a troca de estação, para o som acompanhar. */
+  definirIntensidade?(intensidade: number): void;
   /** Para sons contínuos e libera tudo que o efeito criou. */
   dispose(): void;
 }

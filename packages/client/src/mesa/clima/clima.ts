@@ -71,10 +71,13 @@ export class Clima {
     if (this.atual) {
       this.atual.efeito.atualizar(dt, this.tempo);
       avancarDesvanecer(this.atual, dt, true);
+      this.atual.efeito.definirIntensidade?.(this.atual.desvanecedor.fator);
     }
     for (const p of [...this.saindo]) {
       p.efeito.atualizar(dt, this.tempo);
-      if (avancarDesvanecer(p, dt, false)) {
+      const terminou = avancarDesvanecer(p, dt, false);
+      p.efeito.definirIntensidade?.(p.desvanecedor.fator);
+      if (terminou) {
         this.saindo.splice(this.saindo.indexOf(p), 1);
         this.descartar(p);
       }

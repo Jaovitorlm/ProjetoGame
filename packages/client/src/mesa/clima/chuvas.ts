@@ -3,7 +3,7 @@ import {
   BufferAttribute, BufferGeometry, CircleGeometry, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial,
   MeshLambertMaterial, PlaneGeometry, RingGeometry,
 } from 'three';
-import { iniciarChuva, pararChuva, somClima } from '../../lib/som';
+import { iniciarChuva, pararChuva, somClima, volumeDaChuva } from '../../lib/som';
 import { LADO, TOPO, poseDaCasa } from '../geometria';
 import { Recursos } from '../objetos';
 import { nivelDaLamina, opacidadeDoAnel, PoolDeAneis, raioDoAnel } from './alagamento';
@@ -143,6 +143,9 @@ export function criarChuvas(ctx: ContextoDoClima): EfeitoDeClima {
         trovaoEm = -1;
         somClima('trovao');
       }
+    },
+    definirIntensidade(intensidade) {
+      volumeDaChuva(intensidade);
     },
     dispose() {
       pararChuva();

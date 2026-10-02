@@ -155,10 +155,21 @@ export function iniciarChuva(): void {
     fonte.loop = true;
     filtro.type = 'bandpass';
     filtro.frequency.value = 1800;
-    ganho.gain.value = 0.05;
+    // Começa sem som: o volume sobe com a intensidade do efeito (`volumeDaChuva`).
+    ganho.gain.value = 0;
     fonte.connect(filtro).connect(ganho).connect(ctx.destination);
     fonte.start();
     chuva = { fonte, ganho };
+  } catch { /* ignora */ }
+}
+
+const VOLUME_DA_CHUVA = 0.05;
+
+/** Volume da chuva de 0 (mudo) a 1 (cheio), com uma suavização curta para não dar estalo. */
+export function volumeDaChuva(intensidade: number): void {
+  try {
+    if (!ctx || !chuva) return;
+    chuva.ganho.gain.setTargetAtTime(VOLUME_DA_CHUVA * Math.min(1, Math.max(0, intensidade)), ctx.currentTime, 0.12);
   } catch { /* ignora */ }
 }
 

@@ -713,6 +713,8 @@ function fazerVenda(x: Exec, j: number, pos: number): void {
   posse.construcoes = construcaoAposVenda(posse.construcoes, s.regras.condominioCom3Casas);
   p.dinheiro += valor;
   x.ev.push({ tipo: 'vendeu_construcao', jogador: p.id, pos, construcoes: posse.construcoes });
+  // O dinheiro da venda também é um recebimento: ganha aviso e moedas voando como os outros.
+  x.ev.push({ tipo: 'recebeu', jogador: p.id, valor, motivo: `Venda ${eraCondominio ? 'do condomínio' : 'de uma casa'} em ${casa.nome}` });
   log(x, `${p.nome} vendeu ${eraCondominio ? 'o condomínio' : 'uma casa'} de ${casa.nome} por ${rs(valor)}.`);
 }
 
@@ -725,6 +727,7 @@ function fazerHipoteca(x: Exec, j: number, pos: number): void {
   s.posses[pos].hipotecada = true;
   p.dinheiro += casa.hipoteca!;
   x.ev.push({ tipo: 'hipotecou', jogador: p.id, pos });
+  x.ev.push({ tipo: 'recebeu', jogador: p.id, valor: casa.hipoteca!, motivo: `Hipoteca de ${casa.nome}` });
   log(x, `${p.nome} hipotecou ${casa.nome} e recebeu ${rs(casa.hipoteca!)} do Banco do Triângulo.`);
 }
 

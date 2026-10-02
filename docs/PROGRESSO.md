@@ -38,6 +38,8 @@ Atualizado em 02/10/2026.
 
 **Mais cartas de Sorte ou Revés (02/10):** 36 para 78 cartas (24 de sorte e 18 de revés novas) em `gerar-dados.mjs`, a pedido do dono (estava repetitivo): Super Maxi, BH, quadra de areia, Esplanada do Teatro, trânsito na Rondon, Algar sem internet, estacionamento no centro, pão de queijo, UFU, Verdão, Praia Clube, CEMIG, DMAE etc. Sem religião, promiscuidade, Carnaval nem crime. O servidor precisa ser reiniciado para sortear as cartas novas (o baralho vem do `shared`).
 
+**Três ajustes (02/10):** (1) vender construção e hipotecar agora geram o evento `recebeu` (aviso pequeno "Você recebeu R$ 25: Venda de uma casa em ..." e moedas voando; `test/recebimento-da-venda.test.ts`); (2) o som da chuva entra e sai aos poucos: `EfeitoDeClima.definirIntensidade` (chamado por `Clima` a cada quadro com o fator do desvanecer) e `volumeDaChuva` em `som.ts`; (3) o aviso do clima na mesa dura 4,5 s (antes 7 s) e tem o botão "✕ Fechar". O servidor precisa de reinício para o item 1.
+
 **Próxima tarefa:** o dono joga no celular (S26) e dá retorno sobre desempenho, a roda de cartas, a carta, a roleta de 5 setores e o Camaru; depois casas afetadas dinâmicas nas outras estações, a etapa 9 (acabamento: sons, tutorial curto, PWA, desempenho) e os modelos 3D.
 
 **Avaliação da arte em `assets/raw/` (02/10, o dono vai continuar depois):**
