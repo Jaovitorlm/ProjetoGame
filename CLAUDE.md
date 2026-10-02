@@ -214,7 +214,7 @@ Alternativas guardadas para a quarta estação, caso a da UFU não funcione: Tem
 
 ## Cartas de Sorte ou Revés (rascunho)
 
-Regras de tom: pessoas reais só aparecem em cartas positivas; nada de memes sobre crimes ou acusações; nada de Congado ou Carnaval. Só assuntos de hoje (decidido em 02/10/2026): nada de história antiga ou piada de época; o baralho tem 36 cartas.
+Regras de tom: pessoas reais só aparecem em cartas positivas; nada de memes sobre crimes ou acusações; nada de Congado ou Carnaval. Só assuntos de hoje (decidido em 02/10/2026): nada de história antiga ou piada de época; o baralho tem 78 cartas (a tabela abaixo mostra as primeiras; todas estão em `packages/shared/scripts/gerar-dados.mjs`). Os temas são o dia a dia da cidade: supermercados (Super Maxi, BH), Rondon e trânsito, estacionamento no centro, Algar sem internet, quadras de areia, Esplanada do Teatro, Mercado Municipal, UFU, Verdão, Praia Clube, CEMIG, DMAE, Camaru. Sem religião, sem coisa promíscua, sem Carnaval e sem crime.
 
 | Tipo | Texto | Efeito |
 | --- | --- | --- |

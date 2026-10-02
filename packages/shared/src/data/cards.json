@@ -321,5 +321,382 @@
       "tipo": "pagar",
       "valor": 60
     }
+  },
+  {
+    "id": "supermaxi",
+    "tipo": "sorte",
+    "texto": "Abriu mais um Super Maxi no seu bairro e as compras do mês saíram mais baratas. Receba R$ 40.",
+    "efeito": {
+      "tipo": "receber",
+      "valor": 40
+    }
+  },
+  {
+    "id": "bh_inaugura",
+    "tipo": "sorte",
+    "texto": "Inauguraram um supermercado BH perto de casa, com promoção de abertura. Receba R$ 50.",
+    "efeito": {
+      "tipo": "receber",
+      "valor": 50
+    }
+  },
+  {
+    "id": "quadra_areia",
+    "tipo": "sorte",
+    "texto": "Abriu mais uma quadra de areia no bairro e seu time ganhou o torneio de futevôlei. Receba R$ 60.",
+    "efeito": {
+      "tipo": "receber",
+      "valor": 60
+    }
+  },
+  {
+    "id": "esplanada_show",
+    "tipo": "sorte",
+    "texto": "Show de graça na Esplanada do Teatro Municipal, com a cidade inteira lá. Avance até o Tibery.",
+    "efeito": {
+      "tipo": "avancar",
+      "ate": 19
+    }
+  },
+  {
+    "id": "pastel_feira",
+    "tipo": "sorte",
+    "texto": "Ganhou o sorteio do pastel de feira com caldo de cana. Receba R$ 20.",
+    "efeito": {
+      "tipo": "receber",
+      "valor": 20
+    }
+  },
+  {
+    "id": "pao_de_queijo",
+    "tipo": "sorte",
+    "texto": "Pão de queijo quentinho com café no Mercado Municipal, cortesia do dono da banca. Receba R$ 30.",
+    "efeito": {
+      "tipo": "receber",
+      "valor": 30
+    }
+  },
+  {
+    "id": "monitoria_ufu",
+    "tipo": "sorte",
+    "texto": "Passou na seleção de monitoria da UFU. Receba R$ 80.",
+    "efeito": {
+      "tipo": "receber",
+      "valor": 80
+    }
+  },
+  {
+    "id": "feira_profissoes",
+    "tipo": "sorte",
+    "texto": "Foi à feira de profissões da UFU, ganhou brindes e uma vaga de estágio. Receba R$ 90.",
+    "efeito": {
+      "tipo": "receber",
+      "valor": 90
+    }
+  },
+  {
+    "id": "pedalinho",
+    "tipo": "sorte",
+    "texto": "Domingo de pedalinho no Parque do Sabiá com a família. Avance até o Parque do Sabiá.",
+    "efeito": {
+      "tipo": "avancar",
+      "ate": 20
+    }
+  },
+  {
+    "id": "classico_verdao",
+    "tipo": "sorte",
+    "texto": "O Verdão ganhou o clássico e a cidade parou de tanta alegria. Todos os jogadores recebem R$ 25.",
+    "efeito": {
+      "tipo": "todos_recebem",
+      "valor": 25
+    }
+  },
+  {
+    "id": "camarote_praia",
+    "tipo": "sorte",
+    "texto": "Ganhou ingresso de camarote para o jogo de vôlei do Praia Clube. Avance até o Praia Clube.",
+    "efeito": {
+      "tipo": "avancar",
+      "ate": 36
+    }
+  },
+  {
+    "id": "sorveteria",
+    "tipo": "sorte",
+    "texto": "Calor de 35 graus e a sorveteria da esquina fez promoção. Receba R$ 30.",
+    "efeito": {
+      "tipo": "receber",
+      "valor": 30
+    }
+  },
+  {
+    "id": "chuva_lavou",
+    "tipo": "sorte",
+    "texto": "A chuva lavou o carro de graça. Receba R$ 15.",
+    "efeito": {
+      "tipo": "receber",
+      "valor": 15
+    }
+  },
+  {
+    "id": "passagem_barata",
+    "tipo": "sorte",
+    "texto": "Passagem promocional na Rodoviária para visitar a família. Avance até a Rodoviária.",
+    "efeito": {
+      "tipo": "avancar",
+      "ate": 35
+    }
+  },
+  {
+    "id": "cervejaria",
+    "tipo": "sorte",
+    "texto": "A cervejaria artesanal da cidade ganhou medalha e mandou uma caixa para você. Receba R$ 45.",
+    "efeito": {
+      "tipo": "receber",
+      "valor": 45
+    }
+  },
+  {
+    "id": "fundinho_petisco",
+    "tipo": "sorte",
+    "texto": "Fim de tarde no Fundinho, e o boteco deu uma porção de brinde para a turma. Receba R$ 35.",
+    "efeito": {
+      "tipo": "receber",
+      "valor": 35
+    }
+  },
+  {
+    "id": "cupom_corrida",
+    "tipo": "sorte",
+    "texto": "Cupom de 100% na corrida de aplicativo. Receba R$ 20.",
+    "efeito": {
+      "tipo": "receber",
+      "valor": 20
+    }
+  },
+  {
+    "id": "luz_voltou",
+    "tipo": "sorte",
+    "texto": "A CEMIG religou a luz antes do prazo e deu crédito na conta. Receba R$ 30.",
+    "efeito": {
+      "tipo": "receber",
+      "valor": 30
+    }
+  },
+  {
+    "id": "conta_agua_baixa",
+    "tipo": "sorte",
+    "texto": "A conta de água do DMAE veio baixinha neste mês. Receba R$ 40.",
+    "efeito": {
+      "tipo": "receber",
+      "valor": 40
+    }
+  },
+  {
+    "id": "freela_polo",
+    "tipo": "sorte",
+    "texto": "Fechou um freela de programação com uma empresa do polo tecnológico. Receba R$ 130.",
+    "efeito": {
+      "tipo": "receber",
+      "valor": 130
+    }
+  },
+  {
+    "id": "queijo_doce",
+    "tipo": "sorte",
+    "texto": "A safra foi boa no Triângulo e o primo mandou queijo e doce de leite. Receba R$ 55.",
+    "efeito": {
+      "tipo": "receber",
+      "valor": 55
+    }
+  },
+  {
+    "id": "rua_limpa",
+    "tipo": "sorte",
+    "texto": "Sua rua ganhou o prêmio de mais limpa do bairro. Receba R$ 60.",
+    "efeito": {
+      "tipo": "receber",
+      "valor": 60
+    }
+  },
+  {
+    "id": "bonus_fim_de_ano",
+    "tipo": "sorte",
+    "texto": "As empresas da cidade pagaram bônus de fim de ano. Todos os jogadores recebem R$ 40.",
+    "efeito": {
+      "tipo": "todos_recebem",
+      "valor": 40
+    }
+  },
+  {
+    "id": "onibus_madrugada",
+    "tipo": "sorte",
+    "texto": "Pegou o ônibus da madrugada e chegou cedinho. Avance até o Marco Zero.",
+    "efeito": {
+      "tipo": "avancar",
+      "ate": 0
+    }
+  },
+  {
+    "id": "transito_rondon",
+    "tipo": "reves",
+    "texto": "Trânsito parado na Rondon Pacheco no fim da tarde. Você chegou atrasado e perde a próxima jogada.",
+    "efeito": {
+      "tipo": "perder_vez"
+    }
+  },
+  {
+    "id": "sem_vaga_centro",
+    "tipo": "reves",
+    "texto": "Sem vaga no centro: pagou estacionamento particular. Pague R$ 50.",
+    "efeito": {
+      "tipo": "pagar",
+      "valor": 50
+    }
+  },
+  {
+    "id": "algar_sem_internet",
+    "tipo": "reves",
+    "texto": "Ficou 5 horas sem internet da Algar e foi trabalhar no café. Pague R$ 45 de lanche.",
+    "efeito": {
+      "tipo": "pagar",
+      "valor": 45
+    }
+  },
+  {
+    "id": "fila_mercado",
+    "tipo": "reves",
+    "texto": "Fila gigante no supermercado no sábado: desistiu e pediu lanche. Pague R$ 40.",
+    "efeito": {
+      "tipo": "pagar",
+      "valor": 40
+    }
+  },
+  {
+    "id": "quadra_lesao",
+    "tipo": "reves",
+    "texto": "Torceu o pé na quadra de areia. Pague R$ 60 de fisioterapia.",
+    "efeito": {
+      "tipo": "pagar",
+      "valor": 60
+    }
+  },
+  {
+    "id": "sit_atrasou",
+    "tipo": "reves",
+    "texto": "O ônibus do SIT atrasou e você foi de aplicativo. Pague R$ 35.",
+    "efeito": {
+      "tipo": "pagar",
+      "valor": 35
+    }
+  },
+  {
+    "id": "buraco",
+    "tipo": "reves",
+    "texto": "Caiu num buraco da avenida e estourou o pneu. Pague R$ 80.",
+    "efeito": {
+      "tipo": "pagar",
+      "valor": 80
+    }
+  },
+  {
+    "id": "ar_quebrou",
+    "tipo": "reves",
+    "texto": "Onda de calor e o ar-condicionado quebrou. Pague R$ 70 de conserto.",
+    "efeito": {
+      "tipo": "pagar",
+      "valor": 70
+    }
+  },
+  {
+    "id": "geladeira",
+    "tipo": "reves",
+    "texto": "A energia caiu durante a chuva e a comida da geladeira estragou. Pague R$ 55.",
+    "efeito": {
+      "tipo": "pagar",
+      "valor": 55
+    }
+  },
+  {
+    "id": "conta_da_turma",
+    "tipo": "reves",
+    "texto": "Fim de semana de rodízio e a conta saiu toda no seu nome. Pague R$ 30 a cada jogador.",
+    "efeito": {
+      "tipo": "pagar_cada_jogador",
+      "valor": 30
+    }
+  },
+  {
+    "id": "esqueceu_em_casa",
+    "tipo": "reves",
+    "texto": "Esqueceu o celular em casa e teve de voltar para buscar. Volte 3 casas.",
+    "efeito": {
+      "tipo": "voltar",
+      "casas": 3
+    }
+  },
+  {
+    "id": "encanador",
+    "tipo": "reves",
+    "texto": "Alagou o quintal depois da chuva forte. Pague R$ 60 de encanador.",
+    "efeito": {
+      "tipo": "pagar",
+      "valor": 60
+    }
+  },
+  {
+    "id": "ipva",
+    "tipo": "reves",
+    "texto": "Chegou o carnê do IPVA do carro. Pague R$ 90.",
+    "efeito": {
+      "tipo": "pagar",
+      "valor": 90
+    }
+  },
+  {
+    "id": "conta_de_luz",
+    "tipo": "reves",
+    "texto": "A conta de luz da CEMIG veio assustadora com o ar ligado o mês inteiro. Pague R$ 65.",
+    "efeito": {
+      "tipo": "pagar",
+      "valor": 65
+    }
+  },
+  {
+    "id": "sem_guarda_chuva",
+    "tipo": "reves",
+    "texto": "Esqueceu o guarda-chuva, pegou chuva e ficou gripado. Perde a próxima jogada.",
+    "efeito": {
+      "tipo": "perder_vez"
+    }
+  },
+  {
+    "id": "fachada_condominio",
+    "tipo": "reves",
+    "texto": "Reunião de moradores aprovou a pintura da fachada. Pague R$ 30 por casa e R$ 80 por condomínio.",
+    "efeito": {
+      "tipo": "pagar_por_construcao",
+      "casa": 30,
+      "condominio": 80
+    }
+  },
+  {
+    "id": "tela_trincada",
+    "tipo": "reves",
+    "texto": "O celular caiu na calçada do Fundinho e a tela trincou. Pague R$ 50.",
+    "efeito": {
+      "tipo": "pagar",
+      "valor": 50
+    }
+  },
+  {
+    "id": "ingresso_camaru",
+    "tipo": "reves",
+    "texto": "Deixou para comprar o ingresso do show do Camaru de última hora e pegou o último lote. Pague R$ 55.",
+    "efeito": {
+      "tipo": "pagar",
+      "valor": 55
+    }
   }
 ]
