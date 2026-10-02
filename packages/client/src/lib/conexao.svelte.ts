@@ -365,6 +365,8 @@ class Jogo {
     const anterior = this.publico;
     this.publico = novo;
     if (privado) this.privado = privado;
+    // Partida acabada: nenhuma roleta de antes pode girar de novo por cima da tela de fim.
+    if (novo.fase === 'fim') this.roleta = null;
     const agora = novo.jogadores[novo.vez]?.id;
     if (lote.alertou || !this.meuId || agora !== this.meuId || novo.fase === 'fim') return;
     const trocouAVez = !!anterior && anterior.jogadores[anterior.vez]?.id !== agora;

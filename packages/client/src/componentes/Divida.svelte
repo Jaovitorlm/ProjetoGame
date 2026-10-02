@@ -46,7 +46,7 @@
             <ChipPosse {pos} />
             {#if naCasa.includes('vender_construcao')}
               <button class="btn pequeno" disabled={jogo.enviando} onclick={() => jogo.acao({ tipo: 'vender_construcao', pos })}>
-                Vender construção
+                Vender construção +{formatarReais(Math.floor((TABULEIRO[pos].construcao ?? 0) / 2))}
               </button>
             {:else if naCasa.includes('hipotecar')}
               <button class="btn pequeno" disabled={jogo.enviando} onclick={() => jogo.acao({ tipo: 'hipotecar', pos })}>

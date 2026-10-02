@@ -40,6 +40,8 @@ Atualizado em 02/10/2026.
 
 **Três ajustes (02/10):** (1) vender construção e hipotecar agora geram o evento `recebeu` (aviso pequeno "Você recebeu R$ 25: Venda de uma casa em ..." e moedas voando; `test/recebimento-da-venda.test.ts`); (2) o som da chuva entra e sai aos poucos: `EfeitoDeClima.definirIntensidade` (chamado por `Clima` a cada quadro com o fator do desvanecer) e `volumeDaChuva` em `som.ts`; (3) o aviso do clima na mesa dura 4,5 s (antes 7 s) e tem o botão "✕ Fechar". O servidor precisa de reinício para o item 1.
 
+**Valor ao vender e roleta no fim (02/10):** (1) o painel de dívida e a carta da casa mostram quanto se ganha antes de vender construção ("Vender construção +R$ 25"; a hipoteca já mostrava); (2) correção provável do bug "a roleta de clima gira quando o jogo acaba": `jogo.roleta` (reserva 2D em `Avisos.svelte`) nunca era limpo quando a mesa 3D girava a roleta; ao sair a mesa 3D (fim da partida) a roleta antiga reaparecia. Agora `Mesa3D.fecharRoleta` e o estado `fim` limpam `jogo.roleta`. **Não reproduzido de ponta a ponta** (400 jogadas de teste não pararam numa Previsão do Tempo): confirmar jogando.
+
 **Próxima tarefa:** o dono joga no celular (S26) e dá retorno sobre desempenho, a roda de cartas, a carta, a roleta de 5 setores e o Camaru; depois casas afetadas dinâmicas nas outras estações, a etapa 9 (acabamento: sons, tutorial curto, PWA, desempenho) e os modelos 3D.
 
 **Avaliação da arte em `assets/raw/` (02/10, o dono vai continuar depois):**

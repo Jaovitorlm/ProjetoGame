@@ -122,6 +122,9 @@
     const atual = roletaNaTela;
     roletaNaTela = null;
     atual?.terminar();
+    // A roleta já girou aqui na mesa: o aviso 2D reserva (Avisos.svelte) não pode reaparecer quando a mesa sair da tela,
+    // por exemplo no fim da partida, e girar uma roleta antiga.
+    jogo.roleta = null;
   }
 
   function fecharAviso() {

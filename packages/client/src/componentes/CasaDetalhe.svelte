@@ -43,7 +43,7 @@
       lista.push({ rotulo: `🏗️ Construir (${formatarReais(casa.construcao ?? 0)})`, acao: { tipo: 'construir', pos }, classe: 'verde' });
     }
     if (acoes.has('vender_construcao')) {
-      lista.push({ rotulo: '🔧 Vender construção', acao: { tipo: 'vender_construcao', pos }, classe: '' });
+      lista.push({ rotulo: `🔧 Vender construção (+${formatarReais(Math.floor((casa.construcao ?? 0) / 2))})`, acao: { tipo: 'vender_construcao', pos }, classe: '' });
     }
     if (acoes.has('hipotecar')) {
       lista.push({ rotulo: `📄 Hipotecar (+${formatarReais(casa.hipoteca ?? 0)})`, acao: { tipo: 'hipotecar', pos }, classe: '' });
