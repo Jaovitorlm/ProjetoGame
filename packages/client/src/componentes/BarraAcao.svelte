@@ -51,7 +51,6 @@
 
   const espera = $derived.by(() => {
     if (!daVez) return '';
-    if (pub.fase === 'votacao') return 'Votação do desafio...';
     if (pub.fase === 'divida' && pub.divida) return `${nomeJogador(pub, pub.divida.devedor)} está levantando dinheiro...`;
     if (daVez.id === jogo.meuId) return 'Você pode negociar, construir ou hipotecar.';
     return `Vez de ${daVez.nome}. Aguarde, sô...`;

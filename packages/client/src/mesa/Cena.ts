@@ -2,7 +2,7 @@
 // eventos do servidor; tudo de Three.js (renderizador, câmera, animações) fica aqui dentro.
 import {
   Color, Group, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Raycaster, Scene, SphereGeometry, SRGBColorSpace,
-  Vector2, Vector3, WebGLRenderer,
+  Vector2, Vector3, WebGLRenderer, type Object3D,
 } from 'three';
 import {
   TABULEIRO, ehCompravel, seloEstacao, tomSeloEstacao, type Estacao, type EstadoPublico, type Evento, type JogadorId,
@@ -21,8 +21,11 @@ import { EXTRAS_DA_ESTACAO } from './estacoes';
 import { FilaAnimacoes, planejar, type Apresentacao, type OpcoesDoPasso, type Passo } from './fila';
 import { TOPO, distribuirPeoes, poseDaCasa, posicaoDoPeao } from './geometria';
 import {
-  LADO_DADO, Recursos, criarDado, criarMoeda, criarPeao, geometriaDoDado, materiaisDoDado,
+  LADO_DADO, Recursos, criarDado, criarPeao, geometriaDoDado, materiaisDoDado,
 } from './objetos';
+import { Baralhos } from './baralhos';
+import { Moedas } from './moedas';
+import { SEM_MODELOS, carregarModelos, type Modelos } from './modelos';
 import { Tabuleiro3D } from './tabuleiro3d';
 import { arcoDoPulo, escalaDoPulo, misturar, suavizar } from './trajetoria';
 
@@ -70,6 +73,8 @@ interface Partes {
   clima: Clima;
   onda: Onda;
   controle: ControleDeCamera;
+  baralhos: Baralhos;
+  moedas: Moedas;
 }
 
 const REPOUSO_DADOS: [number, number][] = [[-1.05, 0.5], [1.05, -0.3]];
@@ -77,7 +82,6 @@ const REPOUSO_DADOS: [number, number][] = [[-1.05, 0.5], [1.05, -0.3]];
 const LARGADA_DOS_DADOS = { x: 2.4, y: 3.2, z: 8.5 };
 const LOTES_PARA_PULAR = 4;
 const MAXIMO_POEIRA = 32;
-const MAXIMO_MOEDAS = 14;
 const SEGUNDOS_DA_ONDA = 1.3;
 
 async function esperarFontes(): Promise<void> {
@@ -96,6 +100,7 @@ export class CenaMesa {
     await esperarFontes();
     const cena = new CenaMesa(opcoes);
     try {
+      cena.modelos = await carregarModelos(cena.rec);
       cena.montar();
     } catch (erro) {
       cena.dispose();
@@ -105,6 +110,7 @@ export class CenaMesa {
   }
 
   private readonly rec = new Recursos();
+  private modelos: Modelos = SEM_MODELOS;
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(38, 1, 0.1, 200);
@@ -116,9 +122,7 @@ export class CenaMesa {
   private readonly peoes = new Map<JogadorId, Peao3D>();
   private readonly dados: Group[] = [];
   private readonly poeira: Mesh[] = [];
-  private readonly moedas: Mesh[] = [];
   private proximaPoeira = 0;
-  private proximaMoeda = 0;
 
   private publico: EstadoPublico | null = null;
   private efeitosReduzidos: boolean;
@@ -180,12 +184,17 @@ export class CenaMesa {
     this.partesMontadas = {
       ambiente,
       controle,
-      tabuleiro: new Tabuleiro3D(this.scene, this.rec, this.animador, () => this.velocidade, this.renderer.capabilities.getMaxAnisotropy()),
+      tabuleiro: new Tabuleiro3D(this.scene, this.rec, this.animador, () => this.velocidade, this.renderer.capabilities.getMaxAnisotropy(), this.modelos),
       clima: new Clima(this.scene, this.orcamento(), {
         piscar: (forca) => ambiente.piscar(forca),
         tremer: (forca) => controle.tremer(forca),
+        cenario: this.modelos.cenario,
+        figuras: this.modelos.figuras,
+        camera: this.camera,
       }),
       onda: new Onda(this.scene, this.rec, this.animador),
+      baralhos: new Baralhos(this.scene, this.rec, this.animador, this.camera, () => this.velocidade),
+      moedas: new Moedas(this.scene, this.rec, this.animador, this.camera, () => this.velocidade),
     };
     this.montarDados();
     this.montarPools();
@@ -294,12 +303,6 @@ export class CenaMesa {
       this.scene.add(m);
       this.poeira.push(m);
     }
-    for (let i = 0; i < MAXIMO_MOEDAS; i++) {
-      const m = criarMoeda(this.partes.tabuleiro.kit);
-      m.visible = false;
-      this.scene.add(m);
-      this.moedas.push(m);
-    }
   }
 
   private orcamento() {
@@ -349,7 +352,7 @@ export class CenaMesa {
   private garantirPeao(id: JogadorId, tipo: EstadoPublico['jogadores'][number]['peao'], cor: string): Peao3D {
     const existente = this.peoes.get(id);
     if (existente) return existente;
-    const grupo = criarPeao(this.rec, tipo, new Color(cor).getHex());
+    const grupo = criarPeao(this.rec, tipo, new Color(cor).getHex(), this.modelos);
     this.scene.add(grupo);
     const peao = { grupo, geracao: 0 };
     this.peoes.set(id, peao);
@@ -398,7 +401,15 @@ export class CenaMesa {
     switch (passo.tipo) {
       case 'dados': return this.rolarDados(passo.dados);
       case 'mover': return this.moverPeao(passo.jogador, passo.caminho, passo.direto);
-      case 'moedas': return this.voarMoedas(passo.de, passo.para, passo.valor);
+      case 'moedas':
+        return this.partes.moedas.voar({
+          origem: this.pontoDoJogador(passo.de),
+          destino: this.pontoDoJogador(passo.para),
+          valor: passo.valor,
+          pagador: passo.de !== null,
+          recebedor: passo.para !== null,
+          valorAbaixo: { origem: this.estaNoChip(passo.de), destino: this.estaNoChip(passo.para) },
+        });
       case 'comprar': {
         const cor = this.publico?.jogadores.find((j) => j.id === passo.jogador)?.cor ?? null;
         return tabuleiro.mostrarDono(passo.pos, cor, true);
@@ -408,6 +419,7 @@ export class CenaMesa {
         tabuleiro.definirHipoteca(passo.pos, passo.ativa);
         return Promise.resolve();
       case 'roleta': return this.girarRoleta(passo);
+      case 'sacar': return this.partes.baralhos.sacar(passo.monte, passo.carta);
       case 'destaque': return this.animador.espera(passo.segundos / this.velocidade);
       // O marco é tratado em `executar`, antes de a fila pedir qualquer animação.
       case 'marco': return Promise.resolve();
@@ -521,6 +533,11 @@ export class CenaMesa {
     return this.raio.ray.at(4, new Vector3());
   }
 
+  /** O ponto do jogador é o chip de dinheiro na tela (jogador deste aparelho, mesa em pé). */
+  private estaNoChip(id: JogadorId | null): boolean {
+    return id !== null && id === this.opcoes.jogadorLocal?.() && this.pontoDoChip() !== null;
+  }
+
   private pontoDoJogador(id: JogadorId | null): Vector3 {
     if (id && id === this.opcoes.jogadorLocal?.()) {
       const chip = this.pontoDoChip();
@@ -529,28 +546,6 @@ export class CenaMesa {
     const p = this.posicaoDe(id);
     p.y += 0.6;
     return p;
-  }
-
-  private async voarMoedas(de: JogadorId | null, para: JogadorId | null, valor: number): Promise<void> {
-    const origem = this.pontoDoJogador(de);
-    const destino = this.pontoDoJogador(para);
-    const quantas = Math.min(MAXIMO_MOEDAS, Math.max(3, Math.round(valor / 40)));
-    const voos: Promise<void>[] = [];
-    for (let i = 0; i < quantas; i++) {
-      const moeda = this.moedas[this.proximaMoeda++ % this.moedas.length];
-      moeda.visible = true;
-      const lateral = (i % 3) - 1;
-      voos.push(
-        this.animador.tween(0.7 / this.velocidade, (t) => {
-          const e = suavizar(t);
-          moeda.position.set(misturar(origem.x, destino.x, e) + lateral * 0.12, misturar(origem.y, destino.y, e) + arcoDoPulo(t, 1.2), misturar(origem.z, destino.z, e));
-          moeda.rotation.set(t * 11, t * 7, 0);
-          moeda.scale.setScalar(t > 0.85 ? Math.max(1 - (t - 0.85) / 0.15, 0.01) : 1);
-          if (t >= 1) moeda.visible = false;
-        }, (i * 0.07) / this.velocidade),
-      );
-    }
-    await Promise.all(voos);
   }
 
   // Quadro a quadro
@@ -583,6 +578,7 @@ export class CenaMesa {
     const alvo = this.diretor.atualizar(dt, this.posicaoDoPeao);
     controle.atualizar(dt, agora, alvo, this.fila.ocupada, this.taxaDaCamera());
     this.balancarPeaoDaVez();
+    this.virarPeoesParaCamera();
     if (this.fila.ocupada !== this.avisouOcupada) {
       this.avisouOcupada = this.fila.ocupada;
       this.opcoes.aoOcupar?.(this.avisouOcupada);
@@ -596,6 +592,15 @@ export class CenaMesa {
   /** Pressa da câmera: maior com animações rápidas e com efeitos reduzidos (movimentos mais curtos). */
   private taxaDaCamera(): number {
     return 5 * Math.min(this.velocidade, 3) * (this.efeitosReduzidos ? 1.4 : 1);
+  }
+
+  /** Os peões de papelão giram sobre a base para ficarem sempre de frente para a câmera. */
+  private virarPeoesParaCamera(): void {
+    const { x, z } = this.camera.position;
+    for (const { grupo } of this.peoes.values()) {
+      const papelao = grupo.userData.papelao as Object3D | undefined;
+      if (papelao) papelao.rotation.y = Math.atan2(x - grupo.position.x, z - grupo.position.z);
+    }
   }
 
   private balancarPeaoDaVez(): void {

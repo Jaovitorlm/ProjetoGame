@@ -1,5 +1,6 @@
 // Texturas desenhadas em canvas para a festa do Camaru (placa, contorno das casas, feixe de luz, lua). Só rodam no navegador.
 import { CanvasTexture, SRGBColorSpace } from 'three';
+import { retanguloArredondado } from '../canvas';
 
 const FONTE = '"Baloo 2", sans-serif';
 
@@ -23,7 +24,7 @@ export function texturaDaPlacaDeFesta(titulo: string, valor: string): CanvasText
     fundo.addColorStop(1, '#14083a');
     ctx.fillStyle = fundo;
     ctx.beginPath();
-    ctx.roundRect(6, 6, 500, 244, 34);
+    retanguloArredondado(ctx, 6, 6, 500, 244, 34);
     ctx.fill();
     ctx.strokeStyle = '#ffd60a';
     ctx.lineWidth = 8;
@@ -66,7 +67,7 @@ export function texturaDoContornoDaCasa(): CanvasTexture {
   return desenhar(128, 208, (ctx) => {
     ctx.fillStyle = 'rgba(255,255,255,.14)';
     ctx.beginPath();
-    ctx.roundRect(14, 14, 100, 180, 10);
+    retanguloArredondado(ctx, 14, 14, 100, 180, 10);
     ctx.fill();
     ctx.strokeStyle = '#fff';
     ctx.shadowColor = '#fff';
@@ -74,7 +75,7 @@ export function texturaDoContornoDaCasa(): CanvasTexture {
       ctx.lineWidth = largura;
       ctx.shadowBlur = brilho;
       ctx.beginPath();
-      ctx.roundRect(14, 14, 100, 180, 10);
+      retanguloArredondado(ctx, 14, 14, 100, 180, 10);
       ctx.stroke();
     }
   });

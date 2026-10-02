@@ -32,6 +32,13 @@ export interface ResumoSala {
   codigo: string;
   status: SalaPublica['status'];
   jogadores: number;
+  /** Nomes de quem está na sala (pessoas e bots), na ordem de entrada. */
+  nomes: string[];
+  /** Quantas pessoas estão conectadas agora (bots não contam) e se há tela principal. */
+  conectados: number;
+  telaPrincipal: boolean;
+  /** Há quantos segundos aconteceu a última coisa na sala. */
+  paradaHa: number;
 }
 
 export interface PacoteEstado {
@@ -59,6 +66,8 @@ export interface ClienteParaServidor {
   /** Tela principal: só recebe estado público. */
   tela_entrar: (dados: { sala: string }, ack: (r: Ack) => void) => void;
   listar_salas: (ack: (r: Ack<{ salas: ResumoSala[] }>) => void) => void;
+  /** Apaga a sala (e a partida salva) e avisa quem estiver nela. Qualquer aparelho pode pedir: o jogo é de casa. */
+  fechar_sala: (dados: { sala: string }, ack: (r: Ack) => void) => void;
 }
 
 /** Eventos que o servidor envia. */
@@ -67,6 +76,8 @@ export interface ServidorParaCliente {
   estado: (pacote: PacoteEstado) => void;
   /** Aviso solto (ex.: "Fulano reconectou"). */
   aviso: (texto: string) => void;
+  /** A sala foi fechada por alguém: quem estava nela volta para a tela inicial. */
+  sala_fechada: (codigo: string) => void;
 }
 
 export const PORTA_PADRAO = 3000;

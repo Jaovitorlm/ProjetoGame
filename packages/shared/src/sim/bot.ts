@@ -41,7 +41,7 @@ function propostaDoBot(s: EstadoJogo, j: number, rng: (max: number) => number): 
     if (casa.tipo !== 'propriedade' || !dono || dono === p.id) continue;
     const grupo = casasDoGrupo(casa.grupo!);
     if (!grupo.filter((q) => q !== pos).every((q) => s.posses[q].dono === p.id)) continue;
-    if (grupo.some((q) => s.posses[q].construcoes > 0)) continue;
+    if (s.posses[pos].construcoes > 0) continue;
     const valor = Math.round(casa.preco! * 1.5);
     if (p.dinheiro - valor < RESERVA) continue;
     return {
@@ -77,13 +77,8 @@ export function jogadaDoBot(s: EstadoJogo, rng: (max: number) => number, ehBot: 
     : undefined;
   if (pedidoEncerrar) return { tipo: 'encerrar_partida', jogador: pedidoEncerrar.id };
   const t = s.propostas.find((q) => ehBot(q.para));
-  if (t && s.fase !== 'votacao') {
+  if (t) {
     return rng(100) < 20 ? { tipo: 'aceitar_troca', jogador: t.para, id: t.id } : { tipo: 'recusar_troca', jogador: t.para, id: t.id };
-  }
-  if (s.fase === 'votacao') {
-    const V = s.votacao!;
-    const q = s.jogadores.find((x) => !x.falido && ehBot(x.id) && x.id !== V.alvo && !(x.id in V.votos));
-    return q ? { tipo: 'votar', jogador: q.id, aprovar: rng(100) < 60 } : null;
   }
   const vez = s.divida ? s.jogadores.find((q) => q.id === s.divida!.devedor)! : s.jogadores[s.vez];
   if (!ehBot(vez.id)) return null;

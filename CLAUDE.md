@@ -21,8 +21,9 @@ Este arquivo é a especificação do jogo: tudo que já foi decidido está aqui.
 - **Aparelhos reais dos jogadores:**
   - Samsung Galaxy S26 Ultra (Android, Chrome). Também pode ser o servidor, via Termux, usando o roteador do próprio celular quando não houver Wi-Fi.
   - iPhone (Safari). Só joga, não é servidor.
+- **Partidas abertas (02/10/2026):** a tela inicial tem "Partidas abertas": lista todas as salas do servidor (código, estado, quem está nela, se tem gente conectada, há quanto tempo parou) com o botão "Fechar esta partida" (com confirmação) e "Fechar as N partidas sem ninguém conectado". Fechar apaga a partida salva e leva quem estava nela de volta à tela inicial.
 - **Turnos**, de 2 a 6 jogadores. O foco inicial é 2 jogadores (o casal).
-- **Modo solo, com bots (decidido em 02/10/2026):** o anfitrião pode pôr bots no lobby ("Adicionar bot") ou usar "Jogar sozinho" na tela inicial, que já começa a partida. Os bots rodam no servidor, com as mesmas decisões do simulador (`packages/shared/src/sim/bot.ts`), e jogam com uma pausa para dar tempo de ver a jogada. Têm nomes de cidades vizinhas (Uberaba, Araguari...), nunca ficam desconectados e não seguram o relógio: com nenhuma pessoa conectada a partida pausa e os bots esperam. Bot responde a propostas de troca e concorda em encerrar a partida. Serve para testar sem um segundo aparelho.
+- **Modo solo, com bots (decidido em 02/10/2026):** o anfitrião pode pôr bots no lobby ("Adicionar bot") ou usar "Jogar sozinho" na tela inicial, que já começa a partida. Os bots rodam no servidor, com as mesmas decisões do simulador (`packages/shared/src/sim/bot.ts`), e jogam com uma pausa para dar tempo de ver a jogada. Têm nomes que deixam claro que são bots (Bot Ana, Bot Beto...), nunca ficam desconectados e não seguram o relógio: com nenhuma pessoa conectada a partida pausa e os bots esperam. Bot responde a propostas de troca e concorda em encerrar a partida. Serve para testar sem um segundo aparelho.
 
 ## Arquitetura
 
@@ -76,7 +77,8 @@ Skills do Claude Code instaladas neste projeto (`.claude/skills`): Three.js (`cl
 - **Mão de cartas como roda (decidido em 02/10/2026):** a mão é uma roda tipo coverflow: arrastar para o lado gira com inércia e elástico nas pontas; a carta do centro sobe, cresce e ganha espaço, e as das pontas encolhem e se juntam, com o foco mudando continuamente. Tocar numa carta de fora a traz para o centro; tocar na do centro abre a carta da casa.
 - **Roleta em cartaz (decidido em 02/10/2026):** a roleta das estações sobe como um cartaz animado na tela (a arte gira, desacelera, o ponteiro balança a cada divisa e o resultado aparece com o efeito da estação), no lugar da roda 3D na mesa. Tocar no cartaz dispensa.
 - **Carta de compra (decidido em 02/10/2026):** ao cair numa casa sem dono, depois que o peão chega, a câmera aproxima da casa e a carta dela abre sozinha com "Comprar por R$ X" (e o saldo antes e depois) e "Não comprar".
-- **Chuva com casas afetadas (decidido em 02/10/2026):** na estação de chuvas, a Av. Rondon Pacheco fica alagada (água viva com ondas, objetos boiando, placa "ALAGOU!") e a CEMIG fica sem energia (escura, falhando, faíscas, "SEM ENERGIA"; o relâmpago a acende por um instante).
+- **Montes de cartas (decidido em 02/10/2026):** no centro do tabuleiro há um monte de cartas de Sorte ou Revés e outro da Previsão do Tempo. Ao cair numa dessas casas, a carta sai do monte, voa até a frente da tela e só então a carta grande abre (na Previsão do Tempo, antes de a roleta subir).
+- **Chuva com casas afetadas (decidido em 02/10/2026):** na estação de chuvas, a Av. Rondon Pacheco fica alagada (água viva com ondas, objetos boiando, placa "ALAGOU!") e a CEMIG fica sem energia (escura, falhando, faíscas e luz de emergência; o relâmpago a acende por um instante). O selo de efeito ("R$ 0") fica livre sobre a casa, sem outro aviso na frente.
 - **Interface nativamente escura (aprendido em 02/10/2026):** o Chrome do Android do dono tem o "escurecer sites" ligado e ele inverte texto escuro sobre fundo claro e escurece fundos claros (pontinhos claros viram escuros). `color-scheme` não impede. Por isso nenhum texto de HTML pode ser escuro sobre fundo claro: use painéis escuros com texto claro e desenhe pontos como texto claro, não como fundo. Teste no PC com o Chrome aberto com `--enable-features=WebContentsForceDark`. Medido nesse teste: cor de fundo, de borda, gradiente, sombra e `outline` claros são escurecidos; texto claro, canvas e SVG de fundo claro ficam; SVG de fundo escuro é CLAREADO. Então cores claras do grupo vão como SVG de fundo e as escuras como `background-color` (`lib/moldura.ts`), e botões de destaque são laranja ou verde fundos com texto branco.
 - **Avisos de acontecimentos (decidido em 02/10/2026):** o que importa ganha um cartão grande no meio da tela, um de cada vez, com ícone, título, texto e a cor do impacto (verde bom, vermelho ruim, amarelo neutro), e some sozinho ou ao toque: aluguel e impostos que eu pago ou recebo, Incorporadora (com a regra explicada), Cadeia, falência, condomínio, recebimentos de R$ 200 ou mais e proposta de troca para mim (tocar abre a negociação). Compras e saídas da Cadeia são avisos pequenos. O que é ruim para mim também faz a tela piscar em vermelho, treme e vibra no Android. Com a mesa 3D, o aviso espera a animação chegar ao acontecimento. Na tela principal os textos ficam na terceira pessoa. O texto de resumo no topo da mesa abre o histórico ao toque.
 - **Turno travado:** cronômetro de turno com ação automática (por exemplo, encerrar a vez) se alguém sumir.
@@ -178,15 +180,14 @@ Cada jogador escolhe um no início. O jogo mostra uma ilustração ou caricatura
 
 | Peão | Tipo | Ligação com Uberlândia |
 | --- | --- | --- |
-| Periquito | mascote | mascote do Uberlândia Esporte Clube |
+| Periquito | mascote | mascote do Uberlândia Esporte Clube (o clube, nos textos, é sempre o "Verdão") |
 | Alexandre Pires | pessoa | nasceu na cidade em 1976 |
 | Grande Otelo | pessoa | ator e comediante, nasceu na cidade em 1915 |
-| Pabllo Vittar | pessoa | morou no bairro Glória, estudou na UFU, cidadã honorária |
 | Victor & Léo | pessoas | a dupla cresceu em Uberlândia |
 | Viola caipira | objeto | recorde mundial de 674 violeiros juntos na Arena Sabiazinho (2017) |
 | Sabiá | objeto | o pássaro que dá nome ao maior parque e ao estádio |
 
-Bruno (de Bruno & Marrone) ficou de fora porque nasceu em Goiânia. Urias, Concha acústica e Bola de vôlei saíram por decisão do dono (01/10/2026).
+Bruno (de Bruno & Marrone) ficou de fora porque nasceu em Goiânia. Urias, Concha acústica e Bola de vôlei saíram por decisão do dono (01/10/2026), e Pabllo Vittar saiu em 02/10/2026. Também saiu a carta de desafio ("Nossa Senhora do Carmo e São Sebastião...") e, com ela, a votação entre jogadores.
 
 ## Estações do ano (mecânica principal da edição)
 
@@ -201,8 +202,8 @@ A cidade sempre está em uma de quatro estações, e cada uma muda regras e o vi
 | Dia normal | céu azul claro, mesa verde, luz neutra, nada se mexe | nenhum |
 | Tempo seco | céu alaranjado, terra da mesa rachada, poeira voando, matinhos e plantas murchas, alerta de umidade baixa, som de cigarra | DMAE cobra o dobro; Distritos (marrom) cobram metade do aluguel |
 | Muitas chuvas | céu escuro, chuva caindo, relâmpago com flash e tremor de tela, enchente: a água sobe sobre o tabuleiro, Rondon Pacheco mais funda, CEMIG no escuro | Av. Rondon Pacheco alagada: não cobra aluguel e não aceita construção; CEMIG não cobra (falta de luz) |
-| Tempo do Camaru | noite de festa azul-violeta com estrelas (nada de marrom, para não parecer a seca), varal de lâmpadas coloridas, bandeirinhas, balões, refletores e luzes coloridas que se mexem, confete, lanternas, fogos de verdade, palco com LEDs e dupla sertaneja cantando, boi de rodeio com peão pulando pela mesa, halos pulsando nas casas afetadas, som de viola | Camaru (casa 38) paga R$ 400; Rodoviária e Aeroporto cobram o dobro; Distritos cobram o dobro |
-| Volta às aulas da UFU | estudantes de mochila andando perto do grupo amarelo, ônibus do SIT lotado dando a volta na mesa | grupo amarelo (Umuarama, Santa Mônica, UFU) cobra o dobro; Transporte Coletivo cobra o dobro |
+| Tempo do Camaru | noite de festa azul-violeta com estrelas (nada de marrom, para não parecer a seca), varal de lâmpadas coloridas, bandeirinhas, balões, refletores e luzes coloridas que se mexem, confete, lanternas, fogos de verdade, palco com a dupla sertaneja e boi de rodeio com peão pulando pela mesa (os dois são ilustrações em papelão sempre viradas para a câmera), halos pulsando nas casas afetadas, som de viola | Camaru (casa 38) paga R$ 400; Rodoviária e Aeroporto cobram o dobro; Distritos cobram o dobro |
+| Volta às aulas da UFU | estudantes de mochila andando perto do grupo amarelo, ônibus do SIT lotado dando a volta na mesa (ilustrações em papelão, de frente para a câmera) | grupo amarelo (Umuarama, Santa Mônica, UFU) cobra o dobro; Transporte Coletivo cobra o dobro |
 
 Em toda estação, as casas afetadas mostram um selo flutuando com o efeito ("x2", "½", "R$ 0", "R$ 400"), para o jogador entender a regra só de olhar. Essas animações de ambiente são o que dá vida ao jogo; o dono quer elas caprichadas.
 
@@ -212,14 +213,14 @@ Alternativas guardadas para a quarta estação, caso a da UFU não funcione: Tem
 
 ## Cartas de Sorte ou Revés (rascunho)
 
-Regras de tom: pessoas reais só aparecem em cartas positivas; nada de memes sobre crimes ou acusações; nada de Congado ou Carnaval.
+Regras de tom: pessoas reais só aparecem em cartas positivas; nada de memes sobre crimes ou acusações; nada de Congado ou Carnaval. Só assuntos de hoje (decidido em 02/10/2026): nada de história antiga ou piada de época; o baralho tem 36 cartas.
 
 | Tipo | Texto | Efeito |
 | --- | --- | --- |
 | Sorte | Parabéns, Uberlândia! 31 de agosto, 138 anos. | Receba R$ 138 |
-| Sorte | O Periquito é campeão da Série D com o Sabiá lotado! | Receba R$ 150 |
+| Sorte | O Verdão é campeão da Série D com o Sabiá lotado! | Receba R$ 150 |
 | Sorte | Cidade sem praia, mas com Praia: tricampeão da Superliga! | Receba R$ 100 |
-| Sorte | Você foi o violeiro número 675 e o recorde de 2017 caiu. | Receba R$ 75 |
+| Sorte | Achou passagem barata no voo direto de Uberlândia para o Rio. | Receba R$ 90 |
 | Sorte | Passou no vestibular da UFU! | Receba R$ 100 |
 | Sorte | Bateu saudade da roça: passeio de domingo no distrito. | Avance até Cruzeiro dos Peixotos (receba R$ 200 se passar pelo Marco Zero) |
 | Sorte | Terminal novo no aeroporto, check-in sem fila. | Avance até o Aeroporto; se estiver sem dono, compre com R$ 50 de desconto |
@@ -227,25 +228,31 @@ Regras de tom: pessoas reais só aparecem em cartas positivas; nada de memes sob
 | Sorte | O ônibus do SIT passou na hora certa. | Avance até o Transporte Coletivo |
 | Sorte | Frente fria chegou depois de dias de calor intenso. | Economizou no ar-condicionado: receba R$ 50 |
 | Sorte | Primeira chuva depois da seca: cheiro de terra molhada. | Todos os jogadores recebem R$ 20 |
-| Sorte | Anunciaram um data center bilionário na cidade. | Receba R$ 200 |
-| Sorte | Desafio: diga "Nossa Senhora do Carmo e São Sebastião da Barra de São Pedro de Uberabinha" sem respirar. | Se os outros aprovarem, receba R$ 100; se não, pague R$ 50 |
+| Sorte | Sua startup do polo tecnológico recebeu um aporte! | Receba R$ 200 |
 | Sorte | Habeas Corpus. | Saia livre da Cadeia (guarde a carta) |
 | Sorte | Los Angeles? Não: Uberlândia! | Avance até o Parque do Sabiá (Parada Livre) |
 | Sorte | Achou uma nota de R$ 50 no bolso da calça do Camaru do ano passado. | Receba R$ 50 |
+| Sorte | Ganhou ingresso do show sertanejo no Camaru. | Avance até o Camaru |
+| Sorte | Aproveitou a promoção do atacadista e abasteceu a despensa de graça. | Receba R$ 60 |
+| Sorte | Foi de bicicleta pela ciclofaixa do Parque do Sabiá. | Receba R$ 40 |
+| Sorte | O projeto que você ajudou na UFU virou patente! | Receba R$ 120 |
 | Revés | Choveu vinte minutos e a Rondon Pacheco virou rio. | Pague R$ 100 de guincho |
 | Revés | Alerta amarelo do INMET: umidade de 20%. | Pague R$ 50 em soro fisiológico |
 | Revés | Estacionou na João Naves sem ticket da Zona Azul. | Pague R$ 60 |
 | Revés | Chegou o carnê do IPTU. | Pague R$ 25 por casa e R$ 100 por condomínio |
 | Revés | Chegou o carnê da Taxa de Coleta de Lixo do DMAE. | Pague R$ 40 |
-| Revés | Uberabinha perdeu de 9 a 1 para Uberaba (1920). Declare "vitória moral". | Pague R$ 90 |
+| Revés | Assinou o streaming para ver o vôlei do Praia Clube e esqueceu de cancelar o teste grátis. | Pague R$ 40 |
 | Revés | Turista perguntou se a cidade é patrocinada pelo aplicativo de corrida. | Explique pela centésima vez e perca a próxima jogada |
 | Revés | Brotou um poste no meio da sua rua. | Pague R$ 50 de funilaria |
-| Revés | O Estado do Triângulo foi aprovado! Acorde, foi só um sonho. | Volte 3 casas |
-| Revés | Você mandou fazer uma placa "Estádio João Havelange"; em 2015 o nome voltou a ser Parque do Sabiá. | Pague R$ 50 |
-| Revés | Caiu do touro no rodeio do Camaru. Atendimento no HC-UFU, mas perdeu o show. | Fique uma rodada sem jogar |
+| Revés | A obra do novo terminal do setor Sul interditou a avenida. | Volte 3 casas |
+| Revés | Comprou o ingresso do Verdão pelo aplicativo e pagou a taxa de conveniência. | Pague R$ 50 |
+| Revés | Topou encarar o touro mecânico da etapa de rodeio no Camaru e foi parar no HC-UFU. | Fique uma rodada sem jogar |
 | Revés | Mordeu o pequi com vontade. | Pague R$ 80 de dentista |
 | Revés | Rodada de chope no Mercado Municipal por sua conta. | Pague R$ 20 a cada jogador |
 | Revés | Queimada no cerrado: a roupa do varal ficou cheia de fuligem. | Pague R$ 30 de lavanderia |
+| Revés | Mutirão contra a dengue achou água parada no seu quintal. | Pague R$ 50 de multa |
+| Revés | Pediu o lanche pelo aplicativo de entrega e a taxa mais a gorjeta custaram mais que o lanche. | Pague R$ 40 |
+| Revés | Fez um Pix para a chave errada na barraca do Camaru e o estorno não voltou. | Pague R$ 60 |
 
 Tempero de linguagem permitido: "uai", "sô", "trem bão", "nó".
 
@@ -254,7 +261,7 @@ Tempero de linguagem permitido: "uai", "sô", "trem bão", "nó".
 Partidas a dois tendem a empacar. Pacote recomendado, cada item com liga/desliga:
 
 1. Cada jogador recebe 3 propriedades sorteadas no início, pagas pelo preço de tabela.
-2. Construção por igual dentro do grupo.
+2. Construção por igual entre as casas suas do grupo.
 3. Aluguel em dobro para grupo completo sem casas.
 4. Condomínio depois de 3 casas (em vez de 4).
 5. "Incorporadora": com 2 de 3 lotes de um grupo e o terceiro com o adversário, pode comprá-lo à força por 2 vezes o preço, uma vez por partida. Vale só para grupos de 3 lotes (Marrom e Azul-escuro ficam de fora, de propósito).
@@ -263,6 +270,8 @@ Partidas a dois tendem a empacar. Pacote recomendado, cada item com liga/desliga
 **Sem leilão** (decisão do dono em 01/10/2026): quem cai numa casa sem dono e não quer comprar só recusa; a casa continua sem dono e a vez segue. As antigas regras de leilão obrigatório e de lance-fantasma do banco saíram do jogo.
 
 Não usar a regra caseira de juntar dinheiro na Parada Livre: deixa o jogo bem mais longo.
+
+**Construção só ao cair (decidido em 02/10/2026):** não é preciso ter o grupo inteiro, mas só se constrói quando se cai numa propriedade sua. Cair numa propriedade sua dá a licença de construir **até 2 níveis** (casas ou condomínio) em qualquer casa sua do **mesmo grupo**, até o fim da vez ou até rolar de novo; a carta da casa abre sozinha com o botão de construir. Quem cai numa casa sem dono só pode comprá-la, e a construção fica para a próxima visita. Casa hipotecada não dá licença nem recebe construção, e a Rondon alagada continua sem construção. O aluguel em dobro do grupo completo sem casas continua valendo, e a Incorporadora não compra lote com construção. Hipotecar exige que as suas casas do grupo estejam sem construção.
 
 **Efeitos que se somam:** os multiplicadores de aluguel (estação, grupo completo sem casas, cartas) se multiplicam entre si. Exemplo: Distritos completos no Camaru cobram 2 x 2 = 4 vezes; Distritos completos no tempo seco cobram 2 x ½ = 1 vez.
 
@@ -347,7 +356,7 @@ Tipos de casa: `inicio`, `propriedade`, `transporte`, `servico`, `sorte_reves`, 
 
 - Trocar o nome "Banco Imobiliário" (marca da Hasbro desde decisão de 2021). Sugestões: "Uberpoly", "UDI Investidor", "Imobiliária do Triângulo".
 - Arte 100% original.
-- Trocar marcas reais por paródias: CEMIG, Algar ("CTBÉ"), DMAE, Gasmig ("Gasmigão"), Praia Clube ("Clube da Praia sem Mar"), Uberlândia Esporte ("Periquito F.C.").
+- Trocar marcas reais por paródias: CEMIG, Algar ("CTBÉ"), DMAE, Gasmig ("Gasmigão"), Praia Clube ("Clube da Praia sem Mar"), Uberlândia Esporte ("Verdão F.C.").
 - Pedir autorização de imagem das pessoas reais usadas como peões ou trocar por personagens inventados.
 - Hospedar com HTTPS.
 

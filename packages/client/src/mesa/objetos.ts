@@ -1,12 +1,14 @@
 // Objetos 3D provisórios feitos com formas do Three.js (a arte final dos peões e casinhas virá do Tripo).
 import {
-  BoxGeometry, ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshLambertMaterial, SphereGeometry, TorusGeometry,
-  type BufferGeometry, type Material, type Texture,
+  BoxGeometry, ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshLambertMaterial,
+  SphereGeometry, TorusGeometry,
+  type BufferGeometry, type Material, type Object3D, type Texture,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Peao } from '@bi/shared';
 import { aplicarArteDosDados } from './arteMesa';
 import { texturaDaFace } from './texturas';
+import { ALTURA_DO_PEAO, SEM_MODELOS, criarPapelao, type Modelos } from './modelos';
 
 /** Guarda tudo que usa memória da placa de vídeo para liberar de uma vez ao sair da partida. */
 export class Recursos {
@@ -109,18 +111,6 @@ const CONSTRUTORES: Record<Peao, (rec: Recursos, g: Group) => void> = {
     parte(g, rec.geo(new CylinderGeometry(0.12, 0.13, 0.2, 20)), chapeu, 0, 0.95, 0);
     parte(g, rec.geo(new CylinderGeometry(0.133, 0.133, 0.04, 20)), rec.material(0xe5484d), 0, 0.89, 0);
   },
-  pabllo_vittar(rec, g) {
-    boneco(rec, g, 0xb04bd8, 0xe8b48f);
-    parte(g, rec.geo(new SphereGeometry(0.19, 18, 14)), rec.material(0xff5fb0), 0, 0.72, -0.05, (m) => m.scale.set(1, 1.15, 0.9));
-    const ouro = rec.material(0xf5c542);
-    const aro = rec.seguir(new MeshLambertMaterial({ color: 0xf5c542, side: DoubleSide }));
-    parte(g, rec.geo(new CylinderGeometry(0.14, 0.15, 0.06, 20, 1, true)), aro, 0, 0.88, 0);
-    const ponta = rec.geo(new ConeGeometry(0.03, 0.09, 6));
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI * 2;
-      parte(g, ponta, ouro, Math.cos(a) * 0.14, 0.95, Math.sin(a) * 0.14);
-    }
-  },
   victor_leo(rec, g) {
     boneco(rec, g, 0x2e86de, 0xd9a47a, -0.14, 0.78);
     boneco(rec, g, 0xf08a24, 0xc08a62, 0.14, 0.78);
@@ -145,11 +135,19 @@ const CONSTRUTORES: Record<Peao, (rec: Recursos, g: Group) => void> = {
   },
 };
 
-/** Peão provisório: base na cor do jogador e um personagem de brinquedo diferente para cada um dos 7. */
-export function criarPeao(rec: Recursos, tipo: Peao, cor: number): Group {
+/** Peão: base na cor do jogador e o personagem em papelão (a ilustração em pé); sem a imagem, um boneco provisório de formas simples. */
+export function criarPeao(rec: Recursos, tipo: Peao, cor: number, modelos: Modelos = SEM_MODELOS): Group {
   const g = new Group();
   base(rec, g, cor);
-  CONSTRUTORES[tipo](rec, g);
+  const figura = modelos.figuras[tipo];
+  if (figura) {
+    const papelao = criarPapelao(rec, figura, ALTURA_DO_PEAO);
+    papelao.position.y = 0.09;
+    g.add(papelao);
+    g.userData.papelao = papelao;
+  } else {
+    CONSTRUTORES[tipo](rec, g);
+  }
   return g;
 }
 
@@ -160,51 +158,57 @@ export interface Kit {
   predio: BufferGeometry;
   topo: BufferGeometry;
   janela: BufferGeometry;
-  moeda: BufferGeometry;
   parede: Material;
   telhadoMat: Material;
   predioMat: Material;
   janelaMat: Material;
-  moedaMat: Material;
+  /** Modelo 3D da casinha, quando carregou. */
+  modeloCasa: Object3D | null;
+  /** Modelo 3D do condomínio, quando carregou. */
+  modeloCondominio: Object3D | null;
 }
 
-export function criarKit(rec: Recursos): Kit {
+export function criarKit(rec: Recursos, modelos: Modelos = SEM_MODELOS): Kit {
   return {
+    modeloCasa: modelos.casa,
+    modeloCondominio: modelos.condominio,
     casa: rec.geo(new BoxGeometry(0.17, 0.13, 0.17)),
     telhado: rec.geo(new ConeGeometry(0.15, 0.11, 4)),
     predio: rec.geo(new BoxGeometry(0.5, 0.46, 0.2)),
     topo: rec.geo(new BoxGeometry(0.54, 0.05, 0.24)),
     janela: rec.geo(new BoxGeometry(0.06, 0.07, 0.02)),
-    moeda: rec.geo(new CylinderGeometry(0.11, 0.11, 0.035, 16)),
     parede: rec.material(0xfff1d0),
     telhadoMat: rec.material(0xd64035),
     predioMat: rec.material(0x9fb4d6),
     janelaMat: rec.material(0xfff3b0),
-    moedaMat: rec.seguir(new MeshLambertMaterial({ color: 0xf5c542, emissive: 0x6b4a00 })),
   };
 }
 
-/** Casinha de brinquedo: paredes claras e telhado vermelho. */
+/** Casinha de brinquedo: o modelo 3D ou, sem ele, paredes claras e telhado vermelho. */
 export function criarCasinha(kit: Kit): Group {
   const g = new Group();
+  if (kit.modeloCasa) {
+    g.add(kit.modeloCasa.clone());
+    return g;
+  }
   parte(g, kit.casa, kit.parede, 0, 0.065, 0);
   parte(g, kit.telhado, kit.telhadoMat, 0, 0.185, 0, (m) => (m.rotation.y = Math.PI / 4));
   return g;
 }
 
-/** Condomínio: prédio azul com janelinhas e topo vermelho. */
+/** Condomínio: o modelo 3D ou, sem ele, prédio azul com janelinhas e topo vermelho. */
 export function criarCondominio(kit: Kit): Group {
   const g = new Group();
+  if (kit.modeloCondominio) {
+    g.add(kit.modeloCondominio.clone());
+    return g;
+  }
   parte(g, kit.predio, kit.predioMat, 0, 0.23, 0);
   parte(g, kit.topo, kit.telhadoMat, 0, 0.485, 0);
   for (const x of [-0.16, 0, 0.16]) {
     for (const y of [0.14, 0.32]) parte(g, kit.janela, kit.janelaMat, x, y, 0.105);
   }
   return g;
-}
-
-export function criarMoeda(kit: Kit): Mesh {
-  return malha(kit.moeda, kit.moedaMat);
 }
 
 /** Grande de propósito: na tela do celular o tabuleiro inteiro cabe em ~390 px, e o dado precisa ser visto rolando. */

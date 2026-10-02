@@ -71,6 +71,8 @@ export function criarCamaru(ctx: ContextoDoClima): EfeitoDeClima {
     halo: rec.textura(texturaDoHalo()),
     rng: Math.random,
     orcamento: ctx.orcamento,
+    cenario: ctx.cenario,
+    camera: ctx.camera,
     lento: !ctx.orcamento.flashEClarao,
   };
   const partes: ParteDaFesta[] = [

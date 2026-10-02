@@ -12,6 +12,8 @@ export type Passo =
   | { tipo: 'hipoteca'; pos: number; ativa: boolean }
   /** Só segura o olhar da câmera num jogador por um instante (carta, Cadeia, falência). */
   | { tipo: 'destaque'; jogador: JogadorId; motivo: 'carta' | 'cadeia' | 'falencia'; segundos: number }
+  /** A carta sai do monte do centro e vem para a tela; só depois a interface mostra a carta ou a roleta. */
+  | { tipo: 'sacar'; jogador: JogadorId; monte: 'sorte_reves' | 'previsao'; carta: 'sorte' | 'reves' | null }
   /** A roleta gira até o resultado; se a estação mudou, a mesa troca céu, luz e clima. */
   | { tipo: 'roleta'; jogador: JogadorId; resultado: Estacao; anterior: Estacao }
   /** Não anima nada: avisa a interface que a fila chegou neste evento (histórico, avisos e sons entram aqui). */
@@ -25,6 +27,9 @@ export type Passo =
 export function planejar(eventos: Evento[], marcar?: (indice: number) => void): Passo[] {
   const passos: Passo[] = [];
   for (const [indice, ev] of eventos.entries()) {
+    // A carta sai do monte antes de a interface mostrá-la, por isso o passo vem antes do marco do evento.
+    if (ev.tipo === 'carta') passos.push({ tipo: 'sacar', jogador: ev.jogador, monte: 'sorte_reves', carta: ev.carta.tipo });
+    if (ev.tipo === 'roleta') passos.push({ tipo: 'sacar', jogador: ev.jogador, monte: 'previsao', carta: null });
     if (marcar) passos.push({ tipo: 'marco', ao: () => marcar(indice) });
     switch (ev.tipo) {
       case 'dados':

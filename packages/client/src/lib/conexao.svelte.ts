@@ -197,6 +197,7 @@ class Jogo {
     s.on('sala', (sala) => this.receberSala(sala));
     s.on('estado', (pacote) => this.receberEstado(pacote));
     s.on('aviso', (texto) => this.aviso(texto, 'info'));
+    s.on('sala_fechada', (codigo) => this.aoFecharSala(codigo));
 
     if (tipo === 'jogador' && this.token && this.salaSalva && !this.suspenso) this.retomando = true;
 
@@ -667,6 +668,30 @@ class Jogo {
     return lerLocal(CHAVES.telaSala);
   }
 
+  /** Alguém fechou a sala em que este aparelho estava (ou que ele guardava): volta para a tela inicial. */
+  private aoFecharSala(codigo: string): void {
+    if (this.tipo === 'tela') {
+      if (this.telaSala === codigo) this.sairDaTela();
+    } else if (this.sala?.codigo === codigo || this.salaSalva === codigo) {
+      this.esquecerSala();
+    } else {
+      return;
+    }
+    this.aviso(`A partida ${codigo} foi fechada.`, 'info');
+  }
+
+  /** Fecha a sala `codigo` no servidor (apaga a partida salva). Devolve true se fechou. */
+  async fecharSala(codigo: string): Promise<boolean> {
+    const r = await this.pedir('fechar_sala', { sala: codigo });
+    if (!r.ok) {
+      this.aviso(r.erro, 'erro');
+      return false;
+    }
+    // Se este aparelho guardava a partida fechada, não há mais o que retomar.
+    if (this.salaSalva === codigo && !this.sala) this.esquecerSala();
+    return true;
+  }
+
   async listarSalas(): Promise<ResumoSala[]> {
     const r = await this.pedir<{ salas: ResumoSala[] }>('listar_salas');
     return r.ok ? r.salas : [];
@@ -684,10 +709,11 @@ class Jogo {
     this.meuId = tipo === 'tela' ? null : d.meuId;
     if (d.publico) this.semearFeed(d.publico);
     const loteDoDemo = { envolveMe: false, alertou: false };
-    new ApresentacaoDeLote(d.eventos.length, (i) => this.apresentarEvento(d.eventos[i], d.publico, loteDoDemo), () => {}).fim();
+    // No cenário da carta só a mesa 3D reage: a carta grande não abre sozinha, para dar para ver a carta saindo do monte.
+    if (cenario !== 'carta' && cenario !== 'moedas') new ApresentacaoDeLote(d.eventos.length, (i) => this.apresentarEvento(d.eventos[i], d.publico, loteDoDemo), () => {}).fim();
     // Só estes cenários animam na mesa 3D (para revisar a roleta e a face dos dados); os demais seguem parados.
     const publico = d.publico;
-    if (publico && (cenario === 'roleta' || cenario.startsWith('roleta-') || cenario.startsWith('dados-'))) {
+    if (publico && (cenario === 'roleta' || cenario === 'carta' || cenario === 'moedas' || cenario.startsWith('roleta-') || cenario.startsWith('dados-'))) {
       setTimeout(() => this.ouvintesDeLote.forEach((ouvinte) => ouvinte(publico, d.eventos)), 1500);
     }
   }

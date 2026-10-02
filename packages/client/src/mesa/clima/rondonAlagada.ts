@@ -1,12 +1,12 @@
-// Av. Rondon Pacheco alagada: lâmina de água viva, anéis de ondulação, boias, faixa "ALAGOU!" e selo em pé.
+// Av. Rondon Pacheco alagada: lâmina de água viva, anéis de ondulação, boias, faixa "ALAGOU!" boiando.
 import {
   BoxGeometry, BufferAttribute, ConeGeometry, CylinderGeometry, DoubleSide, Group, LineSegments, Mesh, MeshBasicMaterial,
-  MeshPhongMaterial, PlaneGeometry, RingGeometry, Sprite, SpriteMaterial, TorusGeometry, BufferGeometry, LineBasicMaterial,
+  MeshPhongMaterial, PlaneGeometry, RingGeometry, TorusGeometry, BufferGeometry, LineBasicMaterial,
 } from 'three';
 import { CANTO, LARGURA_CASA, TOPO, poseDaCasa } from '../geometria';
 import { Recursos } from '../objetos';
 import { alturaDaOnda, opacidadeDoAnel, PoolDeAneis, raioDoAnel } from './alagamento';
-import { texturaDaFaixa, texturaDoSeloDeClima } from './texturasClima';
+import { texturaDaFaixa } from './texturasClima';
 import type { ContextoDoClima } from './tipos';
 
 const POS_RONDON = 34;
@@ -145,14 +145,6 @@ export function criarRondonAlagada(ctx: ContextoDoClima, rec: Recursos): CenaLoc
   }
   pivo.add(faixa);
 
-  const selo = new Sprite(
-    rec.seguir(new SpriteMaterial({ map: rec.textura(texturaDoSeloDeClima('ALAGADA', '#1769b4', 'onda')), depthTest: false })),
-  );
-  selo.scale.set(1.1, 0.44, 1);
-  selo.position.set(0, 1.8, 0.5);
-  selo.renderOrder = 11;
-  pivo.add(selo);
-
   const grupo = new Group();
   grupo.add(pivo);
 
@@ -203,7 +195,6 @@ export function criarRondonAlagada(ctx: ContextoDoClima, rec: Recursos): CenaLoc
       const pulso = 1 + (reduzido ? 0.02 : 0.05) * Math.sin(t * (reduzido ? 1.5 : 3.2));
       faixa.scale.setScalar(pulso * Math.min(1, 0.3 + enchente * 1.4));
       faixa.position.y = nivel - NIVEL_BAIXO;
-      selo.scale.set(1.1 * pulso, 0.44 * pulso, 1);
     },
   };
 }

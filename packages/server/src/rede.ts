@@ -362,6 +362,24 @@ export function ligarRede(io: Io, g: GerenciadorSalas, opcoes: { cronometro?: bo
       }),
     );
 
+    socket.on('fechar_sala', (dados, ack) =>
+      tratar('fechar_sala', ack, async (responder) => {
+        const codigo = normalizarCodigo(dados?.sala);
+        await g.executar(codigo, () => {
+          const r = g.fecharSala(codigo);
+          if (!r.ok) return responder(r);
+          // Quem estava na sala (jogadores e telas) volta para a tela inicial.
+          for (const outro of io.sockets.sockets.values()) {
+            if (outro.data.sala !== codigo) continue;
+            outro.emit('sala_fechada', codigo);
+            desvincular(outro);
+          }
+          esperaBot.delete(codigo);
+          responder({ ok: true });
+        });
+      }),
+    );
+
     socket.on('disconnect', () => {
       const codigo = socket.data.sala;
       if (!codigo) return;

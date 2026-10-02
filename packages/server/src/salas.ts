@@ -24,13 +24,14 @@ import type {
   PacoteEstado,
   Peao,
   Regras,
+  ResumoSala,
   SalaPublica,
 } from '@bi/shared';
 
 export const MAX_JOGADORES = 6;
 export const MIN_JOGADORES = 2;
 /** Nomes dos bots: cidades vizinhas, para nenhum bot se parecer com uma pessoa real. */
-const NOMES_BOTS = ['Uberaba', 'Araguari', 'Ituiutaba', 'Patos de Minas', 'Monte Carmelo', 'Araxá'];
+const NOMES_BOTS = ['Bot Ana', 'Bot Beto', 'Bot Caio', 'Bot Duda', 'Bot Edu', 'Bot Fabi'];
 /** Letras sem as confusas (I, O, L, U/V parecidas na fonte do celular). */
 const LETRAS_CODIGO = 'ABCDEFGHJKMNPQRSTWXYZ';
 
@@ -178,10 +179,27 @@ export class GerenciadorSalas {
     };
   }
 
-  listar(): { codigo: string; status: SalaPublica['status']; jogadores: number }[] {
+  listar(): ResumoSala[] {
+    const agora = this.agora();
     return [...this.salas.values()]
       .sort((a, b) => b.ultimaAtividade - a.ultimaAtividade)
-      .map((s) => ({ codigo: s.codigo, status: s.status, jogadores: s.jogadores.length }));
+      .map((s) => ({
+        codigo: s.codigo,
+        status: s.status,
+        jogadores: s.jogadores.length,
+        nomes: s.jogadores.map((j) => j.nome),
+        conectados: s.jogadores.filter((j) => !j.bot && j.conectado).length,
+        telaPrincipal: s.telas > 0,
+        paradaHa: Math.max(0, Math.round((agora - s.ultimaAtividade) / 1000)),
+      }));
+  }
+
+  /** Fecha a sala de vez: some da lista e o arquivo salvo é apagado. */
+  fecharSala(codigo: unknown): Ack<{ sala: Sala }> {
+    const sala = this.obter(codigo);
+    if (!sala) return erro(SALA_NAO_ENCONTRADA);
+    this.apagarSala(sala.codigo);
+    return { ok: true, sala };
   }
 
   /** Pacote de estado para um jogador (com o privado dele) ou para a tela principal (sem `jogador`). */

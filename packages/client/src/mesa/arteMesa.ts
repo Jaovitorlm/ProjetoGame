@@ -4,7 +4,7 @@ import type { Recursos } from './objetos';
 
 const PASTA = '/arte/mesa';
 
-/** Endereço da imagem de uma face do dado (valores de 1 a 6; o 1 é o sol da arte). */
+/** Endereço da imagem de uma face do dado (valores de 1 a 6; o 1 é um ponto só, como as outras faces). */
 export function urlDaFaceDoDado(valor: number): string {
   if (!Number.isInteger(valor) || valor < 1 || valor > 6) throw new Error(`Face de dado inválida: ${valor}`);
   return `${PASTA}/dado-${valor}.webp`;

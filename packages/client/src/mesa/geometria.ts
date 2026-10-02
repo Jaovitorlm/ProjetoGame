@@ -12,6 +12,12 @@ export const TOPO = 0.205;
 /** Altura do chão da mesa, em volta do tabuleiro. */
 export const PISO = -0.21;
 
+/** Onde ficam os montes de cartas no centro do tabuleiro (nos cantos do título) e a rotação de cada um. */
+export const MONTES = {
+  sorte_reves: { x: -2.07, z: -2.07, giro: Math.PI / 4 },
+  previsao: { x: 2.07, z: 2.07, giro: Math.PI / 4 },
+} as const;
+
 export interface PoseCasa {
   x: number;
   z: number;

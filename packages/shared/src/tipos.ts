@@ -58,7 +58,6 @@ export type EfeitoCarta =
   | { tipo: 'todos_recebem'; valor: number }
   | { tipo: 'pagar_cada_jogador'; valor: number }
   | { tipo: 'pagar_por_construcao'; casa: number; condominio: number }
-  | { tipo: 'desafio'; ganho: number; perda: number }
   | { tipo: 'habeas_corpus' }
   | { tipo: 'perder_vez' };
 
@@ -116,7 +115,6 @@ export type Peao =
   | 'periquito'
   | 'alexandre_pires'
   | 'grande_otelo'
-  | 'pabllo_vittar'
   | 'victor_leo'
   | 'viola'
   | 'sabia';
@@ -151,20 +149,18 @@ export interface Posse {
   hipotecada: boolean;
 }
 
+/** Licença de construir: quem cai numa propriedade sua pode construir até `restantes` níveis nas suas casas desse grupo, nesta vez. */
+export interface ConstrucaoLiberada {
+  grupo: Grupo;
+  restantes: number;
+}
+
 export interface Divida {
   devedor: JogadorId;
   /** Lista de credores (null = banco). */
   credores: { para: JogadorId | null; valor: number }[];
   /** O que fazer depois de pagar: continuar a vez normalmente. */
   motivo: string;
-}
-
-export interface Votacao {
-  /** Carta de desafio: quem está sendo julgado. */
-  alvo: JogadorId;
-  ganho: number;
-  perda: number;
-  votos: Record<JogadorId, boolean>;
 }
 
 export interface OfertaTroca {
@@ -190,8 +186,6 @@ export type Fase =
   | 'rolar'
   /** Caiu numa casa sem dono: comprar ou recusar (recusar deixa a casa sem dono). */
   | 'decisao_compra'
-  /** Votação da carta de desafio (`votacao`). */
-  | 'votacao'
   /** Alguém deve mais do que tem (`divida`): vender, hipotecar, negociar, pagar ou declarar falência. */
   | 'divida'
   /** Já rolou e resolveu a casa: pode construir, hipotecar, negociar e encerrar a vez. */
@@ -214,7 +208,8 @@ export interface EstadoJogo {
   /** Casa pendente na fase decisao_compra, com preço efetivo (desconto de carta). */
   compraPendente: { pos: number; preco: number } | null;
   divida: Divida | null;
-  votacao: Votacao | null;
+  /** Pode faltar em saves antigos (vale null). */
+  construcaoLiberada?: ConstrucaoLiberada | null;
   propostas: PropostaTroca[];
   /** Ordem dos baralhos (IDs de carta). NUNCA sai do servidor. */
   baralho: string[];
@@ -243,7 +238,6 @@ export type Acao =
   | { tipo: 'hipotecar'; pos: number }
   | { tipo: 'deshipotecar'; pos: number }
   | { tipo: 'incorporar'; pos: number }
-  | { tipo: 'votar'; aprovar: boolean }
   | { tipo: 'pagar_divida' }
   | { tipo: 'declarar_falencia' }
   | { tipo: 'propor_troca'; para: JogadorId; oferece: OfertaTroca; pede: OfertaTroca }

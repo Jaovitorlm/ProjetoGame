@@ -29,7 +29,7 @@ export class Clima {
   constructor(
     private readonly scene: Scene,
     private orcamento: Orcamento,
-    private readonly acoes: Pick<ContextoDoClima, 'piscar' | 'tremer'>,
+    private readonly acoes: Pick<ContextoDoClima, 'piscar' | 'tremer' | 'cenario' | 'figuras' | 'camera'>,
   ) {}
 
   definir(estacao: Estacao): void {

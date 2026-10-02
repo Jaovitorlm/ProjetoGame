@@ -8,6 +8,7 @@ import type { Animador } from './animador';
 import { corDoTom } from './estacoes';
 import { CAMINHO_DA_ARTE_DO_CENTRO, FRACAO_FAIXA_DO_GRUPO, caminhoDaArteDaCasa } from './arteCasas';
 import { CANTO, LADO, LARGURA_CASA, TOPO, poseDaCasa } from './geometria';
+import type { Modelos } from './modelos';
 import { criarCasinha, criarCondominio, criarKit, type Kit, type Recursos } from './objetos';
 import { texturaDaCasa, texturaDaCasaComArte, texturaDaHipoteca, texturaDoCentro, texturaDoCentroComArte, texturaDoSelo } from './texturas';
 import { elasticoSaida } from './trajetoria';
@@ -38,8 +39,9 @@ export class Tabuleiro3D {
     private readonly animador: Animador,
     private readonly velocidade: () => number,
     anisotropia: number,
+    modelos: Modelos,
   ) {
-    this.kit = criarKit(rec);
+    this.kit = criarKit(rec, modelos);
     const tab = new Group();
     scene.add(tab);
     const baseMesa = new Mesh(rec.geo(new BoxGeometry(LADO + 0.4, 0.4, LADO + 0.4)), rec.material(0x5a3a22));

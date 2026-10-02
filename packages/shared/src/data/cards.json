@@ -9,9 +9,9 @@
     }
   },
   {
-    "id": "periquito",
+    "id": "verdao",
     "tipo": "sorte",
-    "texto": "O Periquito é campeão da Série D com o Sabiá lotado! Receba R$ 150.",
+    "texto": "O Verdão é campeão da Série D com o Sabiá lotado! Receba R$ 150.",
     "efeito": {
       "tipo": "receber",
       "valor": 150
@@ -27,12 +27,12 @@
     }
   },
   {
-    "id": "violeiro",
+    "id": "voo_rio",
     "tipo": "sorte",
-    "texto": "Você foi o violeiro número 675 e o recorde de 2017 caiu. Receba R$ 75.",
+    "texto": "Achou passagem barata no voo direto de Uberlândia para o Rio. Economizou: receba R$ 90.",
     "efeito": {
       "tipo": "receber",
-      "valor": 75
+      "valor": 90
     }
   },
   {
@@ -100,22 +100,12 @@
     }
   },
   {
-    "id": "data_center",
+    "id": "startup",
     "tipo": "sorte",
-    "texto": "Anunciaram um data center bilionário na cidade. Receba R$ 200.",
+    "texto": "Sua startup do polo tecnológico recebeu um aporte! Receba R$ 200.",
     "efeito": {
       "tipo": "receber",
       "valor": 200
-    }
-  },
-  {
-    "id": "desafio",
-    "tipo": "sorte",
-    "texto": "Desafio: diga \"Nossa Senhora do Carmo e São Sebastião da Barra de São Pedro de Uberabinha\" sem respirar. Se os outros aprovarem, receba R$ 100; se não, pague R$ 50.",
-    "efeito": {
-      "tipo": "desafio",
-      "ganho": 100,
-      "perda": 50
     }
   },
   {
@@ -142,6 +132,42 @@
     "efeito": {
       "tipo": "receber",
       "valor": 50
+    }
+  },
+  {
+    "id": "show_camaru",
+    "tipo": "sorte",
+    "texto": "Ganhou ingresso do show sertanejo no Camaru. Avance até o Camaru.",
+    "efeito": {
+      "tipo": "avancar",
+      "ate": 38
+    }
+  },
+  {
+    "id": "atacado",
+    "tipo": "sorte",
+    "texto": "Aproveitou a promoção do atacadista e abasteceu a despensa de graça. Receba R$ 60.",
+    "efeito": {
+      "tipo": "receber",
+      "valor": 60
+    }
+  },
+  {
+    "id": "ciclofaixa",
+    "tipo": "sorte",
+    "texto": "Foi de bicicleta pela ciclofaixa do Parque do Sabiá e deixou o carro em casa. Economizou R$ 40 de gasolina.",
+    "efeito": {
+      "tipo": "receber",
+      "valor": 40
+    }
+  },
+  {
+    "id": "patente",
+    "tipo": "sorte",
+    "texto": "O projeto que você ajudou na UFU virou patente! Receba R$ 120.",
+    "efeito": {
+      "tipo": "receber",
+      "valor": 120
     }
   },
   {
@@ -191,12 +217,12 @@
     }
   },
   {
-    "id": "nove_a_um",
+    "id": "assinatura",
     "tipo": "reves",
-    "texto": "Uberabinha perdeu de 9 a 1 para Uberaba (1920). Declare \"vitória moral\" e pague R$ 90.",
+    "texto": "Assinou o streaming para ver o vôlei do Praia Clube e esqueceu de cancelar o teste grátis. Pague R$ 40.",
     "efeito": {
       "tipo": "pagar",
-      "valor": 90
+      "valor": 40
     }
   },
   {
@@ -217,18 +243,18 @@
     }
   },
   {
-    "id": "estado_triangulo",
+    "id": "terminal_sul",
     "tipo": "reves",
-    "texto": "O Estado do Triângulo foi aprovado! Acorde, foi só um sonho. Volte 3 casas.",
+    "texto": "A obra do novo terminal do setor Sul interditou a avenida e você teve de dar a volta. Volte 3 casas.",
     "efeito": {
       "tipo": "voltar",
       "casas": 3
     }
   },
   {
-    "id": "placa_estadio",
+    "id": "ingresso_verdao",
     "tipo": "reves",
-    "texto": "Você mandou fazer uma placa \"Estádio João Havelange\"; em 2015 o nome voltou a ser Parque do Sabiá. Pague R$ 50.",
+    "texto": "Comprou o ingresso do Verdão pelo aplicativo e pagou a taxa de conveniência. Pague R$ 50.",
     "efeito": {
       "tipo": "pagar",
       "valor": 50
@@ -237,7 +263,7 @@
   {
     "id": "touro",
     "tipo": "reves",
-    "texto": "Caiu do touro no rodeio do Camaru. Atendimento no HC-UFU, mas perdeu o show. Fique uma rodada sem jogar.",
+    "texto": "Topou encarar o touro mecânico da etapa de rodeio no Camaru e foi parar no HC-UFU. Fique uma rodada sem jogar.",
     "efeito": {
       "tipo": "perder_vez"
     }
@@ -267,6 +293,33 @@
     "efeito": {
       "tipo": "pagar",
       "valor": 30
+    }
+  },
+  {
+    "id": "dengue",
+    "tipo": "reves",
+    "texto": "Mutirão contra a dengue achou água parada no seu quintal. Pague R$ 50 de multa.",
+    "efeito": {
+      "tipo": "pagar",
+      "valor": 50
+    }
+  },
+  {
+    "id": "entrega_app",
+    "tipo": "reves",
+    "texto": "Pediu o lanche pelo aplicativo de entrega e a taxa mais a gorjeta custaram mais que o lanche. Pague R$ 40.",
+    "efeito": {
+      "tipo": "pagar",
+      "valor": 40
+    }
+  },
+  {
+    "id": "pix_errado",
+    "tipo": "reves",
+    "texto": "Fez um Pix para a chave errada na barraca do Camaru e o estorno não voltou. Pague R$ 60.",
+    "efeito": {
+      "tipo": "pagar",
+      "valor": 60
     }
   }
 ]

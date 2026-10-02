@@ -1,13 +1,13 @@
 // Modo demonstração (?demo=1, ?demo=compra, ...): estado de exemplo montado à mão para revisar telas e tirar screenshots sem servidor.
 import {
-  REGRAS_PADRAO, TABULEIRO, CARTAS, ehCompravel,
+  CARTAS, REGRAS_PADRAO, TABULEIRO, ehCompravel,
   type Estacao, type EstadoPrivado, type EstadoPublico, type Evento, type JogadorId, type Posse, type SalaPublica,
 } from '@bi/shared';
 
 export type CenarioDemo =
-  | 'rolar' | 'compra' | 'votacao' | 'divida' | 'pos' | 'cadeia' | 'fim' | 'lobby' | 'controle' | 'outro'
+  | 'rolar' | 'compra' | 'divida' | 'pos' | 'cadeia' | 'fim' | 'lobby' | 'controle' | 'outro'
   /** Cenários dos cartões de aviso: um evento só, para ver o cartão. */
-  | 'incorporadora' | 'aluguel' | 'preso' | 'roleta';
+  | 'incorporadora' | 'aluguel' | 'preso' | 'roleta' | 'carta' | 'moedas';
 
 export interface PacoteDemo {
   sala: SalaPublica;
@@ -21,7 +21,7 @@ export function montarDemo(cenario: string): PacoteDemo {
   const c = cenario as CenarioDemo;
   const jogadores = [
     { id: 'j1', nome: 'João', peao: 'periquito' as const, cor: '#e4572e', dinheiro: 1240, pos: 6, naCadeia: false, tentativasCadeia: 0, perderVezes: 0, duplasSeguidas: 0, incorporadoraUsada: false, falido: false },
-    { id: 'j2', nome: 'Ana', peao: 'pabllo_vittar' as const, cor: '#2e86de', dinheiro: 980, pos: 27, naCadeia: false, tentativasCadeia: 0, perderVezes: 0, duplasSeguidas: 0, incorporadoraUsada: false, falido: false },
+    { id: 'j2', nome: 'Ana', peao: 'victor_leo' as const, cor: '#2e86de', dinheiro: 980, pos: 27, naCadeia: false, tentativasCadeia: 0, perderVezes: 0, duplasSeguidas: 0, incorporadoraUsada: false, falido: false },
   ];
   const posses: Record<number, Posse> = {};
   for (const casa of TABULEIRO) {
@@ -36,7 +36,6 @@ export function montarDemo(cenario: string): PacoteDemo {
   let fase: EstadoPublico['fase'] = 'rolar';
   let vez = 0;
   let compraPendente: EstadoPublico['compraPendente'] = null;
-  let votacao: EstadoPublico['votacao'] = null;
   let divida: EstadoPublico['divida'] = null;
   let vencedor: string | null = null;
   const eventos: Evento[] = [];
@@ -55,12 +54,6 @@ export function montarDemo(cenario: string): PacoteDemo {
       fase = 'decisao_compra';
       jogadores[0].pos = 8;
       compraPendente = { pos: 8, preco: 100 };
-      break;
-    case 'votacao':
-      fase = 'votacao';
-      vez = 1;
-      votacao = { alvo: 'j2', ganho: 100, perda: 50, votos: {} };
-      eventos.push({ tipo: 'carta', jogador: 'j2', carta: CARTAS.find((x) => x.efeito.tipo === 'desafio') ?? CARTAS[0] });
       break;
     case 'divida':
       fase = 'divida';
@@ -88,6 +81,12 @@ export function montarDemo(cenario: string): PacoteDemo {
     case 'preso':
       eventos.push({ tipo: 'cadeia_entrou', jogador: 'j1' });
       break;
+    case 'moedas':
+      eventos.push({ tipo: 'pagou', de: 'j1', para: 'j2', valor: 300, motivo: 'Aluguel de Umuarama' });
+      break;
+    case 'carta':
+      eventos.push({ tipo: 'carta', jogador: 'j1', carta: CARTAS.find((c) => c.tipo === 'reves') ?? CARTAS[0] });
+      break;
     case 'fim':
       fase = 'fim';
       vencedor = 'j2';
@@ -99,7 +98,7 @@ export function montarDemo(cenario: string): PacoteDemo {
     status: c === 'lobby' ? 'lobby' : c === 'fim' ? 'fim' : 'jogo',
     jogadores: [
       { id: 'j1', nome: 'João', peao: 'periquito', cor: '#e4572e', conectado: true, anfitriao: true },
-      { id: 'j2', nome: 'Ana', peao: 'pabllo_vittar', cor: '#2e86de', conectado: c !== 'outro', anfitriao: false },
+      { id: 'j2', nome: 'Ana', peao: 'victor_leo', cor: '#2e86de', conectado: c !== 'outro', anfitriao: false },
     ],
     regras: { ...REGRAS_PADRAO },
     telaPrincipalAtiva: c === 'controle',
@@ -118,7 +117,6 @@ export function montarDemo(cenario: string): PacoteDemo {
     ultimosDados: dadosDoDemo,
     compraPendente,
     divida,
-    votacao,
     inicio: Date.now() - 23 * 60_000,
     prazoTurno: Date.now() + 95_000,
     vencedor,
@@ -133,7 +131,7 @@ export function montarDemo(cenario: string): PacoteDemo {
     qtdCartasGuardadas: { j1: 1, j2: 0 },
   };
 
-  if (c !== 'votacao') eventos.push({ tipo: 'dados', jogador: 'j1', dados: dadosDoDemo, dupla: false });
+  eventos.push({ tipo: 'dados', jogador: 'j1', dados: dadosDoDemo, dupla: false });
 
   const privado: EstadoPrivado = {
     jogador: 'j1',

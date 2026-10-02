@@ -17,6 +17,12 @@ export interface Orcamento {
   matinhos: number;
   bandeirinhas: number;
   estudantes: number;
+  /** Dia da UFU: folhas de caderno no ar, aviõezinhos, sabiás, nuvens e ícones escolares subindo das casas. */
+  papeis: number;
+  avioes: number;
+  passaros: number;
+  nuvens: number;
+  icones: number;
   /** Gotas extras só sobre a Rondon alagada. */
   gotasRondon: number;
   /** Anéis de ondulação simultâneos na Rondon. */
@@ -46,7 +52,8 @@ export interface Orcamento {
   flashEClarao: boolean;
 }
 
-const BASE = { gotas: 700, poeira: 260, fogos: 90, matinhos: 16, bandeirinhas: 16, estudantes: 8,
+const BASE = { gotas: 700, poeira: 260, fogos: 90, matinhos: 16, bandeirinhas: 16, estudantes: 12,
+  papeis: 110, avioes: 5, passaros: 3, nuvens: 6, icones: 10,
   gotasRondon: 90, aneisRondon: 12, respingos: 20, pocas: 7, faiscas: 36,
   lampadas: 14, confete: 160, luzesMoveis: 4, fogosSimultaneos: 4, baloes: 12, feixes: 4, estrelas: 220, lanternas: 12, faiscasDeFesta: 40,
 };
@@ -64,7 +71,12 @@ export function orcamentoDeParticulas(e: EntradaDoOrcamento): Orcamento {
     fogos: contar(BASE.fogos, 12),
     matinhos: contar(BASE.matinhos, 4),
     bandeirinhas: contar(BASE.bandeirinhas, 6),
-    estudantes: contar(BASE.estudantes, 3),
+    estudantes: contar(BASE.estudantes, 4),
+    papeis: contar(BASE.papeis, 14),
+    avioes: contar(BASE.avioes, 2),
+    passaros: contar(BASE.passaros, 1),
+    nuvens: contar(BASE.nuvens, 3),
+    icones: contar(BASE.icones, 4),
     gotasRondon: contar(BASE.gotasRondon, 14),
     aneisRondon: contar(BASE.aneisRondon, 4),
     respingos: contar(BASE.respingos, 5),

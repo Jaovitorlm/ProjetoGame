@@ -1,6 +1,7 @@
 <script lang="ts">
   import { LISTA_PEOES, PEOES, type Peao } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
+  import PartidasAbertas from './PartidasAbertas.svelte';
 
   let { salaUrl }: { salaUrl: string } = $props();
 
@@ -12,6 +13,11 @@
   let bots = $state(1);
   /** Partida guardada neste aparelho (a identidade fica salva mesmo depois de sair da partida). */
   let salva = $state(jogo.token ? jogo.salaSalva : null);
+  let listaAberta = $state(false);
+  // Se a partida guardada foi fechada (aqui ou em outro aparelho), some o cartão de retomar.
+  $effect(() => {
+    if (!jogo.salaSalva) salva = null;
+  });
 
   const nomeOk = $derived(nome.trim().length > 0);
   const codigoOk = $derived(/^[A-Za-z]{4}$/.test(codigo.trim()));
@@ -121,7 +127,12 @@
   </section>
 
   <a class="btn fantasma largo tela" href="/tela">📺 Usar como tela principal</a>
+  <button class="btn fantasma largo" onclick={() => (listaAberta = true)} disabled={!jogo.conectado}>📋 Partidas abertas</button>
 </main>
+
+{#if listaAberta}
+  <PartidasAbertas aoFechar={() => (listaAberta = false)} />
+{/if}
 
 <style>
   .inicio {

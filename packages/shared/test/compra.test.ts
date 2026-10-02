@@ -35,13 +35,58 @@ describe('compra', () => {
 
 
 describe('construção', () => {
+  // Com a licença de quem acabou de cair numa casa sua (aqui sobram 9 níveis, para os testes das outras regras).
   const comGrupo = (regras: Partial<Regras> = {}) => partida(regras, 2, (e) => {
     for (const pos of [6, 8, 9]) e.posses[pos].dono = 'ana';
+    e.construcaoLiberada = { grupo: 'azul_claro', restantes: 9 };
   });
 
-  it('exige o grupo completo', () => {
+  it('só constrói depois de cair numa casa sua do grupo', () => {
     const s = partida({}, 2, (e) => { e.posses[6].dono = 'ana'; });
-    expect(erro(s, { tipo: 'construir', jogador: 'ana', pos: 6 })).toMatch(/grupo Zona Oeste inteiro/);
+    expect(erro(s, { tipo: 'construir', jogador: 'ana', pos: 6 })).toMatch(/cai numa casa sua do grupo Zona Oeste/);
+  });
+
+  it('não precisa ter o grupo inteiro: com a licença, constrói só com parte do grupo', () => {
+    const s = partida({}, 2, (e) => {
+      e.posses[6].dono = 'ana';
+      e.posses[8].dono = 'beto';
+      e.construcaoLiberada = { grupo: 'azul_claro', restantes: 2 };
+    });
+    expect(ok(s, { tipo: 'construir', jogador: 'ana', pos: 6 }).s.posses[6].construcoes).toBe(1);
+    expect(erro(s, { tipo: 'construir', jogador: 'ana', pos: 8 })).toMatch(/não é sua/);
+  });
+
+  it('cair numa casa sua dá a licença de até 2 níveis, em qualquer casa sua do grupo', () => {
+    const base = partida({}, 2, (e) => {
+      e.posses[6].dono = 'ana';
+      e.posses[9].dono = 'ana';
+      e.posses[8].dono = 'beto';
+    });
+    // 2 + 4 = 6: cai no Luizote de Freitas, que é dela.
+    let s = ok(base, { tipo: 'rolar', jogador: 'ana' }, ctxCom(dados(2, 4))).s;
+    expect(s.construcaoLiberada).toEqual({ grupo: 'azul_claro', restantes: 2 });
+    s = ok(s, { tipo: 'construir', jogador: 'ana', pos: 6 }).s;
+    expect(s.construcaoLiberada?.restantes).toBe(1);
+    // A outra casa dela no grupo também serve (e a do adversário não).
+    s = ok(s, { tipo: 'construir', jogador: 'ana', pos: 9 }).s;
+    expect(s.construcaoLiberada).toBeNull();
+    expect(erro(s, { tipo: 'construir', jogador: 'ana', pos: 6 })).toMatch(/cai numa casa sua/);
+  });
+
+  it('a licença some ao encerrar a vez e ao rolar de novo', () => {
+    const base = partida({}, 2, (e) => { e.posses[6].dono = 'ana'; });
+    const s = ok(base, { tipo: 'rolar', jogador: 'ana' }, ctxCom(dados(2, 4))).s;
+    expect(s.construcaoLiberada).not.toBeNull();
+    expect(ok(s, { tipo: 'encerrar_vez', jogador: 'ana' }).s.construcaoLiberada).toBeNull();
+  });
+
+  it('cair numa casa de outro, numa companhia sua ou numa casa hipotecada não dá licença', () => {
+    const outro = partida({}, 2, (e) => { e.posses[6].dono = 'beto'; });
+    expect(ok(outro, { tipo: 'rolar', jogador: 'ana' }, ctxCom(dados(2, 4))).s.construcaoLiberada).toBeFalsy();
+    const hip = partida({}, 2, (e) => { e.posses[6].dono = 'ana'; e.posses[6].hipotecada = true; });
+    expect(ok(hip, { tipo: 'rolar', jogador: 'ana' }, ctxCom(dados(2, 4))).s.construcaoLiberada).toBeFalsy();
+    const companhia = partida({}, 2, (e) => { e.posses[5].dono = 'ana'; });
+    expect(ok(companhia, { tipo: 'rolar', jogador: 'ana' }, ctxCom(dados(2, 3))).s.construcaoLiberada).toBeFalsy();
   });
 
   it('constrói, cobra e gera evento; só na própria vez', () => {
@@ -86,7 +131,11 @@ describe('construção', () => {
   });
 
   it('Rondon Pacheco não aceita construção nas chuvas', () => {
-    const s = partida({}, 2, (e) => { for (const pos of [31, 32, 34]) e.posses[pos].dono = 'ana'; e.estacao = 'chuvas'; });
+    const s = partida({}, 2, (e) => {
+      for (const pos of [31, 32, 34]) e.posses[pos].dono = 'ana';
+      e.estacao = 'chuvas';
+      e.construcaoLiberada = { grupo: 'verde', restantes: 2 };
+    });
     expect(erro(s, { tipo: 'construir', jogador: 'ana', pos: 34 })).toMatch(/alagada/);
     ok(s, { tipo: 'construir', jogador: 'ana', pos: 31 });
   });

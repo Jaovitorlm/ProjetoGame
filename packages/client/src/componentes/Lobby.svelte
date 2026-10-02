@@ -7,7 +7,7 @@
 
   const LIGA_DESLIGA: { chave: ChaveLiga; titulo: string; explica: string }[] = [
     { chave: 'propriedadesIniciais', titulo: '3 propriedades no início', explica: 'Cada um recebe 3 propriedades sorteadas, pagando o preço de tabela.' },
-    { chave: 'construcaoPorIgual', titulo: 'Construção por igual', explica: 'Só constrói a próxima casa quando o grupo inteiro estiver igual.' },
+    { chave: 'construcaoPorIgual', titulo: 'Construção por igual', explica: 'Só constrói a próxima casa quando as suas casas do grupo estiverem iguais.' },
     { chave: 'aluguelDobroGrupoCompleto', titulo: 'Grupo completo cobra o dobro', explica: 'Aluguel em dobro para grupo completo sem casas.' },
     { chave: 'condominioCom3Casas', titulo: 'Condomínio com 3 casas', explica: 'O condomínio vem depois de 3 casas, em vez de 4.' },
     { chave: 'incorporadora', titulo: 'Incorporadora', explica: 'Com 2 de 3 lotes, compre o terceiro do adversário por 2x o preço (uma vez por partida).' },

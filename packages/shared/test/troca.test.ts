@@ -87,11 +87,4 @@ describe('negociação', () => {
     expect(eventosDo(r.ev, 'troca_recusada')).toHaveLength(1);
     expect(ok(s, { tipo: 'cancelar_troca', jogador: 'ana', id }).s.propostas).toHaveLength(0);
   });
-
-  it('não negocia durante a votação', () => {
-    const s = base();
-    s.fase = 'votacao';
-    s.votacao = { alvo: 'caio', ganho: 100, perda: 50, votos: {} };
-    expect(erro(s, { tipo: 'propor_troca', jogador: 'ana', para: 'beto', oferece: oferta({ dinheiro: 1 }), pede: oferta({}) })).toMatch(/Espere/);
-  });
 });

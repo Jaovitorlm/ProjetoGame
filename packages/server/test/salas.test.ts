@@ -25,6 +25,24 @@ function salaCom2(opcoes: { agora?: () => number } = {}) {
   return { ...ctx, sala: a.sala, anfitriao: a.jogador, segundo: b.jogador };
 }
 
+describe('partidas abertas', () => {
+  it('a lista traz nomes, quem está conectado e há quanto tempo parou', () => {
+    let agora = 1_000_000;
+    const { g, sala } = salaCom2({ agora: () => agora });
+    agora += 125_000;
+    const [resumo] = g.listar();
+    expect(resumo).toMatchObject({ codigo: sala.codigo, status: 'lobby', jogadores: 2, nomes: ['João', 'Maria'], telaPrincipal: false, paradaHa: 125 });
+  });
+
+  it('fechar a sala apaga da lista e do disco; código inexistente dá erro', () => {
+    const { g, sala, apagados } = salaCom2();
+    expect(g.fecharSala(sala.codigo.toLowerCase()).ok).toBe(true);
+    expect(g.listar()).toEqual([]);
+    expect(apagados).toContain(sala.codigo);
+    expect(g.fecharSala(sala.codigo).ok).toBe(false);
+  });
+});
+
 describe('lobby', () => {
   it('cria sala com código de 4 letras, anfitrião, token forte e regras padrão', () => {
     const { g, salvos } = novo();
@@ -77,7 +95,7 @@ describe('lobby', () => {
     expect(g.entrarSala('ZZZZ', 'A', 'viola').ok).toBe(false);
     const a = g.criarSala('P1', 'periquito');
     if (!a.ok) throw new Error();
-    const peoes = ['alexandre_pires', 'grande_otelo', 'sabia', 'pabllo_vittar', 'victor_leo'] as const;
+    const peoes = ['alexandre_pires', 'grande_otelo', 'sabia', 'victor_leo', 'viola'] as const;
     peoes.forEach((p, i) => expect(g.entrarSala(a.sala.codigo, `P${i + 2}`, p).ok).toBe(true));
     const r = g.entrarSala(a.sala.codigo, 'P7', 'viola');
     expect(r.ok).toBe(false);

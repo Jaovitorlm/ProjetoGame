@@ -19,10 +19,9 @@
   import PainelPrivado from './PainelPrivado.svelte';
   import Placar from './Placar.svelte';
   import Tabuleiro from './Tabuleiro.svelte';
-  import Votacao from './Votacao.svelte';
 
   type Aberto = 'casa' | 'negociar' | 'jogadores' | 'historico' | 'estacoes' | 'carteira' | 'menu';
-  type Automatico = 'votacao' | 'divida';
+  type Automatico = 'divida';
 
   const pub = $derived(jogo.publico!);
   const daVez = $derived(pub.jogadores[pub.vez]);
@@ -42,18 +41,16 @@
   /** Mesa 3D ou modo controle: as duas telas ocupam a altura toda e têm a mão de cartas embaixo. */
   const palco = $derived(mesa3d || modoControle);
   let chipDinheiro = $state<HTMLElement | null>(null);
-  /** Chave do painel automático que o jogador minimizou; uma votação ou dívida nova reabre sozinha. */
+  /** Chave do painel automático que o jogador minimizou; uma dívida nova reabre sozinha. */
   let chaveMinimizada = $state<string | null>(null);
 
-  // A votação abre sozinha para todos; a dívida, só para quem deve.
+  // A dívida abre sozinha, só para quem deve.
   const automatico = $derived.by((): Automatico | null => {
-    if (pub.fase === 'votacao' && pub.votacao) return 'votacao';
     if (pub.fase === 'divida' && pub.divida?.devedor === jogo.meuId) return 'divida';
     return null;
   });
 
   const chaveAutomatico = $derived.by((): string | null => {
-    if (automatico === 'votacao') return `votacao:${pub.votacao?.alvo}`;
     if (automatico === 'divida') return `divida:${pub.divida?.motivo}`;
     return null;
   });
@@ -62,7 +59,7 @@
   const mostrarAutomatico = $derived(automatico !== null && !minimizado && aberto === null);
   const rotuloAutomatico = $derived(
     automatico && minimizado
-      ? { votacao: '🗳️ Votar no desafio', divida: '⚠️ Resolver dívida' }[automatico]
+      ? '⚠️ Resolver dívida'
       : null,
   );
 
@@ -91,6 +88,25 @@
       const era = compraAberta;
       compraAberta = null;
       if (aberto === 'casa' && casaAberta === era) aberto = null;
+    }
+  });
+
+  /** Caí numa casa minha e ganhei a licença de construir: a carta dela abre sozinha com o botão de construir. */
+  const construirAoCair = $derived.by(() => {
+    const lib = pub.construcaoLiberada;
+    const eu = daVez;
+    if (!lib || !eu || eu.id !== jogo.meuId) return null;
+    const posse = pub.posses[eu.pos];
+    return posse?.dono === eu.id && TABULEIRO[eu.pos].grupo === lib.grupo ? `${eu.pos}:${pub.ultimosDados?.join(',') ?? ''}` : null;
+  });
+  let construirAberto: string | null = null;
+  $effect(() => {
+    const chave = construirAoCair;
+    if (chave !== null && construirAberto !== chave) {
+      construirAberto = chave;
+      if (aberto === null || aberto === 'casa') abrirCasa(daVez!.pos);
+    } else if (chave === null) {
+      construirAberto = null;
     }
   });
 
@@ -124,9 +140,12 @@
     jogo.pedirPainel = null;
   });
 
-  function falhaNaMesa() {
+  function falhaNaMesa(erro?: unknown) {
     mesaFalhou = true;
-    jogo.aviso('Não deu para montar a mesa 3D neste aparelho. Mostrando a grade.', 'info');
+    console.error('Mesa 3D:', erro);
+    // O motivo vai junto no aviso: sem ele não dá para saber o que o aparelho não aguentou.
+    const motivo = erro instanceof Error ? erro.message : erro ? String(erro) : '';
+    jogo.aviso(`Não deu para montar a mesa 3D neste aparelho${motivo ? ` (${motivo.slice(0, 90)})` : ''}. Mostrando a grade.`, 'info');
   }
 </script>
 
@@ -257,11 +276,7 @@
 {/if}
 
 {#if mostrarAutomatico}
-  {#if automatico === 'votacao'}
-    <Votacao aoMinimizar={minimizar} />
-  {:else if automatico === 'divida'}
-    <Divida aoMinimizar={minimizar} aoNegociar={() => (aberto = 'negociar')} />
-  {/if}
+  <Divida aoMinimizar={minimizar} aoNegociar={() => (aberto = 'negociar')} />
 {/if}
 
 <style>

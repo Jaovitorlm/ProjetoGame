@@ -70,11 +70,6 @@ export function acoesDisponiveis(estado: EstadoJogo | EstadoPublico, jogador: Jo
       if (p.dinheiro >= estado.compraPendente.preco) acoes.push('comprar');
       acoes.push('recusar_compra');
       break;
-    case 'votacao': {
-      const V = estado.votacao;
-      if (V && V.alvo !== p.id && !(p.id in V.votos)) acoes.push('votar');
-      break;
-    }
     case 'divida': {
       const d = estado.divida;
       if (!d || d.devedor !== p.id) break;
@@ -90,10 +85,9 @@ export function acoesDisponiveis(estado: EstadoJogo | EstadoPublico, jogador: Jo
       break;
   }
 
-  const podeNegociar = estado.fase !== 'votacao';
-  if (podeNegociar && estado.jogadores.some((q, i) => i !== j && !q.falido)) acoes.push('propor_troca');
+  if (estado.jogadores.some((q, i) => i !== j && !q.falido)) acoes.push('propor_troca');
   if ('propostas' in estado) {
-    if (podeNegociar && estado.propostas.some((t) => t.para === p.id)) acoes.push('aceitar_troca');
+    if (estado.propostas.some((t) => t.para === p.id)) acoes.push('aceitar_troca');
     if (estado.propostas.some((t) => t.para === p.id)) acoes.push('recusar_troca');
     if (estado.propostas.some((t) => t.de === p.id)) acoes.push('cancelar_troca');
   }

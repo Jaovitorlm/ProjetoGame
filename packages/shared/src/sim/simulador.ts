@@ -4,7 +4,6 @@
 import type { Contexto, EstadoJogo, Evento, Regras } from '../tipos';
 import { ESTACOES, LISTA_ESTACOES } from '../meta';
 import { aplicarAcao, criarPartida } from '../motor/nucleo';
-import { grupoCompleto } from '../motor/regras';
 import { casasDoGrupo, CARTAS, POSICOES_COMPRAVEIS, TABULEIRO } from '../motor/tabuleiro';
 import { jogadaDoBot, minhas } from './bot';
 import { REGRAS_PADRAO } from '../tipos';
@@ -15,7 +14,7 @@ const LIMITE_ACOES = 20_000;
 
 // Validação do estado
 
-const FASES = new Set(['rolar', 'decisao_compra', 'votacao', 'divida', 'pos_rolagem', 'fim']);
+const FASES = new Set(['rolar', 'decisao_compra', 'divida', 'pos_rolagem', 'fim']);
 
 function problemas(s: EstadoJogo): string[] {
   const erros: string[] = [];
@@ -26,7 +25,6 @@ function problemas(s: EstadoJogo): string[] {
   }
   if (!FASES.has(s.fase)) erros.push(`fase impossível: ${s.fase}`);
   if ((s.fase === 'decisao_compra') !== !!s.compraPendente) erros.push('compraPendente fora da fase');
-  if ((s.fase === 'votacao') !== !!s.votacao) erros.push('votação fora da fase');
   if ((s.fase === 'divida') !== !!s.divida) erros.push('dívida fora da fase');
   if (s.fase !== 'fim' && s.jogadores[s.vez].falido) erros.push('vez de jogador falido');
   if (s.fase !== 'fim' && s.jogadores.filter((j) => !j.falido).length < 2) erros.push('partida devia ter acabado');
@@ -35,8 +33,8 @@ function problemas(s: EstadoJogo): string[] {
     const casa = TABULEIRO[pos];
     if (posse.construcoes < 0 || posse.construcoes > 5) erros.push(`construções inválidas em ${casa.nome}`);
     if (posse.construcoes > 0) {
-      if (casa.tipo !== 'propriedade' || !posse.dono || !grupoCompleto(s, casa.grupo!, posse.dono)) erros.push(`construção sem grupo completo em ${casa.nome}`);
-      else if (casasDoGrupo(casa.grupo!).some((q) => s.posses[q].hipotecada)) erros.push(`construção com hipoteca no grupo de ${casa.nome}`);
+      // Falência e troca podem juntar, na mão de um jogador, casas com construção e outras hipotecadas do mesmo grupo: isso vale.
+      if (casa.tipo !== 'propriedade' || !posse.dono) erros.push(`construção em casa que não aceita ${casa.nome}`);
     }
     if (!posse.dono && (posse.construcoes || posse.hipotecada)) erros.push(`casa sem dono com construção ou hipoteca: ${casa.nome}`);
   }

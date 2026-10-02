@@ -57,7 +57,17 @@ describe('planejar', () => {
       { tipo: 'roleta', jogador: 'a', resultado: 'chuvas', anterior: 'seco' },
       { tipo: 'estacao', estacao: 'chuvas' },
     ]);
-    expect(passos).toEqual([{ tipo: 'roleta', jogador: 'a', resultado: 'chuvas', anterior: 'seco' }]);
+    expect(passos).toEqual([
+      { tipo: 'sacar', jogador: 'a', monte: 'previsao', carta: null },
+      { tipo: 'roleta', jogador: 'a', resultado: 'chuvas', anterior: 'seco' },
+    ]);
+  });
+
+  it('a carta sai do monte antes de a interface mostrá-la (o passo vem antes do marco)', () => {
+    const carta = { id: 'x', tipo: 'reves', texto: 't', efeito: { tipo: 'pagar', valor: 1 } } as const;
+    const passos = planejar([{ tipo: 'carta', jogador: 'a', carta }], () => {});
+    expect(passos.map((p) => p.tipo)).toEqual(['sacar', 'marco', 'destaque']);
+    expect(passos[0]).toMatchObject({ monte: 'sorte_reves', carta: 'reves' });
   });
 
   it('uma compra vira dono novo e moedas para o banco', () => {

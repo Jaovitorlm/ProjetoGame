@@ -50,6 +50,17 @@ export function seloEstacao(estado: EstadoLeitura, pos: number): string | null {
   return tom ? SELOS[tom] : null;
 }
 
+/** Quantos níveis de construção cada lote do grupo, que seja de `dono`, tem (para a construção e a venda por igual). */
+function niveisDoDono(estado: EstadoLeitura, grupo: Grupo, dono: JogadorId): number[] {
+  return casasDoGrupo(grupo).filter((p) => estado.posses[p].dono === dono).map((p) => nivel(estado.posses[p].construcoes, estado.regras));
+}
+
+/** Níveis de construção que a licença atual ainda permite no grupo (0 se não há licença). */
+export function niveisLiberados(estado: EstadoLeitura, grupo: Grupo): number {
+  const lib = estado.construcaoLiberada;
+  return lib && lib.grupo === grupo ? lib.restantes : 0;
+}
+
 export function grupoCompleto(s: EstadoLeitura, grupo: Grupo, dono: JogadorId): boolean {
   return casasDoGrupo(grupo).every((p) => s.posses[p]?.dono === dono);
 }
@@ -132,10 +143,6 @@ function dadosCasa(estado: EstadoLeitura, j: number, pos: number) {
   return { casa, posse, jog };
 }
 
-function niveisGrupo(estado: EstadoLeitura, grupo: Grupo): number[] {
-  return casasDoGrupo(grupo).map((p) => nivel(estado.posses[p].construcoes, estado.regras));
-}
-
 // As funções "erro..." devolvem a mensagem de erro em português ou null se a ação é válida.
 // Não checam vez nem fase (isso fica com quem chama).
 
@@ -144,13 +151,13 @@ export function erroConstruir(estado: EstadoLeitura, j: number, pos: number): st
   if (!casa || casa.tipo !== 'propriedade') return 'Só dá para construir em bairros e avenidas.';
   if (posse.dono !== jog.id) return `${casa.nome} não é sua.`;
   const grupo = casa.grupo!;
-  if (!grupoCompleto(estado, grupo, jog.id)) return `Para construir, você precisa ter o grupo ${GRUPOS[grupo].nome} inteiro.`;
-  if (casasDoGrupo(grupo).some((p) => estado.posses[p].hipotecada)) return 'Tem casa hipotecada nesse grupo. Pague a hipoteca antes de construir.';
+  if (niveisLiberados(estado, grupo) <= 0) return `Só dá para construir quando você cai numa casa sua do grupo ${GRUPOS[grupo].nome}.`;
+  if (casasDoGrupo(grupo).some((p) => estado.posses[p].dono === jog.id && estado.posses[p].hipotecada)) return 'Tem casa hipotecada nesse grupo. Pague a hipoteca antes de construir.';
   if (posse.construcoes === 5) return `${casa.nome} já tem condomínio, não cabe mais nada, sô.`;
   if (estado.estacao === 'chuvas' && pos === POS.rondon) return 'A Rondon Pacheco está alagada: não aceita construção durante as chuvas.';
   if (estado.regras.construcaoPorIgual) {
     const meu = nivel(posse.construcoes, estado.regras);
-    if (meu > Math.min(...niveisGrupo(estado, grupo))) return 'Construção por igual: construa primeiro nas outras casas do grupo.';
+    if (meu > Math.min(...niveisDoDono(estado, grupo, jog.id))) return 'Construção por igual: construa primeiro nas outras casas suas do grupo.';
   }
   if (jog.dinheiro < casa.construcao!) return `Dinheiro insuficiente: cada construção em ${casa.nome} custa ${rs(casa.construcao!)}.`;
   return null;
@@ -163,7 +170,7 @@ export function erroVenderConstrucao(estado: EstadoLeitura, j: number, pos: numb
   if (posse.construcoes === 0) return `${casa.nome} não tem construção para vender.`;
   if (estado.regras.construcaoPorIgual) {
     const meu = nivel(posse.construcoes, estado.regras);
-    if (meu < Math.max(...niveisGrupo(estado, casa.grupo!))) return 'Venda por igual: venda primeiro nas casas do grupo que têm mais construções.';
+    if (meu < Math.max(...niveisDoDono(estado, casa.grupo!, jog.id))) return 'Venda por igual: venda primeiro nas suas casas do grupo que têm mais construções.';
   }
   return null;
 }
@@ -173,8 +180,8 @@ export function erroHipotecar(estado: EstadoLeitura, j: number, pos: number): st
   if (!ehCompravel(casa) || !posse) return 'Essa casa não pode ser hipotecada.';
   if (posse.dono !== jog.id) return `${casa.nome} não é sua.`;
   if (posse.hipotecada) return `${casa.nome} já está hipotecada.`;
-  if (casa.tipo === 'propriedade' && casasDoGrupo(casa.grupo!).some((p) => estado.posses[p].construcoes > 0)) {
-    return 'Venda as construções do grupo antes de hipotecar.';
+  if (casa.tipo === 'propriedade' && casasDoGrupo(casa.grupo!).some((p) => estado.posses[p].dono === jog.id && estado.posses[p].construcoes > 0)) {
+    return 'Venda as construções suas desse grupo antes de hipotecar.';
   }
   return null;
 }
@@ -197,6 +204,7 @@ export function erroIncorporar(estado: EstadoLeitura, j: number, pos: number): s
   const grupo = casasDoGrupo(casa.grupo!);
   if (grupo.length !== 3) return 'A Incorporadora só vale para grupos de 3 lotes.';
   if (!posse.dono || posse.dono === jog.id) return 'A Incorporadora só compra lote que é de um adversário.';
+  if (posse.construcoes > 0) return 'A Incorporadora não compra lote com construção.';
   if (!grupo.filter((p) => p !== pos).every((p) => estado.posses[p].dono === jog.id)) {
     return 'Para usar a Incorporadora, você precisa ter os outros 2 lotes do grupo.';
   }

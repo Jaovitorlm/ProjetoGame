@@ -109,7 +109,7 @@
           {/snippet}
         </Tabuleiro>
       {:else}
-        <Mesa3D layout="tela" aoFalhar={() => (mesaFalhou = true)} />
+        <Mesa3D layout="tela" aoFalhar={(erro) => { console.error('Mesa 3D:', erro); mesaFalhou = true; }} />
       {/if}
     </div>
     <aside class="lateral">

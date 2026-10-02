@@ -60,64 +60,6 @@ export function texturaDaFaixa(texto: string): CanvasTexture {
   return comoTextura(canvas);
 }
 
-function desenharOnda(ctx: CanvasRenderingContext2D, x: number, y: number, largura: number): void {
-  ctx.beginPath();
-  for (let i = 0; i <= 24; i++) {
-    const px = x + (i / 24) * largura;
-    const py = y + Math.sin((i / 24) * Math.PI * 4) * 6;
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
-  }
-  ctx.stroke();
-}
-
-function desenharRaioRiscado(ctx: CanvasRenderingContext2D, cx: number, cy: number): void {
-  ctx.fillStyle = '#ffd400';
-  ctx.beginPath();
-  ctx.moveTo(cx + 6, cy - 34);
-  ctx.lineTo(cx - 18, cy + 4);
-  ctx.lineTo(cx - 2, cy + 4);
-  ctx.lineTo(cx - 10, cy + 34);
-  ctx.lineTo(cx + 20, cy - 8);
-  ctx.lineTo(cx + 3, cy - 8);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = '#ff4a3d';
-  ctx.lineWidth = 8;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(cx - 26, cy - 32);
-  ctx.lineTo(cx + 28, cy + 32);
-  ctx.stroke();
-}
-
-type Icone = 'onda' | 'raio';
-
-/** Etiqueta em pé: pílula colorida com ícone à esquerda e a palavra à direita. */
-export function texturaDoSeloDeClima(texto: string, cor: string, icone: Icone): CanvasTexture {
-  const { canvas, ctx } = canvasEContexto(320, 128);
-  ctx.fillStyle = cor;
-  ctx.beginPath();
-  ctx.roundRect(8, 8, 304, 112, 52);
-  ctx.fill();
-  ctx.strokeStyle = '#fff';
-  ctx.lineWidth = 7;
-  ctx.stroke();
-  if (icone === 'onda') {
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 7;
-    ctx.lineCap = 'round';
-    desenharOnda(ctx, 32, 44, 56);
-    desenharOnda(ctx, 32, 64, 56);
-    desenharOnda(ctx, 32, 84, 56);
-  } else {
-    desenharRaioRiscado(ctx, 62, 64);
-  }
-  ctx.fillStyle = '#fff';
-  escrever(ctx, texto, 196, 68, 46, 190);
-  return comoTextura(canvas);
-}
-
 /** Brilho redondo que some nas bordas (a cor vem do material do sprite). */
 export function texturaDoHalo(): CanvasTexture {
   const { canvas, ctx } = canvasEContexto(64, 64);

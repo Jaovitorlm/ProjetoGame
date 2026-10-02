@@ -1,8 +1,9 @@
 // Lógica pura da festa do Camaru: ritmo, piscar das lâmpadas, trajetórias das luzes, agenda e física dos fogos, confete. Sem WebGL.
-import type { Texture } from 'three';
+import type { Object3D, Texture } from 'three';
 import { LADO } from '../geometria';
 import type { Recursos } from '../objetos';
 import type { Orcamento } from './orcamento';
+import type { ContextoDoClima } from './tipos';
 
 export type Rng = () => number;
 
@@ -19,6 +20,8 @@ export interface KitDaFesta {
   halo: Texture;
   rng: Rng;
   orcamento: Orcamento;
+  cenario: ContextoDoClima['cenario'];
+  camera: Object3D;
   /** Efeitos reduzidos: piscar lento e suave. */
   lento: boolean;
 }

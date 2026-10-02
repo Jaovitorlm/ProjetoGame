@@ -158,14 +158,16 @@ export function duracaoDaAnimacao(ev: Evento): number {
     case 'moveu':
       return ev.direto ? 600 : Math.min(ev.passos, 12) * 250;
     case 'roleta':
-      return 4000;
+      return 4950;
     case 'carta':
+      return 1950;
     case 'cadeia_entrou':
       return 1000;
     case 'pagou':
     case 'recebeu':
     case 'passou_inicio':
     case 'comprou':
+      return 1600;
     case 'incorporou':
     case 'construiu':
       return 600;

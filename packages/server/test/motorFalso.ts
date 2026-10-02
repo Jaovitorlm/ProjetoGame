@@ -26,7 +26,6 @@ export function estadoFalso(jogadores: JogadorInicial[], regras: Regras = REGRAS
     ultimosDados: null,
     compraPendente: null,
     divida: null,
-    votacao: null,
     propostas: [],
     baralho: ['SEGREDO-1', 'SEGREDO-2'],
     cartasGuardadas: Object.fromEntries(jogadores.map((j) => [j.id, [`carta-de-${j.id}`]])),

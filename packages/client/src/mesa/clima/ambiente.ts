@@ -1,6 +1,6 @@
 // Céu, luzes, neblina e chão da mesa. Muda suavemente para o ambiente da estação atual.
 import {
-  AmbientLight, Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshBasicMaterial, MeshLambertMaterial,
+  AmbientLight, Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshLambertMaterial,
   PlaneGeometry, RepeatWrapping, type Scene,
 } from 'three';
 import type { Estacao } from '@bi/shared';
@@ -23,7 +23,7 @@ export class Ambiente {
   private readonly luzAmbiente = new HemisphereLight(0xffffff, 0x886644, 1);
   private readonly luzDoSol = new DirectionalLight(0xffffff, 3);
   private readonly materialDoChao: MeshLambertMaterial;
-  private readonly materialRachado: MeshBasicMaterial;
+  private readonly materialRachado: MeshLambertMaterial;
 
   constructor(scene: Scene, rec: Recursos) {
     scene.background = this.corCeu;
@@ -44,9 +44,11 @@ export class Ambiente {
 
     const rachaduras = rec.textura(texturaDoChao());
     rachaduras.wrapS = rachaduras.wrapT = RepeatWrapping;
-    rachaduras.repeat.set(10, 10);
-    this.materialRachado = rec.seguir(new MeshBasicMaterial({ map: rachaduras, transparent: true, opacity: 0, depthWrite: false }));
+    rachaduras.repeat.set(14, 14);
+    // Com luz e sombra, como o resto da mesa: a terra rachada recebe a cor da luz da estação.
+    this.materialRachado = rec.seguir(new MeshLambertMaterial({ map: rachaduras, transparent: true, opacity: 0, depthWrite: false }));
     const chaoRachado = new Mesh(geometria, this.materialRachado);
+    chaoRachado.receiveShadow = true;
     chaoRachado.rotation.x = -Math.PI / 2;
     chaoRachado.position.y = -0.205;
     scene.add(chao, chaoRachado);

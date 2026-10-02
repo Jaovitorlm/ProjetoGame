@@ -10,6 +10,8 @@ export const CARTAS_POR_ID: Record<string, Carta> = Object.fromEntries(CARTAS.ma
 export const NUM_CASAS = 40;
 export const POS_CADEIA = 10;
 export const FIANCA = 50;
+/** Níveis de construção que cair numa propriedade sua libera (nas suas casas desse grupo). */
+export const NIVEIS_POR_VISITA = 2;
 export const ID_HABEAS_CORPUS = 'habeas_corpus';
 
 /** Casas citadas pelos efeitos das estações. */

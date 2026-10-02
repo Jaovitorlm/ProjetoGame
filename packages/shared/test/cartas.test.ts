@@ -10,10 +10,10 @@ function tirar(carta: string, n = 2, ajuste?: (s: ReturnType<typeof partida>) =>
 
 describe('cartas de Sorte ou Revés', () => {
   it('receber: dinheiro do banco e evento com a carta inteira', () => {
-    const { s, ev } = tirar('data_center');
+    const { s, ev } = tirar('startup');
     expect(jog(s, 'ana').dinheiro).toBe(1700);
-    expect(eventosDo(ev, 'carta')[0].carta).toEqual(CARTAS.find((c) => c.id === 'data_center'));
-    expect(s.baralho).not.toContain('data_center');
+    expect(eventosDo(ev, 'carta')[0].carta).toEqual(CARTAS.find((c) => c.id === 'startup'));
+    expect(s.baralho).not.toContain('startup');
     expect(s.fase).toBe('rolar'); // tirou dupla
   });
 
@@ -41,7 +41,7 @@ describe('cartas de Sorte ou Revés', () => {
   });
 
   it('voltar 3 casas: sem honorários e resolve a casa', () => {
-    const { s, ev } = tirar('estado_triangulo');
+    const { s, ev } = tirar('terminal_sul');
     expect(jog(s, 'ana').pos).toBe(39);
     expect(eventosDo(ev, 'passou_inicio')).toHaveLength(0);
     expect(eventosDo(ev, 'moveu')[1]).toMatchObject({ de: 2, para: 39, passos: -3 });
@@ -88,22 +88,5 @@ describe('cartas de Sorte ou Revés', () => {
     const r = ok(s, { tipo: 'encerrar_vez', jogador: 'beto' });
     expect(eventosDo(r.ev, 'perdeu_vez')[0].jogador).toBe('ana');
     expect(r.s.jogadores[r.s.vez].id).toBe('beto');
-  });
-
-  it('desafio: os outros votam; empate aprova', () => {
-    let s = tirar('desafio', 3).s;
-    expect(s.fase).toBe('votacao');
-    expect(erro(s, { tipo: 'votar', jogador: 'ana', aprovar: true })).toMatch(/não vota/);
-    s = ok(s, { tipo: 'votar', jogador: 'beto', aprovar: true }).s;
-    expect(erro(s, { tipo: 'votar', jogador: 'beto', aprovar: true })).toMatch(/já votou/);
-    s = ok(s, { tipo: 'votar', jogador: 'caio', aprovar: false }).s;
-    expect(jog(s, 'ana').dinheiro).toBe(1600);
-    expect(s.fase).toBe('rolar');
-  });
-
-  it('desafio reprovado paga a perda', () => {
-    let s = tirar('desafio').s;
-    s = ok(s, { tipo: 'votar', jogador: 'beto', aprovar: false }).s;
-    expect(jog(s, 'ana').dinheiro).toBe(1450);
   });
 });

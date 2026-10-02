@@ -142,6 +142,18 @@ describe('salas pela rede', () => {
     expect(lista.ok && lista.salas.some((x) => x.codigo === criada.sala && x.jogadores === 2)).toBe(true);
   });
 
+  it('fechar a sala avisa quem estava nela e some da lista', async () => {
+    const s = await subir();
+    const { a, b, codigo } = await salaCom2(s);
+    const aviso = new Promise<string>((resolver) => a.once('sala_fechada', resolver));
+    const r = await b.emitWithAck('fechar_sala', { sala: codigo });
+    expect(r.ok).toBe(true);
+    expect(await aviso).toBe(codigo);
+    const lista = await b.emitWithAck('listar_salas');
+    expect(lista.ok && lista.salas.some((x) => x.codigo === codigo)).toBe(false);
+    expect((await b.emitWithAck('fechar_sala', { sala: codigo })).ok).toBe(false);
+  });
+
   it('tela principal liga telaPrincipalAtiva e desliga quando desconecta', async () => {
     const s = await subir();
     const { a, codigo } = await salaCom2(s);

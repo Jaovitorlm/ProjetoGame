@@ -69,10 +69,15 @@ try:
                 if pg.locator('.fundo-carta').count(): pg.locator('.fundo-carta').click()
                 if pg.locator('.fundo-roleta').count(): pg.locator('.fundo-roleta').click()
                 # A carta da casa abre sozinha na decisão de compra e cobre a barra: decide por ela.
-                for rotulo in ('Comprar por', 'Seguir sem comprar', 'Não comprar', 'Desistir', '👍 Aprovar'):
-                    btn = pg.get_by_role('button', name=rotulo)
-                    if btn.count() and btn.first.is_enabled():
-                        btn.first.click(); pg.wait_for_timeout(300); return True
+                # Ao cair numa casa própria a carta também abre sozinha, com o botão de construir: o teste só a fecha.
+                for rotulo in ('Comprar por', 'Seguir sem comprar', 'Não comprar', 'Desistir', '👍 Aprovar', 'Fechar'):
+                    try:
+                        btn = pg.get_by_role('button', name=rotulo, exact=(rotulo == 'Fechar'))
+                        if btn.count() and btn.first.is_enabled(timeout=800):
+                            btn.first.click(timeout=2000); pg.wait_for_timeout(300); return True
+                    except Exception:
+                        # O botão sumiu entre olhar e clicar (o estado novo entrou): o laço tenta de novo.
+                        continue
             pg = quem_joga()
             if not pg: return False
             botoes = pg.locator('.barra .principais .btn:not([disabled])')
@@ -116,6 +121,18 @@ try:
         checar(a.locator('.mesa').count() == 0 and b.locator('.mesa').count() == 0, 'com tela principal: celulares sem tabuleiro (modo controle)')
         checar(a.locator('.dado.animar').count() == 0, 'modo controle: dados sem animação')
 
+        # O aviso some sozinho e o laço abaixo pode demorar entre uma olhada e outra: um observador guarda tudo que apareceu.
+        for pagina in (a, b):
+            pagina.evaluate("""() => {
+                window.__avisos = [];
+                new MutationObserver(() => {
+                    for (const el of document.querySelectorAll('.toast')) {
+                        const t = el.innerText;
+                        if (t && !window.__avisos.includes(t)) window.__avisos.push(t);
+                    }
+                }).observe(document.body, { childList: true, subtree: true, characterData: true });
+            }""")
+
         # Joga até alguém girar a roleta (Previsão do Tempo).
         viu_roleta = False
         for i in range(450):
@@ -128,7 +145,7 @@ try:
                 # O resumo no celular vem da estimativa da animação da tela grande: pode chegar um pouco depois do aviso dela.
                 toasts = []
                 for _ in range(40):
-                    toasts = a.locator('.toast').all_inner_texts() + b.locator('.toast').all_inner_texts()
+                    toasts = a.evaluate('window.__avisos') + b.evaluate('window.__avisos')
                     if any('Roleta' in t for t in toasts): break
                     a.wait_for_timeout(250)
                 checar(any('Roleta' in t for t in toasts), f'roleta: celulares mostram resumo curto {toasts}')

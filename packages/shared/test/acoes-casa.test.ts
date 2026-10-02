@@ -3,10 +3,11 @@ import { ctxCom, dados, jog, ok, partida } from './ajuda';
 import { acoesNaCasa, custoDeshipoteca, custoIncorporacao, visaoPublica } from '../src/index';
 
 describe('acoesNaCasa', () => {
-  it('com o grupo completo, na própria vez: construir e hipotecar na casa; nada na casa alheia', () => {
+  it('com a licença de construir, na própria vez: construir e hipotecar na casa; nada na casa alheia', () => {
     const s = partida({}, 2, (e) => {
       for (const pos of [6, 8, 9]) e.posses[pos].dono = 'ana';
       e.posses[11].dono = 'beto';
+      e.construcaoLiberada = { grupo: 'azul_claro', restantes: 2 };
     });
     expect(acoesNaCasa(s, 'ana', 6).sort()).toEqual(['construir', 'hipotecar']);
     expect(acoesNaCasa(s, 'ana', 11)).toEqual([]);
@@ -19,11 +20,19 @@ describe('acoesNaCasa', () => {
       e.posses[6].construcoes = 2;
       e.posses[12].dono = 'ana';
       e.posses[12].hipotecada = true;
+      e.construcaoLiberada = { grupo: 'azul_claro', restantes: 2 };
     });
     const pub = visaoPublica(s);
     expect(acoesNaCasa(pub, 'ana', 6).sort()).toEqual(['construir', 'vender_construcao']);
     expect(acoesNaCasa(pub, 'ana', 8)).toEqual(['construir']);
     expect(acoesNaCasa(pub, 'ana', 12)).toEqual(['deshipotecar']);
+  });
+
+  it('sem a licença (não caiu numa casa sua), não oferece construir', () => {
+    const s = partida({}, 2, (e) => {
+      for (const pos of [6, 8, 9]) e.posses[pos].dono = 'ana';
+    });
+    expect(acoesNaCasa(s, 'ana', 6)).toEqual(['hipotecar']);
   });
 
   it('sem dinheiro para tirar a hipoteca, não oferece', () => {

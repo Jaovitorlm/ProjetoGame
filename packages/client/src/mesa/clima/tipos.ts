@@ -1,9 +1,16 @@
 // Contrato dos efeitos de clima de cada estação.
-import type { Group } from 'three';
+import type { Group, Object3D } from 'three';
+import type { Modelos } from '../modelos';
 import type { Orcamento } from './orcamento';
 
 export interface ContextoDoClima {
   orcamento: Orcamento;
+  /** Figuras de papelão do cenário (palco, boi). */
+  cenario: Modelos['cenario'];
+  /** Figuras de papelão dos peões (o sabiá voa no dia da UFU). */
+  figuras: Modelos['figuras'];
+  /** A câmera: as figuras de papelão giram para ficar de frente para ela. */
+  camera: Object3D;
   /** Relâmpago: a cena clareia por um instante. */
   piscar(forca: number): void;
   /** Sacode a câmera. */

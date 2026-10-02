@@ -7,7 +7,7 @@ import {
 import { CANTO, LARGURA_CASA, TOPO, poseDaCasa } from '../geometria';
 import { Recursos } from '../objetos';
 import { Estalo, Faiscas, luzDaCemig, pulsoDaEmergencia } from './apagao';
-import { texturaDoHalo, texturaDoSeloDeClima } from './texturasClima';
+import { texturaDoHalo } from './texturasClima';
 import type { ContextoDoClima } from './tipos';
 
 const POS_CEMIG = 12;
@@ -95,14 +95,6 @@ export function criarCemigApagada(ctx: ContextoDoClima, rec: Recursos): CenaCemi
   pontos.frustumCulled = false;
   pivo.add(pontos);
 
-  const selo = new Sprite(
-    rec.seguir(new SpriteMaterial({ map: rec.textura(texturaDoSeloDeClima('SEM ENERGIA', '#2d3140', 'raio')), depthTest: false })),
-  );
-  selo.scale.set(1.25, 0.5, 1);
-  selo.position.set(0, 1.8, 0.5);
-  selo.renderOrder = 11;
-  pivo.add(selo);
-
   const grupo = new Group();
   grupo.add(pivo);
 
@@ -140,9 +132,6 @@ export function criarCemigApagada(ctx: ContextoDoClima, rec: Recursos): CenaCemi
       }
       faiscas.avancar(dt, GRAVIDADE);
       atributo.needsUpdate = true;
-
-      const respiro = 1 + 0.03 * Math.sin(t * 2);
-      selo.scale.set(1.25 * respiro, 0.5 * respiro, 1);
     },
   };
 }

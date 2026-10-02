@@ -43,6 +43,8 @@ export function enquadramentoDoPasso(passo: Passo): Enquadramento | null {
       const { x, z } = poseDaCasa(passo.pos);
       return { foco: { tipo: 'ponto', x, z }, zoom: 0.8, prioridade: 1, segurar: 0.5 };
     }
+    case 'sacar':
+      return { foco: { tipo: 'jogador', id: passo.jogador }, zoom: 0.5, prioridade: 2, segurar: 0.3 };
     case 'roleta':
       return { foco: { tipo: 'ponto', x: 0, z: 0.2 }, zoom: 0.35, prioridade: 3, segurar: 0.6 };
     case 'destaque':

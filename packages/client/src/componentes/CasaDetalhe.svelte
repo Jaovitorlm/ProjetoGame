@@ -1,7 +1,7 @@
 <script lang="ts">
   // Folha inferior com a carta da casa tocada e as ações dela. Sem fundo escurecido: a mesa 3D continua
   // visível e tocável acima da folha (a câmera aproxima a casa na parte de cima da tela).
-  import { TABULEIRO, acoesNaCasa, colegasDaCasa, custoDeshipoteca, custoIncorporacao, formatarReais, type Acao } from '@bi/shared';
+  import { GRUPOS, TABULEIRO, acoesNaCasa, colegasDaCasa, custoDeshipoteca, custoIncorporacao, formatarReais, type Acao } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
   import { guarda } from '../lib/navegacao';
   import { corDaCasa } from '../lib/tabuleiro';
@@ -18,6 +18,12 @@
     pub.fase === 'decisao_compra' && pub.compraPendente?.pos === pos && pub.jogadores[pub.vez]?.id === jogo.meuId ? pub.compraPendente : null,
   );
   const podeComprar = $derived(!!compra && !!eu && eu.dinheiro >= compra.preco);
+  /** Caí numa casa minha: a licença de construir vale para as minhas casas do grupo desta carta. */
+  const licenca = $derived(
+    !compra && pub.construcaoLiberada && casa.grupo === pub.construcaoLiberada.grupo && pub.jogadores[pub.vez]?.id === jogo.meuId && pub.posses[pos]?.dono === jogo.meuId
+      ? pub.construcaoLiberada
+      : null,
+  );
   /** Quantas do conjunto (grupo de cor ou companhias do mesmo tipo) eu já tenho, sem contar esta. */
   const doGrupo = $derived.by(() => {
     const outras = colegasDaCasa(pos);
@@ -62,12 +68,18 @@
 <svelte:window onkeydown={teclado} />
 
 <div class="conteiner">
-  <div class="folha" role="dialog" aria-label={casa.nome} style:--cor={corDaCasa(casa) ?? 'var(--sol)'} style:--reserva={compra ? '236px' : '170px'}>
+  <div class="folha" role="dialog" aria-label={casa.nome} style:--cor={corDaCasa(casa) ?? 'var(--sol)'} style:--reserva={compra ? '236px' : licenca ? '216px' : '170px'}>
     <div class="carta-area">
       {#key pos}
         <div class="carta-tam"><CartaCasa {pos} /></div>
       {/key}
     </div>
+    {#if licenca}
+      <p class="aviso-compra">
+        🏗️ Você caiu numa casa sua: dá para construir até <b>{licenca.restantes} {licenca.restantes === 1 ? 'nível' : 'níveis'}</b> no grupo
+        {GRUPOS[licenca.grupo].nome}, nesta casa ou em outras suas do grupo.
+      </p>
+    {/if}
     {#if compra && eu}
       <p class="aviso-compra">
         {#if podeComprar}

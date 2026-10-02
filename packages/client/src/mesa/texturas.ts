@@ -3,7 +3,10 @@ import { CanvasTexture, SRGBColorSpace } from 'three';
 import { GRUPOS, formatarReais, type Casa } from '@bi/shared';
 import { CANTO, LARGURA_CASA } from './geometria';
 import { ehCanto, medidasDaPlaca } from './arteCasas';
+import { gerarTerraRachada } from './clima/terraRachada';
+import { retanguloArredondado } from './canvas';
 
+const LADO_DA_TERRA = 512;
 const TINTA = '#2a2620';
 const PAPEL = '#f7f0dc';
 
@@ -163,7 +166,7 @@ function tituloDoCentro(ctx: CanvasRenderingContext2D, comPlaca: boolean): void 
     ctx.strokeStyle = TINTA;
     ctx.lineWidth = 6;
     ctx.beginPath();
-    ctx.roundRect(-440, -150, 880, 330, 36);
+    retanguloArredondado(ctx, -440, -150, 880, 330, 36);
     ctx.fill();
     ctx.stroke();
   }
@@ -181,27 +184,8 @@ function tituloDoCentro(ctx: CanvasRenderingContext2D, comPlaca: boolean): void 
   ctx.restore();
 }
 
-function pilhaDoCentro(ctx: CanvasRenderingContext2D, cx: number, cy: number, cor: string, nome: string): void {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(-Math.PI / 4);
-  ctx.fillStyle = cor;
-  ctx.fillRect(-110, -70, 220, 140);
-  ctx.strokeStyle = TINTA;
-  ctx.lineWidth = 5;
-  ctx.strokeRect(-110, -70, 220, 140);
-  ctx.fillStyle = TINTA;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = '800 30px "Baloo 2", sans-serif';
-  quebrar(ctx, nome, 190).forEach((l, i, todas) => ctx.fillText(l, 0, (i - (todas.length - 1) / 2) * 32));
-  ctx.restore();
-}
-
 function desenharCentro(ctx: CanvasRenderingContext2D, comPlaca: boolean): void {
   tituloDoCentro(ctx, comPlaca);
-  pilhaDoCentro(ctx, 250, 250, '#f0892f', 'SORTE OU REVÉS');
-  pilhaDoCentro(ctx, 774, 774, '#7fb6e6', 'PREVISÃO DO TEMPO');
 }
 
 export function texturaDoCentro(anisotropia: number): CanvasTexture {
@@ -212,7 +196,7 @@ export function texturaDoCentro(anisotropia: number): CanvasTexture {
   return textura(canvas, anisotropia);
 }
 
-/** A ilustração do centro vem sem textos nem montes de cartas: título e pilhas são desenhados por cima, como no provisório. */
+/** A ilustração do centro vem sem textos nem montes de cartas: o título é desenhado por cima, como no provisório (os montes de cartas são 3D, em baralhos.ts). */
 export function texturaDoCentroComArte(imagem: CanvasImageSource, anisotropia: number): CanvasTexture {
   const { canvas, ctx } = criarCanvas(1024, 1024);
   ctx.drawImage(imagem, 0, 0, 1024, 1024);
@@ -224,7 +208,7 @@ export function texturaDoSelo(texto: string, cor: string): CanvasTexture {
   const { canvas, ctx } = criarCanvas(192, 96);
   ctx.fillStyle = cor;
   ctx.beginPath();
-  ctx.roundRect(8, 8, 176, 80, 38);
+  retanguloArredondado(ctx, 8, 8, 176, 80, 38);
   ctx.fill();
   ctx.strokeStyle = '#fff';
   ctx.lineWidth = 6;
@@ -273,24 +257,11 @@ export function texturaDaFace(valor: number): CanvasTexture {
   return textura(canvas, 1);
 }
 
+/** Terra rachada do tempo seco (placas de barro e rachaduras); se repete sem emenda. */
 export function texturaDoChao(): CanvasTexture {
-  const { canvas, ctx } = criarCanvas(512, 512);
-  ctx.strokeStyle = 'rgba(40, 20, 5, .7)';
-  ctx.lineCap = 'round';
-  for (let n = 0; n < 34; n++) {
-    let px = Math.random() * 512;
-    let py = Math.random() * 512;
-    let ang = Math.random() * 6.28;
-    ctx.lineWidth = 1 + Math.random() * 2.5;
-    ctx.beginPath();
-    ctx.moveTo(px, py);
-    for (let s = 0; s < 14; s++) {
-      ang += (Math.random() - 0.5) * 1.2;
-      px += Math.cos(ang) * 14;
-      py += Math.sin(ang) * 14;
-      ctx.lineTo(px, py);
-    }
-    ctx.stroke();
-  }
-  return textura(canvas, 1);
+  const { canvas, ctx } = criarCanvas(LADO_DA_TERRA, LADO_DA_TERRA);
+  const imagem = ctx.createImageData(LADO_DA_TERRA, LADO_DA_TERRA);
+  imagem.data.set(gerarTerraRachada(LADO_DA_TERRA));
+  ctx.putImageData(imagem, 0, 0);
+  return textura(canvas, 8);
 }

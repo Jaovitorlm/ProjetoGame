@@ -4,13 +4,13 @@ import type { Estacao,
   AcaoJogador, AcaoSistema, Contexto, EstadoJogo, Evento, Fase, Jogador, JogadorId, JogadorInicial, OfertaTroca,
   Posse, Regras, Resultado,
 } from '../tipos';
-import { ESTACOES, formatarReais as rs, LISTA_ESTACOES } from '../meta';
+import { ESTACOES, formatarReais as rs, GRUPOS, LISTA_ESTACOES } from '../meta';
 import {
   calcularAluguel, construcaoAposVenda, custoDeshipoteca, custoIncorporacao, erroConstruir, erroDeshipotecar,
   erroHipotecar, erroIncorporar, erroVenderConstrucao, patrimonio, proximaConstrucao, somaDados,
 } from './regras';
 import {
-  CARTAS, CARTAS_POR_ID, casasDoGrupo, FIANCA, ID_HABEAS_CORPUS, NUM_CASAS, POS_CADEIA, POSICOES_COMPRAVEIS,
+  CARTAS, CARTAS_POR_ID, casasDoGrupo, FIANCA, ID_HABEAS_CORPUS, NIVEIS_POR_VISITA, NUM_CASAS, POS_CADEIA, POSICOES_COMPRAVEIS,
   TABULEIRO,
 } from './tabuleiro';
 
@@ -117,7 +117,7 @@ export function criarPartida(id: string, jogadores: JogadorInicial[], regras: Re
     ultimosDados: null,
     compraPendente: null,
     divida: null,
-    votacao: null,
+    construcaoLiberada: null,
     propostas: [],
     baralho,
     cartasGuardadas,
@@ -193,8 +193,6 @@ function despachar(x: Exec, acao: AcaoJogador | AcaoSistema): void | typeof SEM_
     case 'incorporar':
       exigirGestao(x, j, 'incorporar');
       return incorporar(x, j, acao.pos);
-    case 'votar':
-      return votar(x, j, acao.aprovar);
     case 'pagar_divida':
       exigirDevedor(x, j);
       if (s.jogadores[j].dinheiro < totalDivida(x)) {
@@ -230,7 +228,6 @@ function despachar(x: Exec, acao: AcaoJogador | AcaoSistema): void | typeof SEM_
 const DESCRICAO_FASE: Record<Fase, string> = {
   rolar: 'agora é hora de rolar os dados',
   decisao_compra: 'agora é hora de decidir a compra',
-  votacao: 'tem uma votação em andamento',
   divida: 'tem uma dívida para resolver',
   pos_rolagem: 'os dados já foram rolados nesta vez',
   fim: 'a partida já acabou',
@@ -304,6 +301,7 @@ function totalDivida(x: Exec): number {
 function rolarDados(x: Exec, j: number): void {
   const s = x.s;
   const p = s.jogadores[j];
+  s.construcaoLiberada = null;
   const d1 = x.ctx.rng(6) + 1;
   const d2 = x.ctx.rng(6) + 1;
   const dupla = d1 === d2;
@@ -418,7 +416,10 @@ function resolverCasa(x: Exec, j: number, desconto = 0): boolean {
         log(x, `${casa.nome} está sem dono. Preço: ${rs(preco)}${desconto ? ` (com ${rs(desconto)} de desconto)` : ''}.`);
         return true;
       }
-      if (posse.dono === p.id) return false;
+      if (posse.dono === p.id) {
+        liberarConstrucao(x, j, casa.pos);
+        return false;
+      }
       if (posse.hipotecada) {
         log(x, `${casa.nome} está hipotecada: não cobra aluguel.`);
         return false;
@@ -516,17 +517,6 @@ function tirarCarta(x: Exec, j: number): boolean {
       }
       return !cobrar(x, j, null, total, 'Carnê do IPTU');
     }
-    case 'desafio': {
-      const votantes = s.jogadores.filter((q, i) => i !== j && !q.falido);
-      if (votantes.length === 0) {
-        receber(x, j, e.ganho, 'Desafio');
-        return false;
-      }
-      s.votacao = { alvo: p.id, ganho: e.ganho, perda: e.perda, votos: {} };
-      s.fase = 'votacao';
-      log(x, `Desafio! ${votantes.map((q) => q.nome).join(', ')}: ${p.nome} conseguiu? Votem!`);
-      return true;
-    }
     case 'habeas_corpus':
       s.cartasGuardadas[p.id].push(id);
       log(x, `${p.nome} guardou o Habeas Corpus.`);
@@ -544,7 +534,6 @@ function tirarCarta(x: Exec, j: number): boolean {
 function concluir(x: Exec): void {
   const s = x.s;
   s.compraPendente = null;
-  s.votacao = null;
   const p = s.jogadores[s.vez];
   if (p.falido) return passarVez(x);
   if (!p.naCadeia && p.duplasSeguidas > 0) {
@@ -557,6 +546,7 @@ function concluir(x: Exec): void {
 
 function passarVez(x: Exec): void {
   const s = x.s;
+  s.construcaoLiberada = null;
   s.jogadores[s.vez].duplasSeguidas = 0;
   let i = s.vez;
   for (let guarda = 0; guarda < 200; guarda++) {
@@ -574,7 +564,6 @@ function passarVez(x: Exec): void {
   s.vez = i;
   s.fase = 'rolar';
   s.compraPendente = null;
-  s.votacao = null;
   s.divida = null;
   const p = s.jogadores[i];
   p.duplasSeguidas = 0;
@@ -601,7 +590,6 @@ function encerrarPartida(x: Exec, motivo: string): void {
   s.fase = 'fim';
   s.vencedor = vencedor;
   s.compraPendente = null;
-  s.votacao = null;
   s.divida = null;
   s.prazoTurno = null;
   x.ev.push({ tipo: 'fim', vencedor, motivo, patrimonios });
@@ -656,39 +644,6 @@ function recusarCompra(x: Exec): void {
   concluir(x);
 }
 
-// Votação (carta de desafio)
-
-function votar(x: Exec, j: number, aprovar: boolean): void {
-  const s = x.s;
-  const V = s.votacao;
-  if (s.fase !== 'votacao' || !V) falha('Não tem votação acontecendo agora.');
-  const p = s.jogadores[j];
-  if (V.alvo === p.id) falha('Quem está sendo julgado não vota, sô.');
-  if (p.id in V.votos) falha('Você já votou.');
-  V.votos[p.id] = !!aprovar;
-  log(x, `${p.nome} ${aprovar ? 'aprovou' : 'reprovou'} o desafio.`);
-  const faltam = s.jogadores.filter((q) => !q.falido && q.id !== V.alvo && !(q.id in V.votos));
-  if (faltam.length === 0) resolverVotacao(x);
-}
-
-function resolverVotacao(x: Exec): void {
-  const s = x.s;
-  const V = s.votacao!;
-  const votos = Object.values(V.votos);
-  const favor = votos.filter((v) => v).length;
-  const contra = votos.length - favor;
-  const j = idxJogador(s, V.alvo);
-  s.votacao = null;
-  if (favor >= contra) {
-    log(x, `Desafio aprovado (${favor} a ${contra})! Nó, que fôlego!`);
-    receber(x, j, V.ganho, 'Desafio');
-    concluir(x);
-  } else {
-    log(x, `Desafio reprovado (${contra} a ${favor}).`);
-    if (cobrar(x, j, null, V.perda, 'Desafio')) concluir(x);
-  }
-}
-
 // Cadeia
 
 function pagarFianca(x: Exec, j: number): void {
@@ -716,6 +671,20 @@ function usarHabeasCorpus(x: Exec, j: number): void {
 
 // Construção, hipoteca, Incorporadora
 
+/** Caiu numa propriedade sua: ganha a licença de construir até NIVEIS_POR_VISITA níveis nas suas casas desse grupo (se der para construir). */
+function liberarConstrucao(x: Exec, j: number, pos: number): void {
+  const s = x.s;
+  const casa = TABULEIRO[pos];
+  if (casa.tipo !== 'propriedade') return;
+  s.construcaoLiberada = { grupo: casa.grupo!, restantes: NIVEIS_POR_VISITA };
+  const algumaServe = casasDoGrupo(casa.grupo!).some((q) => s.posses[q].dono === s.jogadores[j].id && !erroConstruir(s, j, q));
+  if (!algumaServe) {
+    s.construcaoLiberada = null;
+    return;
+  }
+  log(x, `${s.jogadores[j].nome} caiu numa casa sua: pode construir até ${NIVEIS_POR_VISITA} níveis no grupo ${GRUPOS[casa.grupo!].nome}.`);
+}
+
 function fazerConstrucao(x: Exec, j: number, pos: number): void {
   const s = x.s;
   const erro = erroConstruir(s, j, pos);
@@ -724,6 +693,9 @@ function fazerConstrucao(x: Exec, j: number, pos: number): void {
   const posse = s.posses[pos];
   const p = s.jogadores[j];
   p.dinheiro -= casa.construcao!;
+  const licenca = s.construcaoLiberada!;
+  licenca.restantes--;
+  if (licenca.restantes <= 0) s.construcaoLiberada = null;
   posse.construcoes = proximaConstrucao(posse.construcoes, s.regras.condominioCom3Casas);
   x.ev.push({ tipo: 'construiu', jogador: p.id, pos, construcoes: posse.construcoes });
   log(x, `${p.nome} construiu ${posse.construcoes === 5 ? 'um condomínio' : 'uma casa'} em ${casa.nome} (${rs(casa.construcao!)}).`);
@@ -887,7 +859,7 @@ function erroOferta(s: EstadoJogo, j: number, o: OfertaTroca, quem: string): str
     const posse = s.posses[pos];
     if (!posse) return 'Essa casa não pode ser negociada.';
     if (posse.dono !== p.id) return `${casa.nome} não é de ${p.nome}.`;
-    if (casa.tipo === 'propriedade' && casasDoGrupo(casa.grupo!).some((q) => s.posses[q].construcoes > 0)) {
+    if (casa.tipo === 'propriedade' && casasDoGrupo(casa.grupo!).some((q) => s.posses[q].dono === p.id && s.posses[q].construcoes > 0)) {
       return `Não dá para negociar ${casa.nome}: o grupo tem construções. Venda antes.`;
     }
   }
@@ -902,13 +874,8 @@ function normalizar(o: OfertaTroca): OfertaTroca {
   return { dinheiro: o?.dinheiro ?? 0, posses: [...(o?.posses ?? [])], habeasCorpus: o?.habeasCorpus ?? 0 };
 }
 
-function exigirFaseTroca(x: Exec): void {
-  if (x.s.fase === 'votacao') falha(`Espere: ${DESCRICAO_FASE[x.s.fase]}. Depois vocês negociam.`);
-}
-
 function proporTroca(x: Exec, j: number, para: JogadorId, oferece: OfertaTroca, pede: OfertaTroca): void {
   const s = x.s;
-  exigirFaseTroca(x);
   const p = s.jogadores[j];
   const k = idxJogador(s, para);
   if (k < 0 || k === j) falha('Escolha outro jogador para negociar.');
@@ -939,7 +906,6 @@ function acharProposta(x: Exec, id: string) {
 
 function aceitarTroca(x: Exec, j: number, id: string): void {
   const s = x.s;
-  exigirFaseTroca(x);
   const t = acharProposta(x, id);
   const p = s.jogadores[j];
   if (t.para !== p.id) falha('Só quem recebeu a proposta pode aceitar.');
@@ -1010,14 +976,6 @@ function tempoEsgotado(x: Exec): void {
     case 'decisao_compra':
       log(x, `Tempo esgotado: ${p.nome} não decidiu a compra.`);
       return recusarCompra(x);
-    case 'votacao': {
-      const V = s.votacao!;
-      for (const q of s.jogadores) {
-        if (!q.falido && q.id !== V.alvo && !(q.id in V.votos)) V.votos[q.id] = true;
-      }
-      log(x, 'Tempo esgotado na votação: quem não votou conta como aprovação.');
-      return resolverVotacao(x);
-    }
     case 'pos_rolagem':
       log(x, `Tempo esgotado: a vez de ${p.nome} acabou.`);
       if (tempoAcabou(s, x.ctx.agora)) return encerrarPartida(x, 'Acabou o tempo da partida.');

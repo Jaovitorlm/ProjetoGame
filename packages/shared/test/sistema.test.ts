@@ -17,13 +17,6 @@ describe('tempo esgotado', () => {
   });
 
 
-  it('na votação, quem não votou aprova', () => {
-    let s = partida({}, 3, (e) => cartaNoTopo(e, 'desafio'));
-    s = ok(s, { tipo: 'rolar', jogador: 'ana' }, ctxCom(dados(1, 1))).s;
-    s = ok(s, { tipo: 'votar', jogador: 'beto', aprovar: false }).s;
-    expect(jog(ok(s, { tipo: 'tempo_esgotado' }).s, 'ana').dinheiro).toBe(1600);
-  });
-
   it('no pós-rolagem, encerra a vez', () => {
     const s = ok(partida(), { tipo: 'rolar', jogador: 'ana' }, ctxCom(dados(6, 4))).s;
     expect(ok(s, { tipo: 'tempo_esgotado' }).s.vez).toBe(1);
