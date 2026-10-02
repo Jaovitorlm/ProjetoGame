@@ -17,11 +17,39 @@ export interface Orcamento {
   matinhos: number;
   bandeirinhas: number;
   estudantes: number;
+  /** Gotas extras só sobre a Rondon alagada. */
+  gotasRondon: number;
+  /** Anéis de ondulação simultâneos na Rondon. */
+  aneisRondon: number;
+  /** Anéis de respingo simultâneos no resto da mesa. */
+  respingos: number;
+  /** Poças que brilham na mesa. */
+  pocas: number;
+  /** Faíscas da CEMIG sem energia. */
+  faiscas: number;
+  /** Lâmpadas do varal da festa em cada lado da mesa. */
+  lampadas: number;
+  /** Peças de confete no ar. */
+  confete: number;
+  /** Luzes pontuais coloridas passeando pela mesa (cada uma custa um cálculo por pixel). */
+  luzesMoveis: number;
+  /** Fogos de artifício no ar ao mesmo tempo. */
+  fogosSimultaneos: number;
+  baloes: number;
+  /** Feixes de refletor varrendo o céu. */
+  feixes: number;
+  estrelas: number;
+  /** Lanternas flutuantes e faíscas da placa do Camaru. */
+  lanternas: number;
+  faiscasDeFesta: number;
   /** Relâmpago com flash e tremor de tela (desligado no modo reduzido). */
   flashEClarao: boolean;
 }
 
-const BASE = { gotas: 700, poeira: 260, fogos: 60, matinhos: 16, bandeirinhas: 16, estudantes: 8 };
+const BASE = { gotas: 700, poeira: 260, fogos: 90, matinhos: 16, bandeirinhas: 16, estudantes: 8,
+  gotasRondon: 90, aneisRondon: 12, respingos: 20, pocas: 7, faiscas: 36,
+  lampadas: 14, confete: 160, luzesMoveis: 4, fogosSimultaneos: 4, baloes: 12, feixes: 4, estrelas: 220, lanternas: 12, faiscasDeFesta: 40,
+};
 
 /** Celular pequeno corta quase pela metade; tela com muitos pixels corta mais um pouco; reduzido deixa o mínimo. */
 export function orcamentoDeParticulas(e: EntradaDoOrcamento): Orcamento {
@@ -37,6 +65,20 @@ export function orcamentoDeParticulas(e: EntradaDoOrcamento): Orcamento {
     matinhos: contar(BASE.matinhos, 4),
     bandeirinhas: contar(BASE.bandeirinhas, 6),
     estudantes: contar(BASE.estudantes, 3),
+    gotasRondon: contar(BASE.gotasRondon, 14),
+    aneisRondon: contar(BASE.aneisRondon, 4),
+    respingos: contar(BASE.respingos, 5),
+    pocas: contar(BASE.pocas, 3),
+    faiscas: contar(BASE.faiscas, 8),
+    lampadas: contar(BASE.lampadas, 6),
+    confete: contar(BASE.confete, 24),
+    luzesMoveis: contar(BASE.luzesMoveis, 1),
+    fogosSimultaneos: contar(BASE.fogosSimultaneos, 1),
+    baloes: contar(BASE.baloes, 4),
+    feixes: contar(BASE.feixes, 2),
+    estrelas: contar(BASE.estrelas, 60),
+    lanternas: contar(BASE.lanternas, 3),
+    faiscasDeFesta: contar(BASE.faiscasDeFesta, 8),
     flashEClarao: !e.reduzido,
   };
 }

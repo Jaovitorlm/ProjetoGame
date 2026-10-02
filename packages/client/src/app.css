@@ -9,6 +9,11 @@
   --texto-fraco: #8f8a80;
   --sol: #f4a83a;
   --sol-escuro: #3a2408;
+  /* Fundo dos botões de destaque: laranja e verde mais fundos, com texto branco (ver CLAUDE.md, interface nativamente escura). */
+  --botao-sol: #c8620f;
+  --botao-sol-sombra: #7a3a06;
+  --botao-verde: #1b8a4e;
+  --botao-verde-sombra: #0f5a32;
   --sol-sombra: #b46d12;
   --papel: #fbf5e6;
   --tinta: #24211c;
@@ -84,15 +89,16 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 800; line-height: 1.05;
 .btn:active:not(:disabled) { transform: translateY(2px); filter: brightness(.95); }
 .btn:disabled { opacity: .4; cursor: not-allowed; }
 .btn.primario {
-  background: var(--sol);
-  color: var(--sol-escuro);
+  background: var(--botao-sol);
+  color: #fff;
   border-color: transparent;
   font-family: var(--f-display);
   font-size: 19px;
   font-weight: 800;
-  box-shadow: 0 4px 0 var(--sol-sombra);
+  box-shadow: 0 4px 0 var(--botao-sol-sombra);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
 }
-.btn.verde { background: var(--verde); color: #062314; border-color: transparent; box-shadow: 0 4px 0 #1a7d48; font-family: var(--f-display); font-weight: 800; font-size: 18px; }
+.btn.verde { background: var(--botao-verde); color: #fff; border-color: transparent; box-shadow: 0 4px 0 var(--botao-verde-sombra); text-shadow: 0 1px 2px rgba(0, 0, 0, .35); font-family: var(--f-display); font-weight: 800; font-size: 18px; }
 .btn.perigo { background: var(--vermelho); color: #fff; border-color: transparent; box-shadow: 0 4px 0 #8f2226; }
 .btn.fantasma { background: transparent; }
 .btn.pequeno { min-height: 38px; padding: 6px 12px; font-size: 14px; border-radius: 11px; }

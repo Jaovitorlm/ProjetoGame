@@ -2,6 +2,7 @@
 import { CanvasTexture, SRGBColorSpace } from 'three';
 import { GRUPOS, formatarReais, type Casa } from '@bi/shared';
 import { CANTO, LARGURA_CASA } from './geometria';
+import { ehCanto, medidasDaPlaca } from './arteCasas';
 
 const TINTA = '#2a2620';
 const PAPEL = '#f7f0dc';
@@ -116,13 +117,56 @@ export function texturaDaCasa(c: Casa, anisotropia: number): CanvasTexture {
   return textura(canvas, anisotropia);
 }
 
-export function texturaDoCentro(anisotropia: number): CanvasTexture {
-  const { canvas, ctx } = criarCanvas(1024, 1024);
-  ctx.fillStyle = '#e9dfc2';
-  ctx.fillRect(0, 0, 1024, 1024);
+/**
+ * Casa com a ilustração do lugar: faixa da cor do grupo (só propriedades), arte no meio e uma placa de
+ * papel com nome e rótulo do lado de fora (a arte sozinha não se lê em tamanho de celular).
+ * Serve também para cantos (quadrados) e casas sem compra (IPTU, cartas, roleta, Camaru).
+ */
+export function texturaDaCasaComArte(c: Casa, imagem: CanvasImageSource, anisotropia: number): CanvasTexture {
+  const { largura: cw, altura: ch, faixa, placa } = medidasDaPlaca(c);
+  const canto = ehCanto(c.pos);
+  const { canvas, ctx } = criarCanvas(cw, ch);
+  ctx.fillStyle = PAPEL;
+  ctx.fillRect(0, 0, cw, ch);
+  ctx.drawImage(imagem, 0, faixa, cw, ch - faixa);
+  if (faixa > 0 && c.grupo) {
+    ctx.fillStyle = GRUPOS[c.grupo].cor;
+    ctx.fillRect(0, 0, cw, faixa);
+    ctx.fillStyle = TINTA;
+    ctx.fillRect(0, faixa, cw, 3);
+  }
+  ctx.fillStyle = 'rgba(247, 240, 220, .93)';
+  ctx.fillRect(0, ch - placa, cw, placa);
+  ctx.fillStyle = TINTA;
+  ctx.fillRect(0, ch - placa, cw, 3);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  const sub = subtitulo(c);
+  const tamanho = canto ? 34 : 36;
+  const nome = canto ? c.nome.toUpperCase() : c.nome;
+  const fim = escreverNome(ctx, nome, cw / 2, ch - placa + 10, cw - 20, sub ? 3 : 2, tamanho, canto ? 800 : 700);
+  ctx.font = `800 ${canto ? 28 : 36}px Figtree, sans-serif`;
+  if (sub) ctx.fillText(sub, cw / 2, Math.min(fim + 4, ch - (canto ? 38 : 46)));
+  ctx.strokeStyle = TINTA;
+  ctx.lineWidth = 5;
+  ctx.strokeRect(2.5, 2.5, cw - 5, ch - 5);
+  return textura(canvas, anisotropia);
+}
+
+function tituloDoCentro(ctx: CanvasRenderingContext2D, comPlaca: boolean): void {
   ctx.save();
   ctx.translate(512, 512);
   ctx.rotate(-Math.PI / 4);
+  if (comPlaca) {
+    // Sobre a ilustração o título se perde entre as árvores: uma placa de papel devolve o contraste.
+    ctx.fillStyle = 'rgba(247, 240, 220, .9)';
+    ctx.strokeStyle = TINTA;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.roundRect(-440, -150, 880, 330, 36);
+    ctx.fill();
+    ctx.stroke();
+  }
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = TINTA;
@@ -135,24 +179,44 @@ export function texturaDoCentro(anisotropia: number): CanvasTexture {
   ctx.font = '600 34px Figtree, sans-serif';
   ctx.fillText('emitido pelo Banco do Triângulo', 0, 120);
   ctx.restore();
-  const pilha = (cx: number, cy: number, cor: string, nome: string) => {
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(-Math.PI / 4);
-    ctx.fillStyle = cor;
-    ctx.fillRect(-110, -70, 220, 140);
-    ctx.strokeStyle = TINTA;
-    ctx.lineWidth = 5;
-    ctx.strokeRect(-110, -70, 220, 140);
-    ctx.fillStyle = TINTA;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = '800 30px "Baloo 2", sans-serif';
-    quebrar(ctx, nome, 190).forEach((l, i, todas) => ctx.fillText(l, 0, (i - (todas.length - 1) / 2) * 32));
-    ctx.restore();
-  };
-  pilha(250, 250, '#f0892f', 'SORTE OU REVÉS');
-  pilha(774, 774, '#7fb6e6', 'PREVISÃO DO TEMPO');
+}
+
+function pilhaDoCentro(ctx: CanvasRenderingContext2D, cx: number, cy: number, cor: string, nome: string): void {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(-Math.PI / 4);
+  ctx.fillStyle = cor;
+  ctx.fillRect(-110, -70, 220, 140);
+  ctx.strokeStyle = TINTA;
+  ctx.lineWidth = 5;
+  ctx.strokeRect(-110, -70, 220, 140);
+  ctx.fillStyle = TINTA;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '800 30px "Baloo 2", sans-serif';
+  quebrar(ctx, nome, 190).forEach((l, i, todas) => ctx.fillText(l, 0, (i - (todas.length - 1) / 2) * 32));
+  ctx.restore();
+}
+
+function desenharCentro(ctx: CanvasRenderingContext2D, comPlaca: boolean): void {
+  tituloDoCentro(ctx, comPlaca);
+  pilhaDoCentro(ctx, 250, 250, '#f0892f', 'SORTE OU REVÉS');
+  pilhaDoCentro(ctx, 774, 774, '#7fb6e6', 'PREVISÃO DO TEMPO');
+}
+
+export function texturaDoCentro(anisotropia: number): CanvasTexture {
+  const { canvas, ctx } = criarCanvas(1024, 1024);
+  ctx.fillStyle = '#e9dfc2';
+  ctx.fillRect(0, 0, 1024, 1024);
+  desenharCentro(ctx, false);
+  return textura(canvas, anisotropia);
+}
+
+/** A ilustração do centro vem sem textos nem montes de cartas: título e pilhas são desenhados por cima, como no provisório. */
+export function texturaDoCentroComArte(imagem: CanvasImageSource, anisotropia: number): CanvasTexture {
+  const { canvas, ctx } = criarCanvas(1024, 1024);
+  ctx.drawImage(imagem, 0, 0, 1024, 1024);
+  desenharCentro(ctx, true);
   return textura(canvas, anisotropia);
 }
 

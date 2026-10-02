@@ -5,11 +5,18 @@ import {
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Peao } from '@bi/shared';
+import { aplicarArteDosDados } from './arteMesa';
 import { texturaDaFace } from './texturas';
 
 /** Guarda tudo que usa memória da placa de vídeo para liberar de uma vez ao sair da partida. */
 export class Recursos {
   private itens: { dispose(): void }[] = [];
+  private descartado = false;
+
+  /** Verdadeiro depois do `dispose`: quem carrega coisas de forma assíncrona não deve mais usá-las. */
+  get liberado(): boolean {
+    return this.descartado;
+  }
 
   seguir<T extends { dispose(): void }>(item: T): T {
     this.itens.push(item);
@@ -29,6 +36,7 @@ export class Recursos {
   }
 
   dispose(): void {
+    this.descartado = true;
     for (const item of this.itens) item.dispose();
     this.itens = [];
   }
@@ -204,7 +212,9 @@ export const LADO_DADO = 1.05;
 
 /** Materiais das seis faces do dado, na ordem de `FACES_DO_CUBO`; os dois dados dividem os mesmos. */
 export function materiaisDoDado(rec: Recursos, faces: readonly number[]): Material[] {
-  return faces.map((v) => rec.seguir(new MeshLambertMaterial({ map: rec.textura(texturaDaFace(v)) })));
+  const materiais = faces.map((v) => rec.seguir(new MeshLambertMaterial({ map: rec.textura(texturaDaFace(v)) })));
+  aplicarArteDosDados(rec, materiais, faces);
+  return materiais;
 }
 
 /** Dado de brinquedo (cantos arredondados). */

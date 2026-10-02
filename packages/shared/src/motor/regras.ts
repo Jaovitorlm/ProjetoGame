@@ -10,6 +10,8 @@ import {
 export function multiplicadorEstacao(estacao: Estacao, pos: number): number {
   const casa = TABULEIRO[pos];
   switch (estacao) {
+    case 'normal':
+      return 1;
     case 'seco':
       if (pos === POS.dmae) return 2;
       if (casa?.grupo === 'marrom') return 0.5;

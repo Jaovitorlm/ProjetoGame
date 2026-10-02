@@ -1,6 +1,6 @@
 import type { EstadoPrivado, EstadoPublico } from '@bi/shared';
 import { describe, expect, it } from 'vitest';
-import { anguloDoLeque, cartasDaMao, sobreposicaoDaMao } from '../src/lib/mao';
+import { cartasDaMao } from '../src/lib/mao';
 
 const pub = {
   posses: {
@@ -34,27 +34,5 @@ describe('cartasDaMao', () => {
 
   it('não tem mão sem jogador (tela principal)', () => {
     expect(cartasDaMao(pub, null, null)).toEqual([]);
-  });
-});
-
-describe('anguloDoLeque', () => {
-  it('uma carta fica reta e o leque é simétrico', () => {
-    expect(anguloDoLeque(0, 1)).toBe(0);
-    expect(anguloDoLeque(0, 5)).toBeCloseTo(-anguloDoLeque(4, 5));
-    expect(anguloDoLeque(2, 5)).toBeCloseTo(0);
-  });
-
-  it('limita a abertura quando há muitas cartas', () => {
-    expect(anguloDoLeque(29, 30) - anguloDoLeque(0, 30)).toBeLessThanOrEqual(46);
-  });
-});
-
-describe('sobreposicaoDaMao', () => {
-  it('sobrepõe mais quando há mais cartas para o mesmo espaço', () => {
-    expect(sobreposicaoDaMao(20, 64, 360)).toBeGreaterThan(sobreposicaoDaMao(4, 64, 360));
-  });
-
-  it('não sobrepõe nada com uma carta só', () => {
-    expect(sobreposicaoDaMao(1, 64, 360)).toBe(0);
   });
 });

@@ -32,8 +32,9 @@
     padding: 4px 10px 4px 4px;
     border-radius: 10px;
     border: 2px solid transparent;
-    background: var(--papel);
-    color: var(--tinta);
+    background: #1d1a14;
+    border-color: #4a4130;
+    color: #fff7e3;
     font-weight: 700;
     font-size: 14px;
   }
@@ -47,7 +48,7 @@
     font-size: 14px;
   }
   .cons { font-size: 12px; letter-spacing: -2px; }
-  .hip { font-size: 11px; color: #a33; font-weight: 700; }
+  .hip { font-size: 11px; color: #ffb3b3; font-weight: 700; }
   .hipotecada { opacity: .6; }
-  .marcado { border-color: var(--sol); background: #ffe6b8; box-shadow: 0 0 0 2px var(--sol); }
+  .marcado { border-color: var(--sol); background: #3a3420; box-shadow: 0 0 0 2px var(--sol); }
 </style>

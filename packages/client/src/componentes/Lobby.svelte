@@ -41,6 +41,8 @@
 </script>
 
 <main class="lobby">
+  <div class="fundo-arte" aria-hidden="true"></div>
+  <img class="marca" src="/arte/logo/logo.webp" alt="Banco Imobiliário Uberlândia" width="640" height="399" />
   <section class="cartao topo">
     <div class="codigo-bloco">
       <span class="rotulo">Código da sala</span>
@@ -60,7 +62,14 @@
             {j.nome}{#if j.id === jogo.meuId} <small>(você)</small>{/if}
             <small class="fraco">{PEOES[j.peao].nome}{j.anfitriao ? ' · anfitrião' : ''}</small>
           </span>
-          <span class="status" class:on={j.conectado}>{j.conectado ? 'online' : 'fora'}</span>
+          {#if j.bot}
+            <span class="status on">🤖 bot</span>
+            {#if anfitriao}
+              <button class="btn pequeno fantasma" aria-label={`Tirar ${j.nome} da sala`} onclick={() => jogo.removerBot(j.id)}>Tirar</button>
+            {/if}
+          {:else}
+            <span class="status" class:on={j.conectado}>{j.conectado ? 'online' : 'fora'}</span>
+          {/if}
         </li>
       {/each}
     </ul>
@@ -83,6 +92,9 @@
           {/each}
         </div>
       {/if}
+    {/if}
+    {#if anfitriao && sala.jogadores.length < 6}
+      <button class="btn pequeno" onclick={() => jogo.adicionarBot()}>🤖 Adicionar bot</button>
     {/if}
     {#if sala.telaPrincipalAtiva}
       <p class="tela-ok">📺 Tela principal conectada</p>
@@ -142,7 +154,7 @@
   <div class="rodape">
     {#if anfitriao}
       <button class="btn primario largo" disabled={!podeComecar} onclick={() => jogo.iniciarPartida()}>
-        {podeComecar ? 'Começar partida' : 'Esperando mais 1 jogador...'}
+        {podeComecar ? 'Começar partida' : 'Esperando mais 1 jogador (ou adicione um bot)...'}
       </button>
     {:else}
       <p class="esperando">Esperando o anfitrião começar a partida...</p>
@@ -160,6 +172,8 @@
 
 <style>
   .lobby {
+    position: relative;
+    isolation: isolate;
     max-width: 560px;
     margin: 0 auto;
     padding: calc(var(--seg-topo) + 14px) calc(var(--seg-dir) + 16px) calc(var(--seg-baixo) + 150px) calc(var(--seg-esq) + 16px);
@@ -167,6 +181,21 @@
     flex-direction: column;
     gap: 12px;
   }
+  /* Fundo decorativo: a cor sólida de reserva vem do body; o gradiente escurece a foto para o texto continuar legível. */
+  .fundo-arte {
+    position: fixed; inset: 0; z-index: -1;
+    background:
+      linear-gradient(rgba(20, 24, 33, .72), rgba(20, 24, 33, .9)),
+      url('/arte/telas/espera-retrato.webp') center / cover no-repeat;
+  }
+  @media (orientation: landscape) and (min-width: 700px) {
+    .fundo-arte {
+      background:
+        linear-gradient(rgba(20, 24, 33, .72), rgba(20, 24, 33, .9)),
+        url('/arte/telas/espera-paisagem.webp') center / cover no-repeat;
+    }
+  }
+  .marca { display: block; width: min(52%, 200px); height: auto; margin: 0 auto; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .45)); }
   h2 { font-size: 22px; margin-bottom: 8px; }
   .topo { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
   .codigo-bloco { min-width: 0; }

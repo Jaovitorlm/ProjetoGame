@@ -11,6 +11,8 @@ export interface JogadorSala {
   conectado: boolean;
   /** Quem criou a sala: pode mudar as regras e iniciar a partida. */
   anfitriao: boolean;
+  /** Jogador controlado pelo servidor (modo solo). Falta quando é uma pessoa. */
+  bot?: boolean;
 }
 
 export interface SalaPublica {
@@ -50,6 +52,9 @@ export interface ClienteParaServidor {
   trocar_peao: (dados: { peao: Peao }, ack: (r: Ack) => void) => void;
   configurar_regras: (dados: { regras: Partial<Regras> }, ack: (r: Ack) => void) => void;
   iniciar_partida: (ack: (r: Ack) => void) => void;
+  /** Só o anfitrião, no lobby: põe um jogador controlado pelo servidor na sala. */
+  adicionar_bot: (ack: (r: Ack) => void) => void;
+  remover_bot: (dados: { jogador: JogadorId }, ack: (r: Ack) => void) => void;
   acao: (acao: Acao, ack: (r: Ack) => void) => void;
   /** Tela principal: só recebe estado público. */
   tela_entrar: (dados: { sala: string }, ack: (r: Ack) => void) => void;

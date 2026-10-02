@@ -103,8 +103,8 @@
     min-height: 0;
     padding: 0;
     border: 0;
-    background: var(--papel);
-    color: var(--tinta);
+    background: #262c40;
+    color: var(--texto);
     overflow: hidden;
     text-align: center;
   }

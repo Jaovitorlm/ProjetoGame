@@ -1,25 +1,38 @@
 <script lang="ts">
-  import {
-    GRUPOS, PEOES, TABULEIRO, acoesNaCasa, calcularAluguel, custoDeshipoteca, custoIncorporacao, ehCompravel,
-    formatarReais, seloEstacao, somaDados, type Acao,
-  } from '@bi/shared';
+  // Folha inferior com a carta da casa tocada e as ações dela. Sem fundo escurecido: a mesa 3D continua
+  // visível e tocável acima da folha (a câmera aproxima a casa na parte de cima da tela).
+  import { TABULEIRO, acoesNaCasa, colegasDaCasa, custoDeshipoteca, custoIncorporacao, formatarReais, type Acao } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
-  import { corDaCasa, iconeCasa, textoConstrucoes, NIVEIS_CONSTRUCAO } from '../lib/tabuleiro';
-  import Painel from './Painel.svelte';
+  import { guarda } from '../lib/navegacao';
+  import { corDaCasa } from '../lib/tabuleiro';
+  import CartaCasa from './CartaCasa.svelte';
 
   let { pos, aoFechar }: { pos: number; aoFechar: () => void } = $props();
 
   const pub = $derived(jogo.publico!);
   const casa = $derived(TABULEIRO[pos]);
-  const posse = $derived(pub.posses[pos]);
-  const dono = $derived(posse?.dono ? pub.jogadores.find((j) => j.id === posse.dono) : null);
-  const selo = $derived(seloEstacao(pub, pos));
   const acoes = $derived(new Set(jogo.tipo === 'jogador' && jogo.meuId ? acoesNaCasa(pub, jogo.meuId, pos) : []));
-  const aluguel = $derived(ehCompravel(casa) && posse?.dono ? calcularAluguel(pub, pos, somaDados(pub)) : null);
+  const eu = $derived(pub.jogadores.find((j) => j.id === jogo.meuId));
+  /** Caí nesta casa sem dono e a decisão de compra é minha: a carta mostra as opções de compra em primeiro lugar. */
+  const compra = $derived(
+    pub.fase === 'decisao_compra' && pub.compraPendente?.pos === pos && pub.jogadores[pub.vez]?.id === jogo.meuId ? pub.compraPendente : null,
+  );
+  const podeComprar = $derived(!!compra && !!eu && eu.dinheiro >= compra.preco);
+  /** Quantas do conjunto (grupo de cor ou companhias do mesmo tipo) eu já tenho, sem contar esta. */
+  const doGrupo = $derived.by(() => {
+    const outras = colegasDaCasa(pos);
+    if (!outras.length) return null;
+    return { tenho: outras.filter((p) => pub.posses[p]?.dono === jogo.meuId).length, total: outras.length + 1 };
+  });
 
   // O motor diz o que vale nesta casa agora (acoesNaCasa); aqui só se monta o rótulo de cada botão.
   const botoes = $derived.by(() => {
     const lista: { rotulo: string; acao: Acao; classe: string }[] = [];
+    if (compra) {
+      if (podeComprar) lista.push({ rotulo: `🏠 Comprar por ${formatarReais(compra.preco)}`, acao: { tipo: 'comprar' }, classe: 'verde' });
+      lista.push({ rotulo: podeComprar ? 'Não comprar' : 'Seguir sem comprar', acao: { tipo: 'recusar_compra' }, classe: '' });
+      return lista;
+    }
     if (acoes.has('construir')) {
       lista.push({ rotulo: `🏗️ Construir (${formatarReais(casa.construcao ?? 0)})`, acao: { tipo: 'construir', pos }, classe: 'verde' });
     }
@@ -38,95 +51,90 @@
     return lista;
   });
 
-  const quemEsta = $derived(pub.jogadores.filter((j) => j.pos === pos && !j.falido));
+  // O botão voltar do aparelho fecha a folha antes de pedir para sair da partida.
+  $effect(() => guarda.adicionarCamada(aoFechar));
+
+  function teclado(e: KeyboardEvent) {
+    if (e.key === 'Escape') aoFechar();
+  }
 </script>
 
-<Painel titulo={casa.nome} {aoFechar} cor={corDaCasa(casa) ?? undefined}>
-  <div class="detalhe">
-    <div class="linha-topo">
-      <span class="icone">{iconeCasa(casa) || '🏘️'}</span>
-      <div>
-        {#if casa.grupo}<div class="grupo" style:color={GRUPOS[casa.grupo].cor}>{GRUPOS[casa.grupo].nome}</div>{/if}
-        {#if casa.texto}<p class="texto">{casa.texto}</p>{/if}
-      </div>
+<svelte:window onkeydown={teclado} />
+
+<div class="conteiner">
+  <div class="folha" role="dialog" aria-label={casa.nome} style:--cor={corDaCasa(casa) ?? 'var(--sol)'} style:--reserva={compra ? '236px' : '170px'}>
+    <div class="carta-area">
+      {#key pos}
+        <div class="carta-tam"><CartaCasa {pos} /></div>
+      {/key}
     </div>
-
-    {#if selo}
-      <p class="selo">Efeito da estação nesta casa: <b>{selo}</b></p>
-    {/if}
-
-    {#if ehCompravel(casa)}
-      <dl class="fatos">
-        <div><dt>Preço</dt><dd class="dinheiro">{formatarReais(casa.preco ?? 0)}</dd></div>
-        <div><dt>Hipoteca</dt><dd>{formatarReais(casa.hipoteca ?? 0)}</dd></div>
-        {#if casa.construcao}<div><dt>Cada casa</dt><dd>{formatarReais(casa.construcao)}</dd></div>{/if}
-        <div>
-          <dt>Dono</dt>
-          <dd>
-            {#if dono}<b style:color={dono.cor}>{PEOES[dono.peao].emoji} {dono.nome}</b>{:else}Banco do Triângulo{/if}
-          </dd>
-        </div>
-        {#if posse && posse.construcoes > 0}
-          <div><dt>Construções</dt><dd>{textoConstrucoes(posse.construcoes)}</dd></div>
+    {#if compra && eu}
+      <p class="aviso-compra">
+        {#if podeComprar}
+          Você tem <b>{formatarReais(eu.dinheiro)}</b>. Comprando, fica com <b>{formatarReais(eu.dinheiro - compra.preco)}</b>.
+        {:else}
+          Você tem <b>{formatarReais(eu.dinheiro)}</b>: não dá para comprar agora.
         {/if}
-        {#if posse?.hipotecada}<div><dt>Situação</dt><dd class="hipo">Hipotecada (não cobra aluguel)</dd></div>{/if}
-        {#if aluguel !== null}
-          <div class="destaque"><dt>Aluguel agora</dt><dd class="dinheiro">{formatarReais(aluguel)}</dd></div>
-        {/if}
-      </dl>
-
-      {#if casa.alugueis}
-        <table class="alugueis">
-          <tbody>
-            {#each casa.alugueis as v, i (i)}
-              <tr class:atual={posse?.construcoes === i && !!posse?.dono}>
-                <td>{NIVEIS_CONSTRUCAO[i]}</td>
-                <td>{formatarReais(v)}</td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
-      {:else if casa.tipo === 'transporte'}
-        <p class="regra">Aluguel: R$ 50 com 1 companhia de transporte, R$ 100 com 2, R$ 200 com as 3.</p>
-      {:else if casa.tipo === 'servico'}
-        <p class="regra">Aluguel: 4x a soma dos dados com 1 companhia de serviço, 10x com 2, 20x com 3, 40x com as 4.</p>
-      {/if}
-    {:else if casa.valor}
-      <p class="regra">{casa.tipo === 'imposto' ? 'Pague' : 'Receba'} {formatarReais(casa.valor)}.</p>
+        {#if doGrupo}<br />Do grupo, você já tem <b>{doGrupo.tenho} de {doGrupo.total}</b>.{/if}
+      </p>
     {/if}
-
-    {#if quemEsta.length}
-      <p class="quem">Aqui agora: {quemEsta.map((j) => `${PEOES[j.peao].emoji} ${j.nome}`).join(', ')}</p>
-    {/if}
-
-    {#if botoes.length}
-      <div class="botoes">
-        {#each botoes as b (b.rotulo)}
-          <button class="btn {b.classe}" disabled={jogo.enviando} onclick={() => jogo.acao(b.acao)}>{b.rotulo}</button>
-        {/each}
-      </div>
-    {/if}
+    <div class="acoes" class:duas={botoes.length > 0}>
+      {#each botoes as b (b.rotulo)}
+        <button class="btn {b.classe}" disabled={jogo.enviando} onclick={() => jogo.acao(b.acao)}>{b.rotulo}</button>
+      {/each}
+      <button class="btn fechar" onclick={aoFechar}>{compra ? 'Decidir depois' : 'Fechar'}</button>
+    </div>
   </div>
-</Painel>
+</div>
 
 <style>
-  .detalhe { display: flex; flex-direction: column; gap: 12px; }
-  .linha-topo { display: flex; gap: 12px; align-items: flex-start; }
-  .icone { font-size: 40px; line-height: 1; }
-  .grupo { font-weight: 800; font-family: var(--f-display); font-size: 18px; }
-  .texto { margin: 2px 0 0; color: var(--texto-suave); }
-  .selo { margin: 0; padding: 8px 12px; border-radius: 10px; background: #2d2a1a; color: var(--sol); }
-  .fatos { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .fatos div { background: #262c40; border-radius: 10px; padding: 8px 10px; }
-  .fatos .destaque { grid-column: 1 / -1; background: #2d2a1a; }
-  dt { font-size: 12px; color: var(--texto-fraco); text-transform: uppercase; letter-spacing: .04em; font-weight: 700; }
-  dd { margin: 2px 0 0; font-weight: 700; }
-  .hipo { color: #ffb3b3; }
-  .alugueis { width: 100%; border-collapse: collapse; font-size: 15px; }
-  .alugueis td { padding: 6px 10px; border-bottom: 1px solid rgba(255, 255, 255, .06); }
-  .alugueis td:last-child { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
-  .alugueis tr.atual { background: #3a3420; color: var(--sol); }
-  .regra { margin: 0; color: var(--texto-suave); }
-  .quem { margin: 0; font-weight: 600; }
-  .botoes { display: flex; flex-direction: column; gap: 8px; }
+  .conteiner {
+    position: fixed;
+    inset: 0;
+    z-index: 51;
+    /* A área acima da folha continua tocável: dá para escolher outra casa no tabuleiro. */
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .folha {
+    pointer-events: auto;
+    align-self: center;
+    width: 100%;
+    max-width: 560px;
+    max-height: calc(58dvh);
+    display: flex;
+    flex-direction: column;
+    background: var(--fundo-2);
+    border: 1px solid var(--vidro-borda);
+    border-top: 5px solid var(--cor);
+    border-radius: 22px 22px 0 0;
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, .5);
+    animation: subir .25s cubic-bezier(.2, .9, .3, 1);
+  }
+  .carta-area {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: flex;
+    justify-content: center;
+    padding: 12px 16px 8px;
+  }
+  /* Cabe na folha sem rolar: 58% da tela menos a altura dos botões, na proporção da carta. */
+  .carta-tam { width: min(78vw, 280px, max(150px, calc((58dvh - var(--reserva, 170px)) * 0.714))); flex: none; }
+  .aviso-compra { flex: none; margin: 0; padding: 0 16px 4px; text-align: center; font-size: 14px; font-weight: 700; color: #ece4d3; }
+  .aviso-compra b { color: #ffd878; }
+  .acoes {
+    flex: none;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 6px 16px calc(var(--seg-baixo) + 12px);
+  }
+  .acoes.duas { grid-template-columns: 1fr 1fr; }
+  .acoes.duas .fechar:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .acoes .btn { min-height: 44px; padding: 8px 10px; font-size: 15px; }
+  @keyframes subir { from { transform: translateY(40%); opacity: 0; } }
 </style>

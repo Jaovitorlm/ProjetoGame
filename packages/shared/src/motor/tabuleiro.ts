@@ -41,6 +41,14 @@ export function casasDoGrupo(grupo: Grupo): number[] {
   return GRUPOS_POS.get(grupo) ?? [];
 }
 
+/** As outras casas que competem pelo mesmo conjunto: do mesmo grupo de cor ou, nas companhias, do mesmo tipo. */
+export function colegasDaCasa(pos: number): number[] {
+  const c = TABULEIRO[pos];
+  if (c?.grupo) return casasDoGrupo(c.grupo).filter((p) => p !== pos);
+  if (c?.tipo === 'transporte' || c?.tipo === 'servico') return casasDoTipo(c.tipo).filter((p) => p !== pos);
+  return [];
+}
+
 export function casasDoTipo(tipo: 'transporte' | 'servico'): number[] {
   return TABULEIRO.filter((c) => c.tipo === tipo).map((c) => c.pos);
 }

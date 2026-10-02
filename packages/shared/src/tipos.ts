@@ -71,7 +71,8 @@ export interface Carta {
 
 // Estações
 
-export type Estacao = 'seco' | 'chuvas' | 'camaru' | 'aulas';
+/** `normal` é o dia sem nada especial: a partida começa nele e a roleta pode devolver o jogo a ele. */
+export type Estacao = 'normal' | 'seco' | 'chuvas' | 'camaru' | 'aulas';
 
 // Regras configuráveis
 

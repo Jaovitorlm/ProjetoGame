@@ -8,11 +8,14 @@ import {
   type ServidorParaCliente,
 } from '@bi/shared';
 import { montarDemo } from './demo';
-import { eventoEnvolve } from './jogadores';
+import { ApresentacaoDeLote, agendaDoLote } from './apresentacao';
+import { avisoDoEvento, duracaoDaAnimacao, type Destaque } from './destaques';
+import { eventoEnvolve, nomeJogador } from './jogadores';
+import type { Apresentacao } from '../mesa/fila';
 import { somCurto, somSuaVez, vibrar } from './som';
 
 /** Quem anima o jogo recebe cada estado novo junto com os eventos que o produziram. */
-type OuvinteDeLote = (publico: EstadoPublico, eventos: Evento[]) => void;
+type OuvinteDeLote = (publico: EstadoPublico, eventos: Evento[], apresentacao?: Apresentacao) => void;
 
 type SocketJogo = Socket<ServidorParaCliente, ClienteParaServidor>;
 
@@ -26,11 +29,16 @@ export interface ItemFeed {
   minha: boolean;
 }
 
+export type DestaqueNaFila = Destaque & { id: number };
+
 export interface Toast {
   id: number;
   texto: string;
   tipo: 'info' | 'erro' | 'ok';
 }
+
+/** No modo controle, quanto o celular espera no máximo pela animação da tela principal antes de mostrar o estado novo. */
+const TETO_DA_ESPERA_NO_CONTROLE_MS = 6000;
 
 const CHAVES = {
   token: 'bi.token',
@@ -78,7 +86,14 @@ class Jogo {
    */
   falhaRetomar = $state.raw<{ sala: string; erro: string } | null>(null);
   /** Há uma ação enviada esperando resposta do servidor (os botões ficam desabilitados). */
-  enviando = $state(false);
+  private enviandoAcao = $state(false);
+  /** Há um lote de eventos ainda sendo apresentado (a animação não terminou): o estado na tela está um passo atrás. */
+  private apresentando = $state(false);
+
+  /** Botões de jogada ficam travados enquanto uma ação está a caminho ou o estado novo ainda espera a animação. */
+  get enviando(): boolean {
+    return this.enviandoAcao || this.apresentando;
+  }
 
   sala = $state.raw<SalaPublica | null>(null);
   publico = $state.raw<EstadoPublico | null>(null);
@@ -87,6 +102,10 @@ class Jogo {
 
   feed = $state<ItemFeed[]>([]);
   toasts = $state<Toast[]>([]);
+  /** Cartões grandes de acontecimentos (aluguel, Incorporadora, Cadeia...), um de cada vez; o primeiro é o que está na tela. */
+  destaques = $state.raw<DestaqueNaFila[]>([]);
+  /** Um cartão pediu para abrir um painel da partida (a tela da partida atende e zera). */
+  pedirPainel = $state<'negociar' | null>(null);
   cartaAberta = $state.raw<{ carta: Carta; jogador: JogadorId } | null>(null);
   roleta = $state.raw<{ resultado: Estacao; anterior: Estacao; jogador: JogadorId; id: number } | null>(null);
   /** Incrementa a cada "Sua vez!" (a interface usa para piscar). */
@@ -106,6 +125,16 @@ class Jogo {
   private timerFaixa: ReturnType<typeof setTimeout> | null = null;
   private timerRetomar: ReturnType<typeof setTimeout> | null = null;
   private timersToast = new Map<number, ReturnType<typeof setTimeout>>();
+  /** Eventos de um lote esperando a hora de aparecer (modo controle, em que não há animação para seguir). */
+  private timersDeAviso = new Set<ReturnType<typeof setTimeout>>();
+  /** Lotes cujo estado novo ainda espera a animação terminar. */
+  private apresentacoesPendentes = new Set<ApresentacaoDeLote>();
+  /** Última versão de estado recebida (aplicada ou não), para descartar estados velhos. */
+  private ultimaVersao: { id: string; versao: number } | null = null;
+  /** Modo controle: quando termina a apresentação estimada do último lote. */
+  private controleLivreEm = 0;
+  /** O fim da partida só aparece depois que a animação do último lance terminar. */
+  private salaAdiada: SalaPublica | null = null;
   private ouvintesDeLote = new Set<OuvinteDeLote>();
 
   get token(): string | null {
@@ -248,46 +277,137 @@ class Jogo {
 
   private receberSala(sala: SalaPublica): void {
     if (this.suspenso) return;
+    if (sala.status === 'fim' && this.apresentacoesPendentes.size > 0) {
+      this.salaAdiada = sala;
+      return;
+    }
+    this.salaAdiada = null;
     this.sala = sala;
     if (sala.status === 'lobby') this.publico = null;
   }
 
   private receberEstado(pacote: PacoteEstado): void {
     if (this.suspenso) return;
-    const anterior = this.publico;
     const novo = pacote.publico;
-    if (anterior && anterior.id === novo.id && novo.versao < anterior.versao) return;
-    this.publico = novo;
-    if (pacote.privado) this.privado = pacote.privado;
+    const eventos = pacote.eventos ?? [];
+    const visto = this.ultimaVersao;
+    if (visto && visto.id === novo.id && novo.versao < visto.versao) return;
+    this.ultimaVersao = { id: novo.id, versao: novo.versao };
     const retomou = this.avisarVezAoRetomar;
     this.avisarVezAoRetomar = false;
     // Reconexão chega sem eventos: o resumo começa pelo fim do histórico.
-    if (this.feed.length === 0 && !pacote.eventos?.length) this.semearFeed(novo);
-    const alertou = this.processarEventos(pacote.eventos ?? []);
-    for (const ouvinte of this.ouvintesDeLote) ouvinte(novo, pacote.eventos ?? []);
+    if (this.feed.length === 0 && !eventos.length) this.semearFeed(novo);
+
+    // Cada acontecimento aparece (histórico, aviso, som) quando a animação chega nele; o estado novo (dinheiro,
+    // botões) só entra no fim. Sem animação nenhuma para seguir, tudo entra de uma vez.
+    const lote = { envolveMe: false, alertou: false };
+    const apresentacao = new ApresentacaoDeLote(
+      eventos.length,
+      (i) => this.apresentarEvento(eventos[i], novo, lote),
+      () => {
+        this.apresentacoesPendentes.delete(apresentacao);
+        this.apresentando = this.apresentacoesPendentes.size > 0;
+        this.aplicarEstado(novo, pacote.privado, retomou, lote);
+        if (!this.apresentacoesPendentes.size && this.salaAdiada) this.receberSala(this.salaAdiada);
+      },
+    );
+    const modo = this.modoDeApresentacao(eventos.length);
+    if (modo === 'imediato') {
+      apresentacao.fim();
+      for (const ouvinte of this.ouvintesDeLote) ouvinte(novo, eventos);
+      return;
+    }
+    this.apresentacoesPendentes.add(apresentacao);
+    this.apresentando = true;
+    if (modo === 'mesa') {
+      for (const ouvinte of this.ouvintesDeLote) ouvinte(novo, eventos, apresentacao);
+    } else {
+      this.agendarPorEstimativa(eventos, apresentacao);
+    }
+  }
+
+  /**
+   * 'mesa': a mesa 3D deste aparelho dita o ritmo. 'controle': a mesa está em outro aparelho, então se estima o tempo.
+   * 'imediato': nada para esperar. Lotes que chegam com algo ainda em apresentação esperam a vez, para o estado nunca andar para trás.
+   */
+  private modoDeApresentacao(totalDeEventos: number): 'mesa' | 'controle' | 'imediato' {
+    if (this.demo) return 'imediato';
+    const esperando = this.apresentacoesPendentes.size > 0;
+    if (this.mesa3dAtiva && this.ouvintesDeLote.size > 0) return totalDeEventos > 0 || esperando ? 'mesa' : 'imediato';
+    if (this.modoControle) return totalDeEventos > 0 || esperando ? 'controle' : 'imediato';
+    return 'imediato';
+  }
+
+  private agendarPorEstimativa(eventos: Evento[], apresentacao: ApresentacaoDeLote): void {
+    const { atrasos, total } = agendaDoLote(eventos, duracaoDaAnimacao, TETO_DA_ESPERA_NO_CONTROLE_MS, (ev) => ev.tipo === 'roleta');
+    const agora = Date.now();
+    const inicio = Math.max(0, this.controleLivreEm - agora);
+    this.controleLivreEm = agora + inicio + total;
+    eventos.forEach((_, i) => this.agendar(inicio + atrasos[i], () => apresentacao.marco(i)));
+    this.agendar(inicio + total, () => apresentacao.fim());
+  }
+
+  private agendar(ms: number, fazer: () => void): void {
+    const timer = setTimeout(() => {
+      this.timersDeAviso.delete(timer);
+      fazer();
+    }, ms);
+    this.timersDeAviso.add(timer);
+  }
+
+  /** A mesa 3D saiu da tela: o que ainda esperava a animação entra de uma vez. */
+  liberarApresentacoes(): void {
+    for (const apresentacao of [...this.apresentacoesPendentes]) apresentacao.fim();
+  }
+
+  private aplicarEstado(novo: EstadoPublico, privado: EstadoPrivado | undefined, retomou: boolean, lote: { alertou: boolean }): void {
+    const anterior = this.publico;
+    this.publico = novo;
+    if (privado) this.privado = privado;
     const agora = novo.jogadores[novo.vez]?.id;
-    if (alertou || !this.meuId || agora !== this.meuId || novo.fase === 'fim') return;
+    if (lote.alertou || !this.meuId || agora !== this.meuId || novo.fase === 'fim') return;
     const trocouAVez = !!anterior && anterior.jogadores[anterior.vez]?.id !== agora;
     if (retomou || trocouAVez) this.alertarSuaVez();
   }
 
   /**
-   * O motor escreve cada linha do histórico como evento 'mensagem', logo depois dos eventos estruturados
-   * daquele passo. A linha é "minha" quando o último evento estruturado antes dela me envolve.
-   * Devolve true se disparou o aviso de "Sua vez!".
+   * Mostra um evento do lote. O motor escreve cada linha do histórico como evento 'mensagem', logo depois dos eventos
+   * estruturados daquele passo: a linha é "minha" quando o último evento estruturado antes dela me envolve.
    */
-  private processarEventos(eventos: Evento[]): boolean {
-    let alertou = false;
-    let envolveMe = false;
-    for (const ev of eventos) {
-      if (ev.tipo === 'mensagem') {
-        this.adicionarFeed(ev.texto, envolveMe);
-        continue;
-      }
-      envolveMe = !!this.meuId && eventoEnvolve(ev, this.meuId);
-      if (this.processarEvento(ev)) alertou = true;
+  private apresentarEvento(ev: Evento, pub: EstadoPublico | null, lote: { envolveMe: boolean; alertou: boolean }): void {
+    if (ev.tipo === 'mensagem') {
+      this.adicionarFeed(ev.texto, lote.envolveMe);
+      return;
     }
-    return alertou;
+    lote.envolveMe = !!this.meuId && eventoEnvolve(ev, this.meuId);
+    if (this.processarEvento(ev)) lote.alertou = true;
+    const aviso = avisoDoEvento(ev, { meuId: this.tipo === 'tela' ? null : this.meuId, nome: (id) => nomeJogador(pub, id) });
+    if (aviso?.nivel === 'grande') this.empilharDestaque(aviso.destaque);
+    else if (aviso) this.aviso(aviso.texto, aviso.tipo);
+  }
+
+  private empilharDestaque(d: Destaque): void {
+    this.destaques = [...this.destaques, { ...d, id: proximoId++ }].slice(-4);
+    if (d.tom === 'ruim') {
+      somCurto('erro');
+      vibrar([90, 40, 90]);
+    }
+  }
+
+  /** Tira o cartão que está na tela (passou o tempo ou o jogador tocou nele). */
+  dispensarDestaque(): void {
+    this.destaques = this.destaques.slice(1);
+  }
+
+  private limparAvisos(): void {
+    for (const t of this.timersDeAviso) clearTimeout(t);
+    this.timersDeAviso.clear();
+    this.apresentacoesPendentes.clear();
+    this.apresentando = false;
+    this.salaAdiada = null;
+    this.ultimaVersao = null;
+    this.controleLivreEm = 0;
+    this.destaques = [];
   }
 
   /** Devolve true se disparou o aviso de "Sua vez!". */
@@ -385,6 +505,7 @@ class Jogo {
     this.publico = null;
     this.privado = null;
     this.feed = [];
+    this.limparAvisos();
     this.cartaAberta = null;
     this.roleta = null;
     // Conexão nova, sem sala: o servidor passa a ver este aparelho como desconectado do jogador.
@@ -423,6 +544,7 @@ class Jogo {
     this.privado = null;
     this.meuId = null;
     this.feed = [];
+    this.limparAvisos();
   }
 
   async criarSala(nome: string, peao: Peao): Promise<boolean> {
@@ -469,6 +591,29 @@ class Jogo {
     if (!r.ok) this.aviso(r.erro, 'erro');
   }
 
+  async adicionarBot(): Promise<boolean> {
+    if (this.demo) {
+      this.avisoDemo();
+      return false;
+    }
+    const r = await this.pedir('adicionar_bot');
+    if (!r.ok) this.aviso(r.erro, 'erro');
+    return r.ok;
+  }
+
+  async removerBot(jogador: JogadorId): Promise<void> {
+    if (this.demo) return this.avisoDemo();
+    const r = await this.pedir('remover_bot', { jogador });
+    if (!r.ok) this.aviso(r.erro, 'erro');
+  }
+
+  /** Atalho do modo solo: cria a sala, põe os bots e já começa a partida. */
+  async jogarSozinho(nome: string, peao: Peao, bots: number): Promise<void> {
+    if (!(await this.criarSala(nome, peao))) return;
+    for (let i = 0; i < bots; i++) if (!(await this.adicionarBot())) return;
+    await this.iniciarPartida();
+  }
+
   async iniciarPartida(): Promise<void> {
     if (this.demo) return this.avisoDemo();
     const r = await this.pedir('iniciar_partida');
@@ -481,9 +626,9 @@ class Jogo {
       this.avisoDemo();
       return false;
     }
-    this.enviando = true;
+    this.enviandoAcao = true;
     const r = await this.pedir('acao', acao);
-    this.enviando = false;
+    this.enviandoAcao = false;
     if (!r.ok) {
       this.aviso(r.erro === SEM_RESPOSTA ? 'Sem conexão com o servidor. Tentando de novo...' : r.erro, 'erro');
       return false;
@@ -515,6 +660,7 @@ class Jogo {
     this.sala = null;
     this.publico = null;
     this.feed = [];
+    this.limparAvisos();
   }
 
   get telaSalaSalva(): string | null {
@@ -537,7 +683,13 @@ class Jogo {
     this.privado = tipo === 'tela' ? null : d.privado;
     this.meuId = tipo === 'tela' ? null : d.meuId;
     if (d.publico) this.semearFeed(d.publico);
-    this.processarEventos(d.eventos);
+    const loteDoDemo = { envolveMe: false, alertou: false };
+    new ApresentacaoDeLote(d.eventos.length, (i) => this.apresentarEvento(d.eventos[i], d.publico, loteDoDemo), () => {}).fim();
+    // Só estes cenários animam na mesa 3D (para revisar a roleta e a face dos dados); os demais seguem parados.
+    const publico = d.publico;
+    if (publico && (cenario === 'roleta' || cenario.startsWith('roleta-') || cenario.startsWith('dados-'))) {
+      setTimeout(() => this.ouvintesDeLote.forEach((ouvinte) => ouvinte(publico, d.eventos)), 1500);
+    }
   }
 
   private avisoDemo(): void {

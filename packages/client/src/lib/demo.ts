@@ -1,11 +1,13 @@
 // Modo demonstração (?demo=1, ?demo=compra, ...): estado de exemplo montado à mão para revisar telas e tirar screenshots sem servidor.
 import {
   REGRAS_PADRAO, TABULEIRO, CARTAS, ehCompravel,
-  type EstadoPrivado, type EstadoPublico, type Evento, type JogadorId, type Posse, type SalaPublica,
+  type Estacao, type EstadoPrivado, type EstadoPublico, type Evento, type JogadorId, type Posse, type SalaPublica,
 } from '@bi/shared';
 
 export type CenarioDemo =
-  | 'rolar' | 'compra' | 'votacao' | 'divida' | 'pos' | 'cadeia' | 'fim' | 'lobby' | 'controle' | 'outro';
+  | 'rolar' | 'compra' | 'votacao' | 'divida' | 'pos' | 'cadeia' | 'fim' | 'lobby' | 'controle' | 'outro'
+  /** Cenários dos cartões de aviso: um evento só, para ver o cartão. */
+  | 'incorporadora' | 'aluguel' | 'preso' | 'roleta';
 
 export interface PacoteDemo {
   sala: SalaPublica;
@@ -38,6 +40,15 @@ export function montarDemo(cenario: string): PacoteDemo {
   let divida: EstadoPublico['divida'] = null;
   let vencedor: string | null = null;
   const eventos: Evento[] = [];
+  // ?demo=dados-5-2 mostra os dados com esses valores (para conferir a face de cima de cada um).
+  // ?demo=estacao-seco (ou chuvas, camaru, aulas) mostra a mesa naquela estação.
+  const resultadoDaRoleta = (/^roleta-(normal|seco|chuvas|camaru|aulas)$/.exec(cenario)?.[1] ?? 'camaru') as Estacao;
+  if (cenario === 'roleta' || cenario.startsWith('roleta-')) {
+    eventos.push({ tipo: 'roleta', jogador: 'j1', resultado: resultadoDaRoleta, anterior: resultadoDaRoleta === 'seco' ? 'normal' : 'seco' });
+  }
+  const estacaoDoDemo = (/^estacao-(seco|chuvas|camaru|aulas)$/.exec(cenario)?.[1] ?? 'aulas') as Estacao;
+  const pedidoDeDados = /^dados-([1-6])-([1-6])$/.exec(cenario);
+  const dadosDoDemo: [number, number] = pedidoDeDados ? [Number(pedidoDeDados[1]), Number(pedidoDeDados[2])] : [4, 3];
 
   switch (c) {
     case 'compra':
@@ -68,6 +79,15 @@ export function montarDemo(cenario: string): PacoteDemo {
     case 'outro':
       vez = 1;
       break;
+    case 'incorporadora':
+      eventos.push({ tipo: 'incorporou', jogador: 'j2', pos: 8, de: 'j1', valor: 200 });
+      break;
+    case 'aluguel':
+      eventos.push({ tipo: 'pagou', de: 'j1', para: 'j2', valor: 60, motivo: 'Aluguel de Tapuirama' });
+      break;
+    case 'preso':
+      eventos.push({ tipo: 'cadeia_entrou', jogador: 'j1' });
+      break;
     case 'fim':
       fase = 'fim';
       vencedor = 'j2';
@@ -93,9 +113,9 @@ export function montarDemo(cenario: string): PacoteDemo {
     jogadores,
     vez,
     fase,
-    estacao: 'aulas',
+    estacao: estacaoDoDemo,
     posses,
-    ultimosDados: [4, 3],
+    ultimosDados: dadosDoDemo,
     compraPendente,
     divida,
     votacao,
@@ -113,7 +133,7 @@ export function montarDemo(cenario: string): PacoteDemo {
     qtdCartasGuardadas: { j1: 1, j2: 0 },
   };
 
-  if (c !== 'votacao') eventos.push({ tipo: 'dados', jogador: 'j1', dados: [4, 3], dupla: false });
+  if (c !== 'votacao') eventos.push({ tipo: 'dados', jogador: 'j1', dados: dadosDoDemo, dupla: false });
 
   const privado: EstadoPrivado = {
     jogador: 'j1',

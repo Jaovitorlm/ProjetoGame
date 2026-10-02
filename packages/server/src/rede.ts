@@ -1,7 +1,9 @@
 // Ligação entre o Socket.IO e a lógica das salas: identidade por token, salas, tela principal e cronômetro.
 import type { Server, Socket } from 'socket.io';
 import type { Ack, ClienteParaServidor, Evento, JogadorId, ServidorParaCliente } from '@bi/shared';
-import { ERRO_INTERNO, GerenciadorSalas, SALA_NAO_ENCONTRADA, normalizarCodigo, type JogadorInterno, type Sala } from './salas';
+import {
+  ERRO_INTERNO, GerenciadorSalas, SALA_NAO_ENCONTRADA, normalizarCodigo, temPessoaConectada, type JogadorInterno, type Sala,
+} from './salas';
 
 interface DadosSocket {
   sala?: string;
@@ -16,6 +18,19 @@ type Sock = Socket<ClienteParaServidor, ServidorParaCliente, Record<string, neve
 export const TOLERANCIA_DESCONEXAO_MS = 60_000;
 /** Fôlego depois de reconectar, para o jogador ver a tela antes da jogada automática. */
 export const FOLEGO_RECONEXAO_MS = 15_000;
+/** Pausa de um bot entre uma jogada e a seguinte, para dar tempo de ver o que aconteceu. */
+export const PAUSA_BOT_MS = 1400;
+
+/** Tempo extra até o bot agir de novo: as animações da mesa (dados, pulos, carta, roleta) levam um tempo. */
+function pausaDosEventos(eventos: Evento[]): number {
+  let extra = 0;
+  for (const e of eventos) {
+    if (e.tipo === 'dados') extra += 1300;
+    else if (e.tipo === 'moveu') extra += e.direto ? 600 : Math.min(e.passos, 12) * 250;
+    else if (e.tipo === 'carta' || e.tipo === 'roleta') extra += 1800;
+  }
+  return Math.min(extra, 5000);
+}
 
 const salaRoom = (codigo: string) => `s:${codigo}`;
 const telaRoom = (codigo: string) => `t:${codigo}`;
@@ -25,6 +40,8 @@ export interface Rede {
   parar(): void;
   /** Uma passada do cronômetro (exposto para os testes). */
   verificarCronometros(): void;
+  /** Uma passada dos bots: cada sala com um bot a agir recebe no máximo uma jogada (exposto para os testes). */
+  jogarBots(): void;
 }
 
 /**
@@ -51,7 +68,11 @@ function tratar<T extends object>(
     });
 }
 
-export function ligarRede(io: Io, g: GerenciadorSalas, opcoes: { cronometro?: boolean } = {}): Rede {
+export function ligarRede(io: Io, g: GerenciadorSalas, opcoes: { cronometro?: boolean; ritmoBot?: number } = {}): Rede {
+  /** Multiplica todas as esperas dos bots (os testes usam 0 para não esperar). */
+  const ritmoBot = opcoes.ritmoBot ?? 1;
+  /** Quando cada sala pode receber a próxima jogada de bot (depende da versão do estado em que a pausa começou). */
+  const esperaBot = new Map<string, { versao: number; ate: number }>();
   /** "CODIGO:jogadorId" -> socket.id atual do jogador. */
   const socketDoJogador = new Map<string, string>();
   const chave = (codigo: string, jogador: JogadorId) => `${codigo}:${jogador}`;
@@ -73,6 +94,7 @@ export function ligarRede(io: Io, g: GerenciadorSalas, opcoes: { cronometro?: bo
   /** Cada jogador recebe o público e só o próprio privado (e só os eventos que pode ver); as telas recebem só o público. */
   function emitirEstado(sala: Sala, eventos: Evento[]) {
     if (!sala.estado) return;
+    esperaBot.set(sala.codigo, { versao: sala.estado.versao, ate: g.agoraMs() + ritmoBot * (PAUSA_BOT_MS + pausaDosEventos(eventos)) });
     for (const j of sala.jogadores) {
       const sid = socketDoJogador.get(chave(sala.codigo, j.id));
       if (!sid) continue;
@@ -273,6 +295,30 @@ export function ligarRede(io: Io, g: GerenciadorSalas, opcoes: { cronometro?: bo
       }),
     );
 
+    socket.on('adicionar_bot', (ack) =>
+      tratar('adicionar_bot', ack, async (responder) => {
+        const q = quem(socket);
+        if ('erro' in q) return responder({ ok: false, erro: q.erro });
+        await g.executar(q.sala.codigo, () => {
+          const r = g.adicionarBot(q.sala.codigo, q.jogador.id);
+          responder(r);
+          if (r.ok) emitirSala(q.sala);
+        });
+      }),
+    );
+
+    socket.on('remover_bot', (dados, ack) =>
+      tratar('remover_bot', ack, async (responder) => {
+        const q = quem(socket);
+        if ('erro' in q) return responder({ ok: false, erro: q.erro });
+        await g.executar(q.sala.codigo, () => {
+          const r = g.removerBot(q.sala.codigo, q.jogador.id, dados?.jogador);
+          responder(r);
+          if (r.ok) emitirSala(q.sala);
+        });
+      }),
+    );
+
     socket.on('acao', (acao, ack) =>
       tratar('acao', ack, async (responder) => {
         const q = quem(socket);
@@ -352,7 +398,7 @@ export function ligarRede(io: Io, g: GerenciadorSalas, opcoes: { cronometro?: bo
       const e = sala.estado;
       if (sala.status !== 'jogo' || !e) continue;
       // Ninguém na sala: a partida fica pausada.
-      if (!sala.jogadores.some((j) => j.conectado)) continue;
+      if (!temPessoaConectada(sala)) continue;
 
       if (sala.regras.minutosLimite > 0 && agora - e.inicio >= sala.regras.minutosLimite * 60_000) {
         rodarSistema(sala, 'verificar_fim');
@@ -367,9 +413,42 @@ export function ligarRede(io: Io, g: GerenciadorSalas, opcoes: { cronometro?: bo
     }
   }
 
+  /** Versão do estado em que a jogada de bot foi recusada (não repete; o cronômetro do turno resolve). */
+  const botRecusado = new Map<string, number>();
+
+  function jogarBots() {
+    const agora = g.agoraMs();
+    for (const sala of g.salas.values()) {
+      const versao = sala.estado?.versao;
+      if (versao === undefined || sala.status !== 'jogo' || botRecusado.get(sala.codigo) === versao) continue;
+      let espera = esperaBot.get(sala.codigo);
+      if (espera?.versao !== versao) {
+        // Estado que não passou por emitirEstado (servidor recém-iniciado, volta de pausa): começa a contar agora.
+        espera = { versao, ate: agora + ritmoBot * PAUSA_BOT_MS };
+        esperaBot.set(sala.codigo, espera);
+      }
+      if (agora < espera.ate || !g.proximaJogadaBot(sala)) continue;
+      g.executar(sala.codigo, () => {
+        // Recalcula dentro da fila: o estado pode ter mudado enquanto esperava a vez.
+        const jogada = sala.estado?.versao === versao ? g.proximaJogadaBot(sala) : null;
+        if (!jogada) return;
+        const statusAntes = sala.status;
+        const r = g.aplicarAcaoJogador(sala.codigo, jogada.bot.id, jogada.acao);
+        if (!r.ok) {
+          console.warn(`[sala ${sala.codigo}] jogada de bot (${jogada.bot.nome}, ${jogada.acao.tipo}) recusada: ${r.erro}`);
+          botRecusado.set(sala.codigo, versao);
+          return;
+        }
+        emitirEstado(sala, r.eventos);
+        if (sala.status !== statusAntes) emitirSala(sala);
+      }).catch((e) => console.error(`[sala ${sala.codigo}] erro na jogada de bot:`, e));
+    }
+  }
+
   const timers: NodeJS.Timeout[] = [];
   if (opcoes.cronometro !== false) {
     timers.push(setInterval(verificarCronometros, 1000));
+    timers.push(setInterval(jogarBots, 400));
     timers.push(
       setInterval(() => {
         const apagadas = g.limpar();
@@ -384,5 +463,6 @@ export function ligarRede(io: Io, g: GerenciadorSalas, opcoes: { cronometro?: bo
       timers.forEach(clearInterval);
     },
     verificarCronometros,
+    jogarBots,
   };
 }

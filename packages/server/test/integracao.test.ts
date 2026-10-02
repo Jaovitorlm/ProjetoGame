@@ -370,3 +370,85 @@ describe('partida pela rede (motor real)', () => {
     expect(pacote.publico.fase).toBe('fim');
   });
 });
+
+describe('modo solo (bots)', () => {
+  it('o anfitrião põe e tira bots no lobby; os bots jogam sozinhos e esperam a pessoa na vez dela', async () => {
+    const s = await subir({ ritmoBot: 0 });
+    const a = await cliente(s);
+    const criada = await a.emitWithAck('criar_sala', { nome: 'João', peao: 'sabia' });
+    if (!criada.ok) throw new Error(criada.erro);
+    const sala = s.gerenciador.obter(criada.sala)!;
+
+    expect((await a.emitWithAck('adicionar_bot')).ok).toBe(true);
+    expect((await a.emitWithAck('adicionar_bot')).ok).toBe(true);
+    expect(sala.jogadores.map((j) => !!j.bot)).toEqual([false, true, true]);
+    const publica = s.gerenciador.publica(sala);
+    expect(publica.jogadores.filter((j) => j.bot)).toHaveLength(2);
+    expect(publica.jogadores.every((j) => j.conectado)).toBe(true);
+    expect(JSON.stringify(publica)).not.toContain('token');
+
+    const bot = sala.jogadores[2];
+    expect((await a.emitWithAck('remover_bot', { jogador: criada.jogador })).ok).toBe(false);
+    expect((await a.emitWithAck('remover_bot', { jogador: bot.id })).ok).toBe(true);
+    expect(sala.jogadores).toHaveLength(2);
+
+    // Outro jogador não pode mexer nos bots.
+    const b = await cliente(s);
+    const entrou = await b.emitWithAck('entrar_sala', { sala: criada.sala, nome: 'Maria', peao: 'viola' });
+    expect(entrou.ok).toBe(true);
+    expect((await b.emitWithAck('adicionar_bot')).ok).toBe(false);
+    await b.emitWithAck('sair_sala');
+
+    expect((await a.emitWithAck('iniciar_partida')).ok).toBe(true);
+    expect((await a.emitWithAck('adicionar_bot')).ok).toBe(false);
+
+    // Faz o bot jogar até chegar a vez da pessoa: nunca joga por ela.
+    const idBot = sala.jogadores[1].id;
+    sala.estado = { ...sala.estado!, vez: 1 };
+    for (let i = 0; i < 60 && sala.estado!.jogadores[sala.estado!.vez].id === idBot; i++) {
+      s.rede.jogarBots();
+      await espera(20);
+    }
+    expect(sala.estado!.jogadores[sala.estado!.vez].id).toBe(criada.jogador);
+    const versao = sala.estado!.versao;
+    s.rede.jogarBots();
+    await espera(50);
+    expect(sala.estado!.versao).toBe(versao);
+  });
+
+  it('com a pessoa desconectada a partida pausa e os bots não jogam; ao voltar, retomam', async () => {
+    const s = await subir({ ritmoBot: 0 });
+    const a = await cliente(s);
+    const criada = await a.emitWithAck('criar_sala', { nome: 'João', peao: 'sabia' });
+    if (!criada.ok) throw new Error(criada.erro);
+    await a.emitWithAck('adicionar_bot');
+    await a.emitWithAck('iniciar_partida');
+    const sala = s.gerenciador.obter(criada.sala)!;
+    sala.estado = { ...sala.estado!, vez: 1 };
+
+    a.disconnect();
+    await espera(80);
+    expect(sala.pausadaEm).not.toBeNull();
+    const versao = sala.estado!.versao;
+    s.rede.jogarBots();
+    await espera(50);
+    expect(sala.estado!.versao).toBe(versao);
+
+    const volta = await cliente(s);
+    expect((await volta.emitWithAck('resume', { sala: criada.sala, token: criada.token })).ok).toBe(true);
+    expect(sala.pausadaEm).toBeNull();
+    s.rede.jogarBots();
+    await espera(50);
+    expect(sala.estado!.versao).toBeGreaterThan(versao);
+  });
+
+  it('sala que só tem bots e ninguém mais some quando o anfitrião sai do lobby', async () => {
+    const s = await subir();
+    const a = await cliente(s);
+    const criada = await a.emitWithAck('criar_sala', { nome: 'João', peao: 'sabia' });
+    if (!criada.ok) throw new Error(criada.erro);
+    await a.emitWithAck('adicionar_bot');
+    expect((await a.emitWithAck('sair_sala')).ok).toBe(true);
+    expect(s.gerenciador.obter(criada.sala)).toBeUndefined();
+  });
+});

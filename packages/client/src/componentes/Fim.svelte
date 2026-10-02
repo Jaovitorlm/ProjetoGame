@@ -10,6 +10,12 @@
   );
   const vencedor = $derived(pub.jogadores.find((j) => j.id === pub.vencedor) ?? null);
   const venci = $derived(!!vencedor && vencedor.id === jogo.meuId);
+  const euFali = $derived(!!pub.jogadores.find((j) => j.id === jogo.meuId)?.falido);
+  // Vitória para quem venceu e para a tela principal (que mostra o vencedor); falência para quem faliu;
+  // quem só perdeu, sem falir, ou o fim sem vencedor fica com o fundo neutro da mesa.
+  const fundo = $derived(
+    euFali ? 'falencia' : venci || (jogo.tipo === 'tela' && vencedor) ? 'vitoria' : 'espera',
+  );
 
   function voltar() {
     if (jogo.tipo === 'tela') jogo.sairDaTela();
@@ -18,7 +24,8 @@
 </script>
 
 <main class="fim">
-  <div class="trofeu">🏆</div>
+  <div class="fundo-arte fundo-{fundo}" aria-hidden="true"></div>
+  {#if fundo !== 'vitoria'}<div class="trofeu">{euFali ? '👛' : '🏆'}</div>{/if}
   {#if vencedor}
     <h1>{venci ? 'Você venceu, sô!' : `${vencedor.nome} venceu!`}</h1>
     <p class="peao">{PEOES[vencedor.peao].emoji} {PEOES[vencedor.peao].nome}</p>
@@ -43,6 +50,8 @@
 
 <style>
   .fim {
+    position: relative;
+    isolation: isolate;
     min-height: 100dvh;
     max-width: 520px;
     margin: 0 auto;
@@ -53,6 +62,19 @@
     gap: 14px;
     text-align: center;
   }
+  /* Fundo decorativo; o gradiente mantém título, placar e botão legíveis sobre a arte. */
+  .fundo-arte { position: fixed; inset: 0; z-index: -1; background-color: var(--fundo); }
+  .fundo-vitoria { --img: url('/arte/telas/vitoria-retrato.webp'); }
+  .fundo-falencia { --img: url('/arte/telas/falencia-retrato.webp'); }
+  .fundo-espera { --img: url('/arte/telas/espera-retrato.webp'); }
+  .fundo-arte { background-image: linear-gradient(rgba(20, 24, 33, .35), rgba(20, 24, 33, .75)), var(--img); background-size: cover; background-position: center; }
+  @media (orientation: landscape) and (min-width: 700px) {
+    .fundo-vitoria { --img: url('/arte/telas/vitoria-paisagem.webp'); }
+    .fundo-falencia { --img: url('/arte/telas/falencia-paisagem.webp'); }
+    .fundo-espera { --img: url('/arte/telas/espera-paisagem.webp'); }
+  }
+  h1 { text-shadow: 0 2px 10px rgba(0, 0, 0, .75); }
+  .peao, .fraco { text-shadow: 0 1px 6px rgba(0, 0, 0, .8); }
   .trofeu { font-size: 90px; line-height: 1; animation: pulo 1.2s ease-in-out infinite alternate; }
   h1 { font-size: 38px; color: var(--sol); }
   .peao { margin: 0; font-size: 18px; }

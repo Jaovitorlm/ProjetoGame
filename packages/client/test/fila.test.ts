@@ -10,6 +10,11 @@ function montar() {
   const opcoes: OpcoesDoPasso[] = [];
   const fila = new FilaAnimacoes({
     executar: (passo, o) => {
+      // Igual à cena: o marco só avisa a interface e não bloqueia nem anima.
+      if (passo.tipo === 'marco') {
+        passo.ao();
+        return Promise.resolve();
+      }
       registro.push(`passo:${passo.tipo}`);
       opcoes.push(o);
       if (o.instantaneo) return Promise.resolve();
@@ -175,5 +180,67 @@ describe('FilaAnimacoes', () => {
     await tick();
     expect(registro.at(-1)).toBe('final:5');
     expect(fila.pulada).toBe(false);
+  });
+});
+
+describe('marcos da apresentação', () => {
+  const eventos: Evento[] = [
+    { tipo: 'dados', jogador: 'a', dados: [3, 4], dupla: false },
+    { tipo: 'moveu', jogador: 'a', de: 0, para: 7, passos: 7 },
+    { tipo: 'mensagem', texto: 'a foi para a casa 7' },
+    { tipo: 'pagou', de: 'a', para: 'b', valor: 20, motivo: 'Aluguel' },
+  ];
+
+  it('sem marcar, os passos são os mesmos de sempre', () => {
+    expect(planejar(eventos).map((p) => p.tipo)).toEqual(['dados', 'mover', 'moedas']);
+  });
+
+  it('cada evento ganha um marco antes dos seus passos, até os que não animam nada', () => {
+    const passos = planejar(eventos, () => {});
+    expect(passos.map((p) => p.tipo)).toEqual(['marco', 'dados', 'marco', 'mover', 'marco', 'marco', 'moedas']);
+  });
+
+  it('a fila toca o marco só depois de terminar o passo anterior, e o fim depois do estado final', async () => {
+    const { fila, registro, liberar } = montar();
+    const marcos: number[] = [];
+    fila.enfileirar({
+      passos: planejar(eventos, (i) => {
+        marcos.push(i);
+        registro.push(`marco:${i}`);
+      }),
+      publico: publico(1),
+      aoTerminar: () => registro.push('fim'),
+    });
+    await Promise.resolve();
+    // O marco 0 vem antes de tudo; o marco 1 só depois que os dados terminarem.
+    expect(registro.filter((r) => r.startsWith('marco'))).toEqual(['marco:0']);
+    // Cada passo que anima fica esperando ser liberado; a fila só segue (e só toca o próximo marco) depois disso.
+    for (let i = 0; i < 10; i++) {
+      await new Promise((r) => setTimeout(r, 0));
+      liberar.shift()?.();
+    }
+    expect(marcos).toEqual([0, 1, 2, 3]);
+    expect(registro.at(-2)).toBe('final:1');
+    expect(registro.at(-1)).toBe('fim');
+  });
+
+  it('pulando, os marcos e o fim vêm todos, na ordem', async () => {
+    const { fila, registro } = montar();
+    fila.enfileirar({
+      passos: planejar(eventos, (i) => registro.push(`marco:${i}`)),
+      publico: publico(2),
+      aoTerminar: () => registro.push('fim'),
+    });
+    fila.pular();
+    await new Promise((r) => setTimeout(r, 0));
+    const marcos = registro.filter((r) => r.startsWith('marco'));
+    expect(marcos).toEqual(['marco:0', 'marco:1', 'marco:2', 'marco:3']);
+    expect(registro.at(-1)).toBe('fim');
+  });
+
+  it('lote sem eventos termina na hora', () => {
+    const { fila, registro } = montar();
+    fila.enfileirar({ passos: [], publico: publico(3), aoTerminar: () => registro.push('fim') });
+    expect(registro).toEqual(['final:3', 'fim']);
   });
 });

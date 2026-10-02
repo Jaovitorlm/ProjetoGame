@@ -18,12 +18,11 @@ import { ControleDeCamera } from './controle';
 import { DiretorDeCamera, enquadramentoDoPasso } from './diretor';
 import { FACES_DO_CUBO, rotacaoFaceCima } from './dados';
 import { EXTRAS_DA_ESTACAO } from './estacoes';
-import { FilaAnimacoes, planejar, type OpcoesDoPasso, type Passo } from './fila';
+import { FilaAnimacoes, planejar, type Apresentacao, type OpcoesDoPasso, type Passo } from './fila';
 import { TOPO, distribuirPeoes, poseDaCasa, posicaoDoPeao } from './geometria';
 import {
   LADO_DADO, Recursos, criarDado, criarMoeda, criarPeao, geometriaDoDado, materiaisDoDado,
 } from './objetos';
-import { Roleta3D } from './roleta3d';
 import { Tabuleiro3D } from './tabuleiro3d';
 import { arcoDoPulo, escalaDoPulo, misturar, suavizar } from './trajetoria';
 
@@ -41,8 +40,9 @@ export interface OpcoesDaCena {
   efeitosReduzidos: boolean;
   /** A câmera segue o que está acontecendo (dados, peão, compras, roleta). */
   cameraAutomatica: boolean;
-  /** `casa` é a casa em que a mesa aproximou (para o botão de detalhes), ou null ao voltar. */
-  aoMudarZoom?: (aproximado: boolean, casa: number | null) => void;
+  aoMudarZoom?: (aproximado: boolean) => void;
+  /** Toque numa casa do tabuleiro (só no POV): abre o detalhe dela. */
+  aoTocarCasa?: (pos: number) => void;
   /** Id do jogador deste aparelho e o elemento (chip de dinheiro) para onde voam as moedas que ele recebe. */
   jogadorLocal?: () => JogadorId | null;
   alvoDasMoedas?: () => HTMLElement | null;
@@ -50,6 +50,10 @@ export interface OpcoesDaCena {
   aoOcupar?: (ocupada: boolean) => void;
   /** A roleta parou: a interface mostra o aviso do efeito (a estação mudou ou continua). */
   aoEstacao?: (aviso: AvisoDeEstacao) => void;
+  /** Gira a roleta como cartaz na tela (devolve quando ela termina). Sem isso, a roda 3D da mesa faz o giro. */
+  girarRoletaNaTela?: (passo: Extract<Passo, { tipo: 'roleta' }>) => Promise<void>;
+  /** A animação foi pulada: o cartaz da roleta some na hora. */
+  pularRoletaNaTela?: () => void;
   aoErro: (erro: unknown) => void;
 }
 
@@ -65,7 +69,6 @@ interface Partes {
   ambiente: Ambiente;
   clima: Clima;
   onda: Onda;
-  roleta: Roleta3D;
   controle: ControleDeCamera;
 }
 
@@ -171,6 +174,7 @@ export class CenaMesa {
       layout: this.layout,
       giroAutomatico: this.opcoes.giroAutomatico,
       aoMudarZoom: this.opcoes.aoMudarZoom,
+      aoTocarCasa: this.opcoes.aoTocarCasa,
       aoInteragir: () => this.diretor.interagir(),
     });
     this.partesMontadas = {
@@ -182,7 +186,6 @@ export class CenaMesa {
         tremer: (forca) => controle.tremer(forca),
       }),
       onda: new Onda(this.scene, this.rec, this.animador),
-      roleta: new Roleta3D(this.scene, this.rec, this.animador),
     };
     this.montarDados();
     this.montarPools();
@@ -197,10 +200,26 @@ export class CenaMesa {
 
   // Interface pública
 
-  /** Estado verdadeiro + eventos do passo: a fila anima os eventos e termina mostrando o estado. */
-  atualizar(publico: EstadoPublico, eventos: Evento[]): void {
-    if (this.descartada) return;
-    this.fila.enfileirar({ passos: planejar(eventos), publico });
+  /**
+   * Estado verdadeiro + eventos do passo: a fila anima os eventos e termina mostrando o estado.
+   * Com `apresentacao`, a interface acompanha a fila: `marco(i)` quando a animação chega no evento i e `fim()` ao terminar.
+   */
+  atualizar(publico: EstadoPublico, eventos: Evento[], apresentacao?: Apresentacao): void {
+    if (this.descartada) {
+      apresentacao?.fim();
+      return;
+    }
+    try {
+      this.fila.enfileirar({
+        passos: planejar(eventos, apresentacao && ((i) => apresentacao.marco(i))),
+        publico,
+        aoTerminar: apresentacao && (() => apresentacao.fim()),
+      });
+    } catch (erro) {
+      // Um lote que não entrou na fila não pode deixar a interface esperando para sempre.
+      apresentacao?.fim();
+      throw erro;
+    }
     // Aba oculta não desenha quadros, e um atraso grande não vale a pena assistir: só mostra o resultado.
     if (document.hidden || this.fila.atrasados >= LOTES_PARA_PULAR) this.fila.pular();
   }
@@ -229,6 +248,11 @@ export class CenaMesa {
     this.partes.clima.definirOrcamento(this.orcamento());
   }
 
+  /** Aproxima da casa `pos` (a folha de detalhes ocupa a parte de baixo da tela). */
+  focarCasa(pos: number): void {
+    this.partes.controle.focarCasa(pos);
+  }
+
   voltarMesa(): void {
     this.partes.controle.voltarMesa();
   }
@@ -242,6 +266,7 @@ export class CenaMesa {
     this.observador.disconnect();
     this.partesMontadas?.controle.desligar();
     this.partesMontadas?.clima.dispose();
+    this.partesMontadas?.tabuleiro.descartar();
     this.animador.completarTudo();
     this.rec.dispose();
     this.renderer.dispose();
@@ -344,10 +369,18 @@ export class CenaMesa {
   // Animações dos eventos
 
   private async executar(passo: Passo, o: OpcoesDoPasso): Promise<void> {
+    // O marco vale mesmo com a animação pulada: é ele que faz a interface mostrar o que aconteceu, na ordem.
+    if (passo.tipo === 'marco') {
+      passo.ao();
+      return;
+    }
     if (this.descartada) return;
     if (o.instantaneo) {
       // Pulada, a roleta não gira, mas o jogador ainda precisa saber o que a estação nova faz.
-      if (passo.tipo === 'roleta') this.opcoes.aoEstacao?.(passo);
+      if (passo.tipo === 'roleta') {
+        this.opcoes.pularRoletaNaTela?.();
+        this.opcoes.aoEstacao?.(passo);
+      }
       return;
     }
     this.velocidade = o.velocidade;
@@ -376,13 +409,17 @@ export class CenaMesa {
         return Promise.resolve();
       case 'roleta': return this.girarRoleta(passo);
       case 'destaque': return this.animador.espera(passo.segundos / this.velocidade);
+      // O marco é tratado em `executar`, antes de a fila pedir qualquer animação.
+      case 'marco': return Promise.resolve();
     }
   }
 
   /** Gira a roleta até o resultado do servidor; se a estação mudou, passa a onda e troca céu, luz e clima. */
   private async girarRoleta(passo: Extract<Passo, { tipo: 'roleta' }>): Promise<void> {
-    const { roleta, ambiente, clima, onda } = this.partes;
-    await roleta.girar(passo.anterior, passo.resultado, this.velocidade);
+    const { ambiente, clima, onda } = this.partes;
+    // A roleta é um cartaz da interface (RoletaTela); sem ele (testes), só dá uma pausa curta.
+    if (this.opcoes.girarRoletaNaTela) await this.opcoes.girarRoletaNaTela(passo);
+    else await this.animador.espera(0.3 / this.velocidade);
     this.opcoes.aoEstacao?.(passo);
     if (passo.resultado === passo.anterior) return;
     somClima('estacao');

@@ -28,6 +28,8 @@ export interface OpcoesServidor {
   agora?: () => number;
   /** Liga o cronômetro de turno e a limpeza periódica (padrão: true). */
   cronometro?: boolean;
+  /** Multiplicador das esperas entre jogadas de bot: 1 é o ritmo normal, 0 joga sem esperar (testes). */
+  ritmoBot?: number;
 }
 
 export interface ServidorRodando {
@@ -144,7 +146,7 @@ export async function iniciarServidor(opcoes: OpcoesServidor = {}): Promise<Serv
     pingInterval: 10_000,
     pingTimeout: 8_000,
   });
-  const rede = ligarRede(io, gerenciador, { cronometro: opcoes.cronometro });
+  const rede = ligarRede(io, gerenciador, { cronometro: opcoes.cronometro, ritmoBot: opcoes.ritmoBot });
 
   await new Promise<void>((resolve, reject) => {
     const aoErro = (e: Error) => reject(e);

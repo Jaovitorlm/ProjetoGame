@@ -1,6 +1,6 @@
 // Núcleo do motor: criação da partida e aplicação de ações.
 // Toda ação trabalha numa cópia (structuredClone) do estado; a entrada nunca é alterada.
-import type {
+import type { Estacao,
   AcaoJogador, AcaoSistema, Contexto, EstadoJogo, Evento, Fase, Jogador, JogadorId, JogadorInicial, OfertaTroca,
   Posse, Regras, Resultado,
 } from '../tipos';
@@ -76,7 +76,8 @@ export function criarPartida(id: string, jogadores: JogadorInicial[], regras: Re
     incorporadoraUsada: false,
     falido: false,
   }));
-  const estacao = LISTA_ESTACOES[ctx.rng(LISTA_ESTACOES.length)];
+  // A partida começa num dia normal, sem nada acontecendo; a roleta é que muda o tempo.
+  const estacao: Estacao = 'normal';
   const baralho = embaralhar(CARTAS.map((c) => c.id), ctx.rng);
   const posses: Record<number, Posse> = {};
   for (const pos of POSICOES_COMPRAVEIS) posses[pos] = { dono: null, construcoes: 0, hipotecada: false };

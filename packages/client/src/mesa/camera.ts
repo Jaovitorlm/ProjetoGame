@@ -11,8 +11,13 @@ export interface EntradaCamera {
   giro: number;
   /** 0 = visão da mesa, 1 = bem perto do foco. */
   zoom: number;
-  /** Ponto da mesa para onde o zoom aproxima. */
+  /** Ponto da mesa para onde o zoom aproxima (a câmera olha para `foco * zoom`). */
   foco: { x: number; z: number };
+  /**
+   * No POV, o ponto da mesa que a câmera olha de fato (sem o recuo da mão de cartas). Quando existe, vale no lugar
+   * de `foco * zoom`: é o que deixa o jogador aproximar e arrastar para qualquer lugar do tabuleiro.
+   */
+  centro?: { x: number; z: number };
   /** Inclinação extra da câmera, em radianos (arrastar na vertical). Só vale no POV; é limitada. */
   inclinacao?: number;
 }
@@ -22,6 +27,21 @@ export const INCLINACAO_MAXIMA = 0.4;
 
 export function limitarInclinacao(valor: number): number {
   return Math.min(INCLINACAO_MAXIMA, Math.max(INCLINACAO_MINIMA, valor));
+}
+
+/** Até onde o jogador pode aproximar com a pinça (o diretor da câmera usa no máximo 1). */
+export const ZOOM_MAXIMO = 1.25;
+const FATOR_PERTO = 0.36;
+
+/** Distância da câmera do POV em relação à da visão da mesa (1 = visão da mesa, menor = mais perto). */
+export function fatorDeDistancia(zoom: number): number {
+  return 1 + (FATOR_PERTO - 1) * Math.min(ZOOM_MAXIMO, Math.max(0, zoom));
+}
+
+/** Quanto a câmera olha adiante do centro para a mesa subir na tela, deixando a mão de cartas embaixo. Some com o zoom. */
+export function recuoDaMesa(zoom: number, giro: number): { x: number; z: number } {
+  const recuo = Math.max(0, 1 - zoom) * (LADO / 2) * 0.18;
+  return { x: recuo * Math.sin(giro), z: recuo * Math.cos(giro) };
 }
 
 export interface PoseCamera {
@@ -52,9 +72,9 @@ function distanciaParaCaber(meio: number, aspecto: number, fovVertical: number):
 }
 
 export function poseDaCamera(e: EntradaCamera): PoseCamera {
-  const zoom = Math.min(1, Math.max(0, e.zoom));
   const meio = LADO / 2;
   if (e.layout === 'tela') {
+    const zoom = Math.min(1, Math.max(0, e.zoom));
     // O zoom da tela principal é moderado: aproxima e inclina um pouco, mas o tabuleiro continua à vista.
     const dist = distanciaParaCaber(meio * 1.2, e.aspecto, FOV) * (1 - 0.5 * zoom);
     const el = ELEVACAO_TELA - 0.4 * zoom;
@@ -71,14 +91,14 @@ export function poseDaCamera(e: EntradaCamera): PoseCamera {
   // para a mesa não "respirar" quando o dedo gira a mesa.
   const fovVertical = fovParaLargura(e.aspecto);
   const distMesa = (meio * LARGURA_DO_ENQUADRE) / TANGENTE_DA_LARGURA;
-  const distPerto = distMesa * 0.36;
-  const dist = distMesa + (distPerto - distMesa) * zoom;
-  const el = Math.min(1.4, Math.max(0.3, ELEVACAO_POV + (ELEVACAO_PERTO - ELEVACAO_POV) * zoom + limitarInclinacao(e.inclinacao ?? 0)));
+  const zoom = Math.min(ZOOM_MAXIMO, Math.max(0, e.zoom));
+  const dist = distMesa * fatorDeDistancia(zoom);
+  const el = Math.min(1.4, Math.max(0.3, ELEVACAO_POV + (ELEVACAO_PERTO - ELEVACAO_POV) * Math.min(1, zoom) + limitarInclinacao(e.inclinacao ?? 0)));
   // A mão de cartas cobre a parte de baixo: o alvo fica um pouco à frente do centro para a mesa subir na tela.
-  const recuo = (1 - zoom) * meio * 0.18;
-  const alvoX = e.foco.x * zoom;
-  const alvoZ = e.foco.z * zoom + recuo * Math.cos(e.giro);
-  const alvoXGiro = alvoX + recuo * Math.sin(e.giro);
+  const recuo = recuoDaMesa(zoom, e.giro);
+  const alvoX = (e.centro ? e.centro.x : e.foco.x * zoom) + recuo.x;
+  const alvoZ = (e.centro ? e.centro.z : e.foco.z * zoom) + recuo.z;
+  const alvoXGiro = alvoX;
   return {
     posicao: [
       alvoXGiro + Math.sin(e.giro) * Math.cos(el) * dist,

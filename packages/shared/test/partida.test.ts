@@ -22,9 +22,10 @@ describe('criarPartida', () => {
     expect(s.prazoTurno).toBeNull();
   });
 
-  it('a estação inicial vem do sorteio', () => {
-    const s = criarPartida('p1', JOGADORES.slice(0, 2), REGRAS_TESTE, ctxCom([2]));
-    expect(s.estacao).toBe(LISTA_ESTACOES[2]);
+  it('a partida começa num dia normal, sem nada acontecendo', () => {
+    const s = criarPartida('p1', JOGADORES.slice(0, 2), REGRAS_TESTE, ctxCom());
+    expect(s.estacao).toBe('normal');
+    expect(s.historico[0]).toContain('Dia normal');
   });
 
   it('propriedades iniciais: 3 por jogador, sem repetir, pagas pelo preço de tabela', () => {

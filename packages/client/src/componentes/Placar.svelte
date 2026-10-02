@@ -60,7 +60,7 @@
   .nome b { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .nome small { display: flex; flex-wrap: wrap; gap: 4px; }
   .tag { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 99px; background: #3a4158; }
-  .vez-tag { background: var(--sol); color: var(--sol-escuro); }
+  .vez-tag { background: var(--botao-sol); color: #fff; }
   .fora { background: #5a1f22; }
   .valores { display: flex; flex-direction: column; align-items: flex-end; }
   .valores .dinheiro { font-size: 20px; }

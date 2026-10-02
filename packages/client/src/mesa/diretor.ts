@@ -48,6 +48,7 @@ export function enquadramentoDoPasso(passo: Passo): Enquadramento | null {
     case 'destaque':
       return { foco: { tipo: 'jogador', id: passo.jogador }, zoom: 0.6, prioridade: 1, segurar: 0.4 };
     case 'moedas':
+    case 'marco':
       return null;
   }
 }

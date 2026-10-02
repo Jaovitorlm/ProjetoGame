@@ -3,23 +3,29 @@
   import { onMount } from 'svelte';
   import { ESTACOES, type EstadoPublico, type Evento } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
+  import { nomeJogador } from '../lib/jogadores';
   import { guarda } from '../lib/navegacao';
   import { opcoes } from '../lib/opcoes.svelte';
   import type { LayoutMesa } from '../mesa/camera';
   import type { AvisoDeEstacao, CenaMesa } from '../mesa/Cena';
   import { EXTRAS_DA_ESTACAO } from '../mesa/estacoes';
+  import type { Passo } from '../mesa/fila';
+  import RoletaTela from './RoletaTela.svelte';
 
   let {
     layout,
     aoTocarCasa,
     aoFalhar,
+    aoVoltar,
     alvoDasMoedas,
   }: {
     layout: LayoutMesa;
-    /** Abre o detalhe da casa em que a mesa está aproximada. */
+    /** Toque numa casa do tabuleiro: a câmera já aproximou dela; abre o detalhe. */
     aoTocarCasa?: (pos: number) => void;
     /** Chip de dinheiro do jogador local: as moedas que ele recebe voam até ele. */
     alvoDasMoedas?: () => HTMLElement | null;
+    /** A mesa voltou à visão normal (zoom desfeito pelo jogador): quem usa fecha o detalhe da casa. */
+    aoVoltar?: () => void;
     /** WebGL indisponível ou cena quebrada: quem usa mostra a grade 2D. */
     aoFalhar: (erro: unknown) => void;
   } = $props();
@@ -31,9 +37,14 @@
   let carregando = $state(true);
   let ocupada = $state(false);
   let aproximado = $state(false);
-  let casaAproximada = $state<number | null>(null);
   let aviso = $state<AvisoDeEstacao | null>(null);
   let timerDoAviso: ReturnType<typeof setTimeout> | null = null;
+  type PassoDaRoleta = Extract<Passo, { tipo: 'roleta' }>;
+  /** Roleta em cartaz na tela; `terminar` libera a fila de animação da mesa. */
+  let roletaNaTela = $state.raw<{ passo: PassoDaRoleta; terminar: () => void; id: number } | null>(null);
+  let idDaRoleta = 0;
+  /** Casa pedida antes de a cena ficar pronta (ex.: a carta de compra abriu ao recarregar a página). */
+  let focoPendente: number | null = null;
 
   interface Lote {
     publico: EstadoPublico;
@@ -44,8 +55,8 @@
     let encerrada = false;
     // Estados que chegam enquanto a cena ainda carrega ficam aqui, na ordem.
     const pendentes: Lote[] = [];
-    const cancelar = jogo.assinarLotes((publico, eventos) => {
-      if (cena) cena.atualizar(publico, eventos);
+    const cancelar = jogo.assinarLotes((publico, eventos, apresentacao) => {
+      if (cena) cena.atualizar(publico, eventos, apresentacao);
       else pendentes.push({ publico, eventos });
     });
 
@@ -60,12 +71,15 @@
           cameraAutomatica: opcoes.cameraAutomatica,
           jogadorLocal: () => jogo.meuId,
           alvoDasMoedas,
-          aoMudarZoom: (z, casa) => {
+          aoMudarZoom: (z) => {
             aproximado = z;
-            casaAproximada = casa;
+            if (!z) aoVoltar?.();
           },
+          aoTocarCasa,
           aoOcupar: (o) => (ocupada = o),
           aoEstacao: mostrarAviso,
+          girarRoletaNaTela,
+          pularRoletaNaTela: fecharRoleta,
           // Um passo de animação que falha não derruba a partida, mas o erro não pode sumir.
           aoErro: (erro) => queueMicrotask(() => { throw erro; }),
         });
@@ -74,6 +88,8 @@
           return;
         }
         cena = nova;
+        if (focoPendente !== null) nova.focarCasa(focoPendente);
+        focoPendente = null;
         carregando = false;
         jogo.mesa3dAtiva = true;
         if (pendentes.length) for (const l of pendentes.splice(0)) nova.atualizar(l.publico, l.eventos);
@@ -88,15 +104,42 @@
       cancelar();
       if (timerDoAviso) clearTimeout(timerDoAviso);
       jogo.mesa3dAtiva = false;
+      // O que ainda esperava a animação desta mesa entra de uma vez: sem mesa, ninguém mais vai avisar.
+      jogo.liberarApresentacoes();
+      fecharRoleta();
       cena?.dispose();
       cena = null;
     };
   });
 
+  function girarRoletaNaTela(passo: PassoDaRoleta): Promise<void> {
+    return new Promise<void>((terminar) => {
+      roletaNaTela = { passo, terminar, id: ++idDaRoleta };
+    });
+  }
+
+  function fecharRoleta() {
+    const atual = roletaNaTela;
+    roletaNaTela = null;
+    atual?.terminar();
+  }
+
   function mostrarAviso(novo: AvisoDeEstacao) {
     aviso = novo;
     if (timerDoAviso) clearTimeout(timerDoAviso);
     timerDoAviso = setTimeout(() => (aviso = null), MILISSEGUNDOS_DO_AVISO);
+  }
+
+  /** Aproxima da casa (usado também quando o detalhe abre por outro caminho, como a mão de cartas). */
+  export function focarCasa(pos: number): void {
+    if (cena) cena.focarCasa(pos);
+    else focoPendente = pos;
+  }
+
+  /** Desfaz o zoom e volta à visão da mesa. */
+  export function voltarMesa(): void {
+    focoPendente = null;
+    cena?.voltarMesa();
   }
 
   // As opções do menu da partida chegam à cena por aqui.
@@ -127,15 +170,24 @@
     </div>
   {/if}
 
+  {#if roletaNaTela}
+    {#key roletaNaTela.id}
+      <RoletaTela
+        anterior={roletaNaTela.passo.anterior}
+        resultado={roletaNaTela.passo.resultado}
+        quem={nomeJogador(jogo.publico, roletaNaTela.passo.jogador)}
+        velocidade={opcoes.rapido ? 2 : 1}
+        aoTerminar={fecharRoleta}
+      />
+    {/key}
+  {/if}
+
   <div class="controles">
     {#if ocupada}
       <button class="btn pequeno destaque" onclick={() => cena?.pular()}>⏭ Pular animação</button>
     {/if}
     {#if layout === 'pov' && aproximado}
       <button class="btn pequeno destaque" onclick={() => cena?.voltarMesa()}>↩ Voltar à mesa</button>
-      {#if casaAproximada !== null}
-        <button class="btn pequeno" onclick={() => aoTocarCasa?.(casaAproximada!)}>🔎 Detalhes da casa</button>
-      {/if}
     {/if}
   </div>
 </div>
@@ -156,7 +208,7 @@
     z-index: 5;
   }
   .controles :global(.btn) { background: var(--vidro); min-height: 38px; }
-  .controles :global(.btn.destaque) { background: var(--sol); color: var(--sol-escuro); border-color: var(--sol); }
+  .controles :global(.btn.destaque) { background: var(--botao-sol); color: #fff; border-color: var(--botao-sol); }
 
   .aviso-estacao {
     position: absolute;

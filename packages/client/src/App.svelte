@@ -10,6 +10,7 @@
   import Fim from './componentes/Fim.svelte';
   import Tela from './componentes/Tela.svelte';
   import Avisos from './componentes/Avisos.svelte';
+  import CartaoDestaque from './componentes/CartaoDestaque.svelte';
 
   const params = new URLSearchParams(location.search);
   const ehTela = location.pathname.replace(/\/+$/, '') === '/tela';
@@ -89,6 +90,7 @@
 {/if}
 
 <Avisos />
+<CartaoDestaque />
 
 {#if confirmandoSaida}
   <ConfirmarSaida

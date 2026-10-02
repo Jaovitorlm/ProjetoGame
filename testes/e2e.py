@@ -68,7 +68,8 @@ try:
             for pg in (a, b):
                 if pg.locator('.fundo-carta').count(): pg.locator('.fundo-carta').click()
                 if pg.locator('.fundo-roleta').count(): pg.locator('.fundo-roleta').click()
-                for rotulo in ('Desistir', '👍 Aprovar'):
+                # A carta da casa abre sozinha na decisão de compra e cobre a barra: decide por ela.
+                for rotulo in ('Comprar por', 'Seguir sem comprar', 'Não comprar', 'Desistir', '👍 Aprovar'):
                     btn = pg.get_by_role('button', name=rotulo)
                     if btn.count() and btn.first.is_enabled():
                         btn.first.click(); pg.wait_for_timeout(300); return True
@@ -80,12 +81,17 @@ try:
             alvo = next((t for t in textos if t.startswith('Comprar')), None) or next((t for t in textos if 'Recusar' in t), None) \
                 or next((t for t in textos if 'Rolar' in t), None) or next((t for t in textos if 'Encerrar' in t), None) \
                 or next((t for t in textos if 'Pagar' in t), None) or textos[0]
-            pg.locator('.barra .principais .btn', has_text=alvo).first.click()
+            try:
+                pg.locator('.barra .principais .btn', has_text=alvo).first.click(timeout=3000)
+            except Exception:
+                # O estado novo entra quando a animação termina: o botão pode ter trocado entre ler e clicar. O laço tenta de novo.
+                return False
             pg.wait_for_timeout(350)
             return True
 
         for _ in range(6): passo()
-        a.wait_for_timeout(500)
+        # O estado novo entra quando a animação termina: espera os botões voltarem antes de olhar quem joga.
+        a.wait_for_timeout(6000)
 
         # "Sua vez!" depois de recarregar: recarrega o celular da vez e confere a faixa.
         da_vez = quem_joga()
@@ -112,14 +118,19 @@ try:
 
         # Joga até alguém girar a roleta (Previsão do Tempo).
         viu_roleta = False
-        for i in range(160):
+        for i in range(450):
             if not passo(): a.wait_for_timeout(300)
             # Na mesa 3D o aviso do efeito aparece depois que a roleta gira; sem WebGL vale a roleta 2D.
             if tela.locator('.aviso-estacao, .fundo-roleta').count():
                 viu_roleta = True
                 checar(a.locator('.fundo-roleta').count() == 0 and b.locator('.fundo-roleta').count() == 0,
                        'roleta: celulares não mostram a roleta inteira')
-                toasts = a.locator('.toast').all_inner_texts() + b.locator('.toast').all_inner_texts()
+                # O resumo no celular vem da estimativa da animação da tela grande: pode chegar um pouco depois do aviso dela.
+                toasts = []
+                for _ in range(40):
+                    toasts = a.locator('.toast').all_inner_texts() + b.locator('.toast').all_inner_texts()
+                    if any('Roleta' in t for t in toasts): break
+                    a.wait_for_timeout(250)
                 checar(any('Roleta' in t for t in toasts), f'roleta: celulares mostram resumo curto {toasts}')
                 a.screenshot(path=os.path.join(SHOTS, 'cliente-e2e-roleta-A.png'))
                 break

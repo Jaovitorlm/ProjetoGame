@@ -79,8 +79,10 @@
   </main>
 {:else if sala.status === 'lobby' || !pub}
   <main class="espera">
+    <div class="fundo-arte" aria-hidden="true"></div>
     <div class="espera-esq">
-      <h1>Banco Imobiliário <span>Uberlândia</span></h1>
+      <img class="logo-espera" src="/arte/logo/logo.webp" alt="" width="640" height="399" />
+      <h1 class="so-leitor">Banco Imobiliário Uberlândia</h1>
       <p class="suave">Entre pelo celular com o código ou o QR code:</p>
       <div class="codigo-grande">{sala.codigo}</div>
       <p class="fraco">{sala.url}</p>
@@ -161,6 +163,8 @@
   .sala b { font-family: var(--f-display); font-size: 26px; letter-spacing: .1em; color: var(--sol); }
 
   .espera {
+    position: relative;
+    isolation: isolate;
     min-height: 100dvh;
     display: flex;
     align-items: center;
@@ -169,11 +173,28 @@
     padding: 4vh 4vw;
     flex-wrap: wrap;
   }
+  /* Fundo decorativo: o gradiente escurece a foto para o código e os nomes continuarem legíveis. */
+  .fundo-arte {
+    position: fixed; inset: 0; z-index: -1;
+    background:
+      linear-gradient(rgba(20, 24, 33, .55), rgba(20, 24, 33, .85)),
+      url('/arte/telas/espera-paisagem.webp') center / cover no-repeat;
+  }
+  @media (orientation: portrait) {
+    .fundo-arte {
+      background:
+        linear-gradient(rgba(20, 24, 33, .6), rgba(20, 24, 33, .88)),
+        url('/arte/telas/espera-retrato.webp') center / cover no-repeat;
+    }
+  }
+  .logo-espera { display: block; width: min(60%, 340px); height: auto; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .5)); }
+  .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .espera-esq { max-width: 640px; display: flex; flex-direction: column; gap: 12px; }
   .espera h1 { font-size: clamp(32px, 4vw, 64px); }
   h1 span { color: var(--sol); display: block; }
   .codigo-grande { font-family: var(--f-display); font-weight: 800; font-size: clamp(80px, 12vw, 180px); line-height: 1; letter-spacing: .1em; color: var(--sol); }
-  .espera p { margin: 0; font-size: 20px; }
+  .espera p { margin: 0; font-size: 20px; text-shadow: 0 1px 6px rgba(0, 0, 0, .85); }
+  .espera .fraco { color: var(--texto-suave); }
   .jogadores { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
   .jogadores li { background: #262c40; border-left: 7px solid var(--cor); border-radius: 12px; padding: 8px 14px; font-size: 22px; font-weight: 700; }
   .qr-grande { width: min(36vw, 420px); aspect-ratio: 1; background: #fff; border-radius: 18px; padding: 12px; }

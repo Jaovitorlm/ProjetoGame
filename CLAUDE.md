@@ -22,6 +22,7 @@ Este arquivo é a especificação do jogo: tudo que já foi decidido está aqui.
   - Samsung Galaxy S26 Ultra (Android, Chrome). Também pode ser o servidor, via Termux, usando o roteador do próprio celular quando não houver Wi-Fi.
   - iPhone (Safari). Só joga, não é servidor.
 - **Turnos**, de 2 a 6 jogadores. O foco inicial é 2 jogadores (o casal).
+- **Modo solo, com bots (decidido em 02/10/2026):** o anfitrião pode pôr bots no lobby ("Adicionar bot") ou usar "Jogar sozinho" na tela inicial, que já começa a partida. Os bots rodam no servidor, com as mesmas decisões do simulador (`packages/shared/src/sim/bot.ts`), e jogam com uma pausa para dar tempo de ver a jogada. Têm nomes de cidades vizinhas (Uberaba, Araguari...), nunca ficam desconectados e não seguram o relógio: com nenhuma pessoa conectada a partida pausa e os bots esperam. Bot responde a propostas de troca e concorda em encerrar a partida. Serve para testar sem um segundo aparelho.
 
 ## Arquitetura
 
@@ -62,13 +63,22 @@ Skills do Claude Code instaladas neste projeto (`.claude/skills`): Three.js (`cl
 - **Tela principal em paisagem:** na tela grande o tabuleiro aparece inteiro, quadrado, com as 40 casas visíveis, os peões, a estação atual, o placar público de todos os jogadores e o QR code da sala num canto. É ali que ficam as animações mais caprichadas (pulo do peão, roleta, clima). A mesma cena 3D deve servir para os dois layouts, mudando só a câmera.
 - **Celular em modo controle (quando há tela principal):** sem tabuleiro. Mostra o painel privado, os botões de ação, de quem é a vez, a casa onde o jogador está e a estação atual. Os eventos (dados, cartas, roleta) aparecem como resumo curto, porque a animação está na tela grande.
 - **Layout em pé (retrato), sem tela principal: visão POV.** O jogador "está sentado à mesa": o tabuleiro 3D fica ao fundo, inclinado, e as cartas pessoais (escrituras, Habeas Corpus, missões) ficam na mão, em leque, na frente da tela. Detalhes:
-  - Um toque no tabuleiro (ou pinça) aproxima a câmera para ler as casas; outro toque volta para a visão da mesa. Arrastar gira a mesa.
+  - Um toque numa casa do tabuleiro abre o detalhe dela (decidido em 02/10/2026, no lugar do zoom por toque); a pinça aproxima a câmera para ler as casas, e um toque fora das casas com a mesa aproximada volta para a visão da mesa. Arrastar gira a mesa.
   - Na vez de alguém, a câmera acompanha o peão pulando e depois volta para a visão da mesa.
   - Com a partida parada, a mesa gira bem devagar, para dar sensação de movimento. O giro para durante jogadas e com o zoom, e tem opção de desligar (e já vem desligado com `prefers-reduced-motion`).
   - A mão de cartas é HTML/CSS por cima do canvas (texto nítido e leve). Tocar numa carta amplia ela.
   - Barra de ação fixa embaixo (Rolar, Comprar, Não comprar, Encerrar a vez). Jogadores, Negociar e Histórico ficam em painéis que abrem por cima da mesa.
   - Com tela principal, o celular mostra só a mão e os botões, que é o POV mais puro.
   - Referência aprovada pelo dono: `prototipos/conceito-3d.html` (teste de conceito com formas simples; a versão final terá formas mais polidas e arte mais bonita).
+- **Ordem na tela (decidido em 02/10/2026):** nada aparece antes do peão chegar. Com a mesa 3D, cada acontecimento (histórico, aviso, som, carta) entra quando a fila de animação chega nele e o estado novo (dinheiro, botões) só entra quando a animação do lote termina; os botões de jogada ficam travados até lá. No modo controle (a mesa está em outro aparelho) o celular usa uma estimativa do tempo da animação, no máximo 6 s. O fim da partida também espera o último lance.
+- **Toque e zoom na mesa (decidido em 02/10/2026):** tocar numa casa aproxima a câmera dela (do lado de fora, com o texto de pé) e abre embaixo a carta da casa; tocar fora das casas ou fechar a carta devolve a visão da mesa. A pinça aproxima no ponto entre os dedos (zoom livre, até mais perto que o toque numa casa) e dois dedos arrastam a mesa; com zoom, um dedo também arrasta, e sem zoom gira a mesa.
+- **Cartas das casas (decidido em 02/10/2026):** a escritura é uma carta com a foto (ilustração) da casa na frente e o detalhamento (aluguéis, hipoteca, dono, regras) no verso; arrastar para o lado vira a carta acompanhando o dedo. A mesma carta serve para a mão (com minifoto), para o toque no tabuleiro e tem botões de ação embaixo.
+- **Mão de cartas como roda (decidido em 02/10/2026):** a mão é uma roda tipo coverflow: arrastar para o lado gira com inércia e elástico nas pontas; a carta do centro sobe, cresce e ganha espaço, e as das pontas encolhem e se juntam, com o foco mudando continuamente. Tocar numa carta de fora a traz para o centro; tocar na do centro abre a carta da casa.
+- **Roleta em cartaz (decidido em 02/10/2026):** a roleta das estações sobe como um cartaz animado na tela (a arte gira, desacelera, o ponteiro balança a cada divisa e o resultado aparece com o efeito da estação), no lugar da roda 3D na mesa. Tocar no cartaz dispensa.
+- **Carta de compra (decidido em 02/10/2026):** ao cair numa casa sem dono, depois que o peão chega, a câmera aproxima da casa e a carta dela abre sozinha com "Comprar por R$ X" (e o saldo antes e depois) e "Não comprar".
+- **Chuva com casas afetadas (decidido em 02/10/2026):** na estação de chuvas, a Av. Rondon Pacheco fica alagada (água viva com ondas, objetos boiando, placa "ALAGOU!") e a CEMIG fica sem energia (escura, falhando, faíscas, "SEM ENERGIA"; o relâmpago a acende por um instante).
+- **Interface nativamente escura (aprendido em 02/10/2026):** o Chrome do Android do dono tem o "escurecer sites" ligado e ele inverte texto escuro sobre fundo claro e escurece fundos claros (pontinhos claros viram escuros). `color-scheme` não impede. Por isso nenhum texto de HTML pode ser escuro sobre fundo claro: use painéis escuros com texto claro e desenhe pontos como texto claro, não como fundo. Teste no PC com o Chrome aberto com `--enable-features=WebContentsForceDark`. Medido nesse teste: cor de fundo, de borda, gradiente, sombra e `outline` claros são escurecidos; texto claro, canvas e SVG de fundo claro ficam; SVG de fundo escuro é CLAREADO. Então cores claras do grupo vão como SVG de fundo e as escuras como `background-color` (`lib/moldura.ts`), e botões de destaque são laranja ou verde fundos com texto branco.
+- **Avisos de acontecimentos (decidido em 02/10/2026):** o que importa ganha um cartão grande no meio da tela, um de cada vez, com ícone, título, texto e a cor do impacto (verde bom, vermelho ruim, amarelo neutro), e some sozinho ou ao toque: aluguel e impostos que eu pago ou recebo, Incorporadora (com a regra explicada), Cadeia, falência, condomínio, recebimentos de R$ 200 ou mais e proposta de troca para mim (tocar abre a negociação). Compras e saídas da Cadeia são avisos pequenos. O que é ruim para mim também faz a tela piscar em vermelho, treme e vibra no Android. Com a mesa 3D, o aviso espera a animação chegar ao acontecimento. Na tela principal os textos ficam na terceira pessoa. O texto de resumo no topo da mesa abre o histórico ao toque.
 - **Turno travado:** cronômetro de turno com ação automática (por exemplo, encerrar a vez) se alguém sumir.
 - **Windows:** a porta do servidor precisa ser liberada no firewall na primeira vez.
 - **Termux no S26:** usar `termux-wake-lock` e deixar a bateria do Termux como "Sem restrições" nas configurações da One UI.
@@ -182,15 +192,16 @@ Bruno (de Bruno & Marrone) ficou de fora porque nasceu em Goiânia. Urias, Conch
 
 A cidade sempre está em uma de quatro estações, e cada uma muda regras e o visual do tabuleiro.
 
-- A partida começa com uma estação sorteada.
+- A partida começa num **Dia normal** (decidido em 02/10/2026): clima neutro, sem efeito nenhum e nada acontecendo na mesa. A roleta tem 5 setores (Dia normal, Tempo seco, Muitas chuvas, Volta às aulas da UFU e Tempo do Camaru), então às vezes devolve o jogo a um "apenas um dia normal", para dar um descanso.
 - Quem cai numa casa de Previsão do Tempo (casas 7 e 22) gira a roleta. A roleta aparece animada ao mesmo tempo em todos os celulares. Se cair na estação atual, ela continua.
 - A troca de estação tem uma transição animada (cortina ou onda passando pelo tabuleiro) e um aviso claro do efeito que entrou em vigor.
 
 | Estação | Visual na mesa 3D | Efeito no jogo |
 | --- | --- | --- |
+| Dia normal | céu azul claro, mesa verde, luz neutra, nada se mexe | nenhum |
 | Tempo seco | céu alaranjado, terra da mesa rachada, poeira voando, matinhos e plantas murchas, alerta de umidade baixa, som de cigarra | DMAE cobra o dobro; Distritos (marrom) cobram metade do aluguel |
 | Muitas chuvas | céu escuro, chuva caindo, relâmpago com flash e tremor de tela, enchente: a água sobe sobre o tabuleiro, Rondon Pacheco mais funda, CEMIG no escuro | Av. Rondon Pacheco alagada: não cobra aluguel e não aceita construção; CEMIG não cobra (falta de luz) |
-| Tempo do Camaru | noite de festa, bandeirinhas em volta da mesa, fogos, palco com dupla sertaneja cantando, boi de rodeio com peão pulando pela mesa, som de viola | Camaru (casa 38) paga R$ 400; Rodoviária e Aeroporto cobram o dobro; Distritos cobram o dobro |
+| Tempo do Camaru | noite de festa azul-violeta com estrelas (nada de marrom, para não parecer a seca), varal de lâmpadas coloridas, bandeirinhas, balões, refletores e luzes coloridas que se mexem, confete, lanternas, fogos de verdade, palco com LEDs e dupla sertaneja cantando, boi de rodeio com peão pulando pela mesa, halos pulsando nas casas afetadas, som de viola | Camaru (casa 38) paga R$ 400; Rodoviária e Aeroporto cobram o dobro; Distritos cobram o dobro |
 | Volta às aulas da UFU | estudantes de mochila andando perto do grupo amarelo, ônibus do SIT lotado dando a volta na mesa | grupo amarelo (Umuarama, Santa Mônica, UFU) cobra o dobro; Transporte Coletivo cobra o dobro |
 
 Em toda estação, as casas afetadas mostram um selo flutuando com o efeito ("x2", "½", "R$ 0", "R$ 400"), para o jogador entender a regra só de olhar. Essas animações de ambiente são o que dá vida ao jogo; o dono quer elas caprichadas.

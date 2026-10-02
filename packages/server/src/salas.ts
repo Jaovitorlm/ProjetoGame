@@ -7,6 +7,7 @@ import {
   aplicarAcao as aplicarAcaoMotor,
   criarPartida as criarPartidaMotor,
   eventosVisiveis,
+  jogadaDoBot,
   visaoPrivada as visaoPrivadaMotor,
   visaoPublica as visaoPublicaMotor,
 } from '@bi/shared';
@@ -19,6 +20,7 @@ import type {
   Evento,
   JogadorId,
   JogadorSala,
+  JogadaDoBot,
   PacoteEstado,
   Peao,
   Regras,
@@ -27,6 +29,8 @@ import type {
 
 export const MAX_JOGADORES = 6;
 export const MIN_JOGADORES = 2;
+/** Nomes dos bots: cidades vizinhas, para nenhum bot se parecer com uma pessoa real. */
+const NOMES_BOTS = ['Uberaba', 'Araguari', 'Ituiutaba', 'Patos de Minas', 'Monte Carmelo', 'Araxá'];
 /** Letras sem as confusas (I, O, L, U/V parecidas na fonte do celular). */
 const LETRAS_CODIGO = 'ABCDEFGHJKMNPQRSTWXYZ';
 
@@ -42,6 +46,8 @@ export interface JogadorInterno {
   cor: string;
   token: string;
   anfitriao: boolean;
+  /** Controlado pelo servidor (modo solo): não tem aparelho, nunca fica desconectado e não segura o relógio. */
+  bot?: boolean;
   /** Não é salvo: ao carregar do disco todos começam desconectados. */
   conectado: boolean;
   /** Momento (ms) da última desconexão; null se conectado. */
@@ -161,7 +167,10 @@ export class GerenciadorSalas {
       codigo: sala.codigo,
       status: sala.status,
       jogadores: sala.jogadores.map(
-        (j): JogadorSala => ({ id: j.id, nome: j.nome, peao: j.peao, cor: j.cor, conectado: j.conectado, anfitriao: j.anfitriao }),
+        (j): JogadorSala => ({
+          id: j.id, nome: j.nome, peao: j.peao, cor: j.cor, conectado: j.conectado, anfitriao: j.anfitriao,
+          ...(j.bot ? { bot: true } : {}),
+        }),
       ),
       regras: sala.regras,
       telaPrincipalAtiva: sala.telas > 0,
@@ -222,7 +231,7 @@ export class GerenciadorSalas {
     if (!peaoValido(peao)) return erro('Peão inválido.');
     const dono = sala.jogadores.find((j) => j.peao === peao);
     if (dono) return erro(`Esse peão já foi escolhido por ${dono.nome}. Escolha outro.`);
-    const jogador = this.novoJogador(sala, nomeOk.nome, peao, sala.jogadores.length === 0);
+    const jogador = this.novoJogador(sala, nomeOk.nome, peao, !sala.jogadores.some((j) => j.anfitriao));
     sala.jogadores.push(jogador);
     this.tocar(sala);
     this.persistir(sala);
@@ -307,16 +316,67 @@ export class GerenciadorSalas {
       return { ok: true, removido: false, salaApagada: false };
     }
     const [saiu] = sala.jogadores.splice(sala.jogadores.indexOf(q.jogador), 1);
-    if (sala.jogadores.length === 0 && sala.telas === 0) {
+    if (!sala.jogadores.some((j) => !j.bot) && sala.telas === 0) {
       this.apagarSala(sala.codigo);
       return { ok: true, removido: true, salaApagada: true };
     }
-    if (saiu.anfitriao && sala.jogadores.length > 0) sala.jogadores[0].anfitriao = true;
-    // Cores seguem a ordem de entrada.
-    sala.jogadores.forEach((j, idx) => (j.cor = CORES_JOGADORES[idx % CORES_JOGADORES.length]));
+    if (saiu.anfitriao) {
+      const herdeiro = sala.jogadores.find((j) => !j.bot);
+      if (herdeiro) herdeiro.anfitriao = true;
+    }
+    this.recolorir(sala);
     this.tocar(sala);
     this.persistir(sala);
     return { ok: true, removido: true, salaApagada: false };
+  }
+
+  /** Modo solo: o anfitrião põe um jogador controlado pelo servidor no lobby (peão e nome livres, escolhidos aqui). */
+  adicionarBot(codigo: string, jogadorId: JogadorId): Ack {
+    const q = this.salaDoJogador(codigo, jogadorId);
+    if (!q.ok) return q;
+    const { sala, jogador } = q;
+    if (!jogador.anfitriao) return erro('Só quem criou a sala pode adicionar bots.');
+    if (sala.status !== 'lobby') return erro('Só dá para adicionar bots antes de a partida começar.');
+    if (sala.jogadores.length >= MAX_JOGADORES) return erro(`A sala está cheia (máximo de ${MAX_JOGADORES} jogadores).`);
+    const peao = LISTA_PEOES.find((p) => !sala.jogadores.some((j) => j.peao === p));
+    const nome = NOMES_BOTS.find((n) => !sala.jogadores.some((j) => j.nome === n)) ?? `Bot ${sala.jogadores.length + 1}`;
+    if (!peao) return erro('Não há peões livres para o bot.');
+    sala.jogadores.push(this.novoJogador(sala, nome, peao, false, true));
+    this.tocar(sala);
+    this.persistir(sala);
+    return { ok: true };
+  }
+
+  removerBot(codigo: string, jogadorId: JogadorId, botId: unknown): Ack {
+    const q = this.salaDoJogador(codigo, jogadorId);
+    if (!q.ok) return q;
+    const { sala, jogador } = q;
+    if (!jogador.anfitriao) return erro('Só quem criou a sala pode tirar bots.');
+    if (sala.status !== 'lobby') return erro('Só dá para tirar bots antes de a partida começar.');
+    const idx = sala.jogadores.findIndex((j) => j.id === botId && j.bot);
+    if (idx < 0) return erro('Esse bot não está na sala.');
+    sala.jogadores.splice(idx, 1);
+    this.recolorir(sala);
+    this.tocar(sala);
+    this.persistir(sala);
+    return { ok: true };
+  }
+
+  /**
+   * A jogada pendente de um bot, ou null (partida pausada, ninguém a agir ou quem age é uma pessoa).
+   * `bot` é quem joga: a ação sempre carrega o id dele.
+   */
+  proximaJogadaBot(sala: Sala): { bot: JogadorInterno; acao: JogadaDoBot } | null {
+    if (sala.status !== 'jogo' || !sala.estado || sala.pausadaEm !== null || !temPessoaConectada(sala)) return null;
+    const ehBot = (id: JogadorId) => sala.jogadores.some((j) => j.id === id && j.bot);
+    const acao = jogadaDoBot(sala.estado, this.rng, ehBot);
+    const bot = acao && sala.jogadores.find((j) => j.id === acao.jogador);
+    return acao && bot ? { bot, acao } : null;
+  }
+
+  /** Cores seguem a ordem de entrada. */
+  private recolorir(sala: Sala): void {
+    sala.jogadores.forEach((j, idx) => (j.cor = CORES_JOGADORES[idx % CORES_JOGADORES.length]));
   }
 
 
@@ -344,7 +404,7 @@ export class GerenciadorSalas {
       if (sala.pausadaEm !== null) this.retomarRelogio(sala, agora);
     } else {
       j.desconectadoEm = agora;
-      if (sala.status === 'jogo' && sala.pausadaEm === null && !sala.jogadores.some((x) => x.conectado)) {
+      if (sala.status === 'jogo' && sala.pausadaEm === null && !temPessoaConectada(sala)) {
         sala.pausadaEm = agora;
         this.persistir(sala);
       }
@@ -430,7 +490,9 @@ export class GerenciadorSalas {
       formato: 1,
       codigo: sala.codigo,
       status: sala.status,
-      jogadores: sala.jogadores.map(({ id, nome, peao, cor, token, anfitriao }) => ({ id, nome, peao, cor, token, anfitriao })),
+      jogadores: sala.jogadores.map(({ id, nome, peao, cor, token, anfitriao, bot }) => ({
+        id, nome, peao, cor, token, anfitriao, ...(bot ? { bot } : {}),
+      })),
       regras: sala.regras,
       estado: sala.estado,
       criadaEm: sala.criadaEm,
@@ -455,7 +517,7 @@ export class GerenciadorSalas {
       this.salas.set(codigo, {
         codigo,
         status,
-        jogadores: s.jogadores.map((j) => ({ ...j, conectado: false, desconectadoEm: agora, reconectadoEm: null })),
+        jogadores: s.jogadores.map((j) => ({ ...j, conectado: j.bot === true, desconectadoEm: j.bot ? null : agora, reconectadoEm: null })),
         regras: { ...REGRAS_PADRAO, ...(s.regras ?? {}) },
         estado: s.estado ?? null,
         criadaEm: s.criadaEm ?? agora,
@@ -478,7 +540,7 @@ export class GerenciadorSalas {
     const H = 60 * 60 * 1000;
     const apagadas: string[] = [];
     for (const sala of this.salas.values()) {
-      if (sala.telas > 0 || sala.jogadores.some((j) => j.conectado)) continue;
+      if (sala.telas > 0 || temPessoaConectada(sala)) continue;
       const parada = agora - sala.ultimaAtividade;
       const velha =
         (sala.status === 'lobby' && parada > 6 * H) ||
@@ -528,7 +590,7 @@ export class GerenciadorSalas {
     throw new Error('Não há códigos de sala livres.');
   }
 
-  private novoJogador(sala: Sala, nome: string, peao: Peao, anfitriao: boolean): JogadorInterno {
+  private novoJogador(sala: Sala, nome: string, peao: Peao, anfitriao: boolean, bot = false): JogadorInterno {
     let id: string;
     do id = 'j' + randomBytes(4).toString('hex');
     while (sala.jogadores.some((j) => j.id === id));
@@ -539,11 +601,17 @@ export class GerenciadorSalas {
       cor: CORES_JOGADORES[sala.jogadores.length % CORES_JOGADORES.length],
       token: randomBytes(24).toString('base64url'),
       anfitriao,
+      ...(bot ? { bot } : {}),
       conectado: true,
       desconectadoEm: null,
       reconectadoEm: null,
     };
   }
+}
+
+/** Pessoa com o aparelho conectado: bots não contam, senão a partida nunca pausaria. */
+export function temPessoaConectada(sala: Sala): boolean {
+  return sala.jogadores.some((j) => !j.bot && j.conectado);
 }
 
 export function normalizarCodigo(codigo: unknown): string {

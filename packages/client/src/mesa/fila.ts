@@ -13,12 +13,19 @@ export type Passo =
   /** Só segura o olhar da câmera num jogador por um instante (carta, Cadeia, falência). */
   | { tipo: 'destaque'; jogador: JogadorId; motivo: 'carta' | 'cadeia' | 'falencia'; segundos: number }
   /** A roleta gira até o resultado; se a estação mudou, a mesa troca céu, luz e clima. */
-  | { tipo: 'roleta'; jogador: JogadorId; resultado: Estacao; anterior: Estacao };
+  | { tipo: 'roleta'; jogador: JogadorId; resultado: Estacao; anterior: Estacao }
+  /** Não anima nada: avisa a interface que a fila chegou neste evento (histórico, avisos e sons entram aqui). */
+  | { tipo: 'marco'; ao: () => void };
 
-/** Transforma eventos do motor em passos de animação, na mesma ordem. Eventos sem imagem são ignorados. */
-export function planejar(eventos: Evento[]): Passo[] {
+/**
+ * Transforma eventos do motor em passos de animação, na mesma ordem. Eventos sem imagem são ignorados.
+ * Com `marcar`, cada evento ganha um marco antes dos seus passos: a interface mostra o que aconteceu
+ * (histórico, aviso, som) só quando a animação dos eventos anteriores terminou.
+ */
+export function planejar(eventos: Evento[], marcar?: (indice: number) => void): Passo[] {
   const passos: Passo[] = [];
-  for (const ev of eventos) {
+  for (const [indice, ev] of eventos.entries()) {
+    if (marcar) passos.push({ tipo: 'marco', ao: () => marcar(indice) });
     switch (ev.tipo) {
       case 'dados':
         passos.push({ tipo: 'dados', jogador: ev.jogador, dados: ev.dados });
@@ -70,10 +77,18 @@ export function planejar(eventos: Evento[]): Passo[] {
   return passos;
 }
 
+/** A interface acompanhando a fila de um lote: `marco(i)` quando a animação chega no evento i, `fim()` quando o lote termina. */
+export interface Apresentacao {
+  marco(indice: number): void;
+  fim(): void;
+}
+
 export interface Lote {
   passos: Passo[];
   /** Estado verdadeiro depois dos passos: é o que a mesa mostra quando a fila esvazia. */
   publico: EstadoPublico;
+  /** Chamado uma vez, depois do estado final do lote (mesmo se a animação foi pulada ou deu erro). */
+  aoTerminar?: () => void;
 }
 
 export interface OpcoesDoPasso {
@@ -120,6 +135,7 @@ export class FilaAnimacoes {
     if (!this.rodando && lote.passos.length === 0) {
       try {
         this.deps.aplicarFinal(lote.publico);
+        lote.aoTerminar?.();
       } catch (erro) {
         this.deps.aoErro(erro);
       }
@@ -160,6 +176,7 @@ export class FilaAnimacoes {
         }
         this.lotes.shift();
         await this.tentar(() => this.deps.aplicarFinal(lote.publico));
+        await this.tentar(() => lote.aoTerminar?.());
       }
     } finally {
       this.rodando = false;

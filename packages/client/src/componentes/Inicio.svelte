@@ -9,6 +9,7 @@
   // svelte-ignore state_referenced_locally
   let codigo = $state(salaUrl);
   let ocupado = $state(false);
+  let bots = $state(1);
   /** Partida guardada neste aparelho (a identidade fica salva mesmo depois de sair da partida). */
   let salva = $state(jogo.token ? jogo.salaSalva : null);
 
@@ -19,6 +20,13 @@
     if (!nomeOk) return jogo.aviso('Digite seu nome primeiro, uai.', 'erro');
     ocupado = true;
     await jogo.criarSala(nome.trim(), peao);
+    ocupado = false;
+  }
+
+  async function jogarSozinho() {
+    if (!nomeOk) return jogo.aviso('Digite seu nome primeiro, uai.', 'erro');
+    ocupado = true;
+    await jogo.jogarSozinho(nome.trim(), peao, bots);
     ocupado = false;
   }
 
@@ -40,8 +48,8 @@
 
 <main class="inicio">
   <header>
-    <div class="logo">🏙️</div>
-    <h1>Banco Imobiliário<br /><span>Uberlândia</span></h1>
+    <img class="logo" src="/arte/logo/logo.webp" alt="" width="640" height="399" fetchpriority="high" />
+    <h1 class="so-leitor">Banco Imobiliário Uberlândia</h1>
     <p class="suave">Bão demais da conta: junte a turma no mesmo Wi-Fi.</p>
   </header>
 
@@ -76,6 +84,17 @@
   </section>
 
   <section class="cartao acoes">
+    <div class="linha solo">
+      <button class="btn verde" onclick={jogarSozinho} disabled={ocupado || !jogo.conectado}>🤖 Jogar sozinho</button>
+      <label class="contra">
+        <span class="rotulo">contra</span>
+        <select class="campo" bind:value={bots} aria-label="Quantidade de bots">
+          {#each [1, 2, 3, 4, 5] as n (n)}<option value={n}>{n} {n === 1 ? 'bot' : 'bots'}</option>{/each}
+        </select>
+      </label>
+    </div>
+    <p class="fraco centro">Os bots jogam sozinhos no servidor. Bom para testar sem um segundo aparelho.</p>
+    <div class="ou fraco">ou jogue com a turma</div>
     <button class="btn primario largo" onclick={criar} disabled={ocupado || !jogo.conectado}>Criar sala</button>
     <div class="ou fraco">ou entre numa sala</div>
     <div class="linha">
@@ -116,9 +135,8 @@
   .retomar { text-align: center; border: 2px solid var(--sol); }
   .codigo-salvo { font-family: var(--f-display); font-weight: 800; font-size: 52px; line-height: 1; letter-spacing: .12em; color: var(--sol); margin: 4px 0 8px; }
   header { text-align: center; }
-  .logo { font-size: 46px; }
-  h1 { font-size: 30px; }
-  h1 span { color: var(--sol); font-size: 38px; }
+  .logo { display: block; width: min(78%, 320px); height: auto; margin: 0 auto; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .45)); }
+  .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   header p { margin: 6px 0 0; }
   .topo { margin-top: 16px; }
   .peoes {
@@ -155,6 +173,9 @@
     text-transform: uppercase;
   }
   .linha .btn { flex: 1; }
+  .solo { align-items: flex-end; }
+  .contra { display: flex; flex-direction: column; gap: 4px; flex: 0 0 120px; }
+  .contra .campo { min-height: 48px; padding: 8px 6px; font-size: 16px; }
   .centro { text-align: center; margin: 0; font-size: 14px; }
   .tela { text-decoration: none; }
 </style>

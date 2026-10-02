@@ -3,16 +3,18 @@ import {
   BoxGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, Sprite, SpriteMaterial,
   type Scene,
 } from 'three';
-import { TABULEIRO, type TomSelo } from '@bi/shared';
+import { GRUPOS, TABULEIRO, type Grupo, type TomSelo } from '@bi/shared';
 import type { Animador } from './animador';
 import { corDoTom } from './estacoes';
+import { CAMINHO_DA_ARTE_DO_CENTRO, FRACAO_FAIXA_DO_GRUPO, caminhoDaArteDaCasa } from './arteCasas';
 import { CANTO, LADO, LARGURA_CASA, TOPO, poseDaCasa } from './geometria';
 import { criarCasinha, criarCondominio, criarKit, type Kit, type Recursos } from './objetos';
-import { texturaDaCasa, texturaDaHipoteca, texturaDoCentro, texturaDoSelo } from './texturas';
+import { texturaDaCasa, texturaDaCasaComArte, texturaDaHipoteca, texturaDoCentro, texturaDoCentroComArte, texturaDoSelo } from './texturas';
 import { elasticoSaida } from './trajetoria';
 
 interface Casa3D {
   pivo: Group;
+  face: Mesh;
   marcador: Mesh;
   hipoteca: Mesh;
   casinhas: Group[];
@@ -27,6 +29,7 @@ export class Tabuleiro3D {
   private readonly materiaisDono = new Map<string, MeshLambertMaterial>();
   private readonly materiaisSelo = new Map<string, SpriteMaterial>();
   readonly kit: Kit;
+  private descartado = false;
 
   /** `velocidade` devolve a velocidade do passo em andamento, para as animações acompanharem o botão de acelerar. */
   constructor(
@@ -48,6 +51,10 @@ export class Tabuleiro3D {
     const geoCasa = rec.geo(new PlaneGeometry(LARGURA_CASA, CANTO));
     const geoCanto = rec.geo(new PlaneGeometry(CANTO, CANTO));
     const geoMarcador = rec.geo(new BoxGeometry(LARGURA_CASA * 0.86, 0.07, 0.1));
+    // A faixa do grupo é uma peça à parte, sem iluminação: a luz colorida da estação (o laranja do tempo seco)
+    // não pode empurrar todos os grupos para a mesma cor.
+    const geoFaixa = rec.geo(new PlaneGeometry(LARGURA_CASA, CANTO * FRACAO_FAIXA_DO_GRUPO));
+    const materiaisFaixa = new Map<Grupo, MeshBasicMaterial>();
 
     for (const casa of TABULEIRO) {
       const pose = poseDaCasa(casa.pos);
@@ -62,6 +69,18 @@ export class Tabuleiro3D {
       face.receiveShadow = true;
       pivo.add(face);
 
+      if (casa.grupo && !pose.canto) {
+        let material = materiaisFaixa.get(casa.grupo);
+        if (!material) {
+          material = rec.seguir(new MeshBasicMaterial({ color: GRUPOS[casa.grupo].cor }));
+          materiaisFaixa.set(casa.grupo, material);
+        }
+        const faixa = new Mesh(geoFaixa, material);
+        faixa.rotation.x = -Math.PI / 2;
+        faixa.position.set(0, 0.006, -CANTO / 2 + (CANTO * FRACAO_FAIXA_DO_GRUPO) / 2);
+        pivo.add(faixa);
+      }
+
       const hipoteca = new Mesh(pose.canto ? geoCanto : geoCasa, hipotecaMat);
       hipoteca.rotation.x = -Math.PI / 2;
       hipoteca.position.y = 0.012;
@@ -75,7 +94,7 @@ export class Tabuleiro3D {
       pivo.add(marcador);
 
       tab.add(pivo);
-      this.casas.push({ pivo, marcador, hipoteca, casinhas: [], condominio: null, selo: null, seloTexto: null, construcoes: 0 });
+      this.casas.push({ pivo, face, marcador, hipoteca, casinhas: [], condominio: null, selo: null, seloTexto: null, construcoes: 0 });
     }
 
     const lado = LADO - 2 * CANTO;
@@ -87,6 +106,39 @@ export class Tabuleiro3D {
     centro.position.y = TOPO;
     centro.receiveShadow = true;
     tab.add(centro);
+    // As imagens chegam depois do início da partida; até lá valem as texturas provisórias em canvas.
+    for (const casa of TABULEIRO) this.carregarArte(casa.pos, anisotropia);
+    this.carregarImagem(CAMINHO_DA_ARTE_DO_CENTRO, (imagem) => {
+      const material = centro.material as MeshLambertMaterial;
+      const antiga = material.map;
+      material.map = this.rec.textura(texturaDoCentroComArte(imagem, anisotropia));
+      material.needsUpdate = true;
+      antiga?.dispose();
+    });
+  }
+
+  /** Impede que uma ilustração que chega tarde mexa em recursos já liberados. */
+  descartar(): void {
+    this.descartado = true;
+  }
+
+  /** Troca a textura provisória pela ilustração quando ela chega; se falhar, a provisória fica. */
+  private carregarArte(pos: number, anisotropia: number): void {
+    this.carregarImagem(caminhoDaArteDaCasa(pos), (imagem) => {
+      const material = this.casas[pos].face.material as MeshLambertMaterial;
+      const antiga = material.map;
+      material.map = this.rec.textura(texturaDaCasaComArte(TABULEIRO[pos], imagem, anisotropia));
+      material.needsUpdate = true;
+      antiga?.dispose();
+    });
+  }
+
+  private carregarImagem(caminho: string, aoChegar: (imagem: HTMLImageElement) => void): void {
+    const imagem = new Image();
+    imagem.onload = () => {
+      if (!this.descartado) aoChegar(imagem);
+    };
+    imagem.src = `${import.meta.env.BASE_URL}${caminho}`;
   }
 
   definirHipoteca(pos: number, ativa: boolean): void {

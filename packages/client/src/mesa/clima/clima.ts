@@ -1,5 +1,5 @@
 // Efeitos de clima da estação atual: cria os da estação nova e libera os da antiga ao trocar.
-import type { Scene } from 'three';
+import { Group, type Scene } from 'three';
 import type { Estacao } from '@bi/shared';
 import { criarAulas } from './aulas';
 import { criarCamaru } from './camaru';
@@ -8,7 +8,13 @@ import type { Orcamento } from './orcamento';
 import { criarSeco } from './seco';
 import type { ContextoDoClima, EfeitoDeClima } from './tipos';
 
+/** Dia normal: nada acontece na mesa. */
+function criarDiaNormal(): EfeitoDeClima {
+  return { grupo: new Group(), atualizar() {}, dispose() {} };
+}
+
 const FABRICAS: Record<Estacao, (ctx: ContextoDoClima) => EfeitoDeClima> = {
+  normal: criarDiaNormal,
   seco: criarSeco,
   chuvas: criarChuvas,
   camaru: criarCamaru,

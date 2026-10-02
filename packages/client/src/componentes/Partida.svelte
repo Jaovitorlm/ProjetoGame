@@ -33,6 +33,7 @@
 
   let aberto = $state<Aberto | null>(null);
   let casaAberta = $state(0);
+  let mesa: { focarCasa(pos: number): void; voltarMesa(): void } | undefined = $state();
   let ampliado = $state(false);
   /** Grade 2D escolhida pelo jogador ("Ver em grade") ou imposta quando a cena 3D falha (sem WebGL). */
   let verGrade = $state(false);
@@ -72,7 +73,39 @@
   function abrirCasa(pos: number) {
     casaAberta = pos;
     aberto = 'casa';
+    // Tocar na casa do tabuleiro já aproximou; pela mão de cartas, a mesa aproxima agora.
+    mesa?.focarCasa(pos);
   }
+
+  /** Casa em que caí e preciso decidir a compra: a carta dela abre sozinha (o estado só chega depois que o peão andou). */
+  const compraPendenteMinha = $derived(
+    pub.fase === 'decisao_compra' && pub.compraPendente && daVez?.id === jogo.meuId ? pub.compraPendente.pos : null,
+  );
+  let compraAberta: number | null = null;
+  $effect(() => {
+    const pos = compraPendenteMinha;
+    if (pos !== null && compraAberta !== pos) {
+      compraAberta = pos;
+      if (aberto === null || aberto === 'casa') abrirCasa(pos);
+    } else if (pos === null && compraAberta !== null) {
+      const era = compraAberta;
+      compraAberta = null;
+      if (aberto === 'casa' && casaAberta === era) aberto = null;
+    }
+  });
+
+  /** O zoom foi desfeito (pinça ou toque fora das casas): o detalhe da casa fecha junto. */
+  function aoVoltarMesa() {
+    if (aberto === 'casa') aberto = null;
+  }
+
+  // Fechar o detalhe da casa devolve a mesa à visão normal.
+  let casaEstavaAberta = false;
+  $effect(() => {
+    const aberta = aberto === 'casa';
+    if (casaEstavaAberta && !aberta) mesa?.voltarMesa();
+    casaEstavaAberta = aberta;
+  });
 
   function abrirAtalho(p: Atalho) {
     if (p === 'automatico') {
@@ -84,6 +117,12 @@
   }
 
   const fechar = () => (aberto = null);
+
+  $effect(() => {
+    if (!jogo.pedirPainel) return;
+    aberto = jogo.pedirPainel;
+    jogo.pedirPainel = null;
+  });
 
   function falhaNaMesa() {
     mesaFalhou = true;
@@ -114,9 +153,12 @@
   {#if palco}
     <div class="palco" class:com-mesa={mesa3d}>
       {#if mesa3d}
-        <Mesa3D layout="pov" aoTocarCasa={abrirCasa} aoFalhar={falhaNaMesa} alvoDasMoedas={() => chipDinheiro} />
-        <p class="ticker" aria-live="polite">{jogo.feed[0]?.texto ?? 'Rolem os dados, uai!'}</p>
-        <div class="atalhos">
+        <Mesa3D bind:this={mesa} layout="pov" aoTocarCasa={abrirCasa} aoVoltar={aoVoltarMesa} aoFalhar={falhaNaMesa} alvoDasMoedas={() => chipDinheiro} />
+        <button class="ticker" class:recolhido={aberto === 'casa'} aria-live="polite" onclick={() => (aberto = 'historico')} aria-label="Abrir o histórico da partida">
+          <span class="ticker-texto">{jogo.feed[0]?.texto ?? 'Rolem os dados, uai!'}</span>
+          <span class="ticker-mais" aria-hidden="true">📜 histórico</span>
+        </button>
+        <div class="atalhos" class:recolhido={aberto === 'casa'}>
           {#if eu}
             <button bind:this={chipDinheiro} class="btn pequeno dinheiro-chip" onclick={() => (aberto = 'carteira')} aria-label="Minha carteira e posses">
               💰 {formatarReais(eu.dinheiro)}
@@ -228,8 +270,8 @@
     padding-bottom: calc(var(--seg-baixo) + 150px);
   }
   .partida.minha-vez .topo { border-bottom-color: var(--sol); box-shadow: 0 2px 18px rgba(244, 168, 58, .35); }
-  /* Altura fixa (svh): a barra do navegador aparecendo e sumindo não redimensiona a mesa. O gesto fica com o canvas. */
-  .partida.mesa3d { height: 100svh; max-height: 100dvh; overscroll-behavior: none; min-height: 0; padding-bottom: 0; display: flex; flex-direction: column; overflow: hidden; }
+  /* dvh acompanha a tela de verdade (com a barra do navegador recolhida, svh deixava um vazio embaixo). A câmera fixa a largura visível, então mudar a altura não aproxima nem afasta a mesa. */
+  .partida.mesa3d { height: 100svh; height: 100dvh; overscroll-behavior: none; min-height: 0; padding-bottom: 0; display: flex; flex-direction: column; overflow: hidden; }
   .topo {
     position: sticky;
     top: 0;
@@ -281,17 +323,29 @@
     border-radius: 12px;
     background: var(--vidro);
     border: 1px solid var(--vidro-borda);
+    color: inherit;
+    font: inherit;
     font-size: 13.5px;
     font-weight: 700;
     line-height: 1.2;
-    pointer-events: none;
+    text-align: left;
+    cursor: pointer;
     z-index: 5;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  /* Com a carta de uma casa aberta, os atalhos do topo saem da frente da casa em destaque. */
+  .ticker.recolhido, .atalhos.recolhido { opacity: 0; pointer-events: none; }
+  .ticker, .atalhos { transition: opacity .2s ease; }
+  .ticker-texto {
     display: -webkit-box;
     -webkit-line-clamp: 2;
     line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
+  .ticker-mais { font-size: 11px; font-weight: 600; color: var(--sol); }
   .atalhos {
     position: absolute;
     left: calc(var(--seg-esq) + 8px);
@@ -324,10 +378,10 @@
   .tela-ativa { margin: 0; text-align: center; color: #8ff0bf; font-weight: 700; }
   .onde {
     display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
-    background: var(--papel); color: var(--tinta); border: 0; border-left: 12px solid var(--grupo);
+    background: #262c40; color: var(--texto); border: 0; border-left: 12px solid var(--grupo);
     border-radius: 14px; padding: 12px 14px; text-align: left;
   }
-  .onde .rotulo { color: #6b6457; margin: 0; }
+  .onde .rotulo { color: var(--texto-suave); margin: 0; }
   .onde-nome { font-family: var(--f-display); font-weight: 800; font-size: 26px; line-height: 1.1; }
   .estacao-card {
     display: flex; gap: 12px; align-items: center; text-align: left;

@@ -48,7 +48,7 @@
 
 <style>
   .votacao { display: flex; flex-direction: column; gap: 12px; }
-  .texto { margin: 0; font-size: 20px; font-weight: 700; background: var(--papel); color: var(--tinta); border-radius: 14px; padding: 14px; }
+  .texto { margin: 0; font-size: 20px; font-weight: 700; background: #1d1a14; color: #fff7e3; border: 1px solid #5a4e36; border-radius: 14px; padding: 14px; }
   .regra { margin: 0; color: var(--texto-suave); }
   .pergunta { margin: 0; font-family: var(--f-display); font-weight: 800; font-size: 22px; text-align: center; }
   .botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

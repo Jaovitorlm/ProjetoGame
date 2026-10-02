@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { INCLINACAO_MAXIMA, INCLINACAO_MINIMA, limitarInclinacao, poseDaCamera, type EntradaCamera } from '../src/mesa/camera';
+import {
+  INCLINACAO_MAXIMA, INCLINACAO_MINIMA, ZOOM_MAXIMO, fatorDeDistancia, limitarInclinacao, poseDaCamera, recuoDaMesa, type EntradaCamera,
+} from '../src/mesa/camera';
 
 const base: EntradaCamera = { layout: 'pov', aspecto: 0.46, giro: 0, zoom: 0, foco: { x: 0, z: 0 } };
 
@@ -63,5 +65,32 @@ describe('poseDaCamera', () => {
     const b = poseDaCamera({ ...base, giro: Math.PI / 2 });
     expect(b.posicao[0]).not.toBeCloseTo(a.posicao[0]);
     expect(b.alvo[1]).toBe(a.alvo[1]);
+  });
+});
+
+describe('zoom livre do POV', () => {
+  it('com centro, a câmera olha exatamente para ele (mais o recuo da mão, que some com o zoom)', () => {
+    const perto = poseDaCamera({ ...base, zoom: 1.25, centro: { x: 3, z: -2 } });
+    expect(perto.alvo[0]).toBeCloseTo(3, 5);
+    expect(perto.alvo[2]).toBeCloseTo(-2, 5);
+    const longe = poseDaCamera({ ...base, zoom: 0, centro: { x: 3, z: -2 } });
+    expect(longe.alvo[2]).toBeGreaterThan(-2);
+  });
+
+  it('o jogador pode aproximar mais do que o diretor da câmera (zoom acima de 1), e há um limite', () => {
+    const dist = (zoom: number) => {
+      const p = poseDaCamera({ ...base, zoom });
+      return Math.hypot(...p.posicao.map((v, i) => v - p.alvo[i]));
+    };
+    expect(dist(1.25)).toBeLessThan(dist(1));
+    expect(dist(5)).toBeCloseTo(dist(ZOOM_MAXIMO), 5);
+  });
+
+  it('o fator de distância vai de 1 (mesa) até o mais perto, e o recuo some com o zoom', () => {
+    expect(fatorDeDistancia(0)).toBe(1);
+    expect(fatorDeDistancia(1)).toBeCloseTo(0.36, 5);
+    expect(fatorDeDistancia(ZOOM_MAXIMO)).toBeLessThan(fatorDeDistancia(1));
+    expect(recuoDaMesa(1, 0)).toEqual({ x: 0, z: 0 });
+    expect(recuoDaMesa(0, 0).z).toBeGreaterThan(0);
   });
 });

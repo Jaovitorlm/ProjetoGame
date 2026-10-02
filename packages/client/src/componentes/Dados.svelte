@@ -18,7 +18,7 @@
       {#each dados as d, i (i)}
         <span class="dado" class:animar>
           {#each Array.from({ length: 9 }, (_, k) => k) as k (k)}
-            <span class="casinha">{#if PONTOS[d]?.includes(k)}<span class="ponto"></span>{/if}</span>
+            <span class="casinha">{#if PONTOS[d]?.includes(k)}<span class="ponto" aria-hidden="true">●</span>{/if}</span>
           {/each}
         </span>
       {/each}
@@ -31,18 +31,20 @@
   .dado {
     width: 1.6em;
     height: 1.6em;
-    background: var(--papel);
+    /* Dado escuro com pontos claros: um fundo claro com pontos escuros seria invertido pelo "escurecer sites" do Android. */
+    background: #232b40;
     border-radius: 0.3em;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     grid-template-rows: repeat(3, 1fr);
     padding: 0.18em;
-    box-shadow: 0 0.1em 0 #b9ae95;
+    box-shadow: 0 0.1em 0 #0c0f18, 0 0 0 0.06em #8b8472;
   }
   .dado.animar { animation: rolar .5s ease-out; }
   .dado.animar:nth-child(2) { animation-delay: .05s; }
   .casinha { display: grid; place-items: center; }
-  .ponto { width: 0.32em; height: 0.32em; border-radius: 50%; background: var(--tinta); }
+  /* Pontos como texto claro: o "escurecer sites" do Android escurece fundos claros (sumiriam), mas não texto claro. */
+  .ponto { color: #f6f1e7; font-size: 0.62em; line-height: 0; }
   @keyframes rolar {
     0% { transform: rotate(-200deg) scale(.6); }
     70% { transform: rotate(15deg) scale(1.08); }
