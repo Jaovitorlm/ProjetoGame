@@ -116,12 +116,12 @@
       "nome": "Previsão do Tempo",
       "tipo": "previsao_tempo",
       "grupo": null,
-      "arquivo": "raw/casas/previsao-do-tempo.png",
+      "arquivo": "raw/casas/previsao-do-tempo-v3.png",
       "proporcao": "2:3",
       "status": "png_presente",
       "width": 1024,
       "height": 1536,
-      "bytes": 1885728
+      "bytes": 290878
     },
     {
       "pos": 8,
@@ -296,12 +296,12 @@
       "nome": "Previsão do Tempo",
       "tipo": "previsao_tempo",
       "grupo": null,
-      "arquivo": "raw/casas/previsao-do-tempo.png",
+      "arquivo": "raw/casas/previsao-do-tempo-v3.png",
       "proporcao": "2:3",
       "status": "png_presente",
       "width": 1024,
       "height": 1536,
-      "bytes": 1885728
+      "bytes": 290878
     },
     {
       "pos": 23,

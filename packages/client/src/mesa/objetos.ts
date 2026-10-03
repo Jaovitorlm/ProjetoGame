@@ -124,15 +124,11 @@ const CONSTRUTORES: Record<Peao, (rec: Recursos, g: Group) => void> = {
     parte(g, rec.geo(new BoxGeometry(0.06, 0.4, 0.05)), escura, 0, 0.88, 0);
     parte(g, rec.geo(new BoxGeometry(0.11, 0.12, 0.05)), escura, 0, 1.13, 0);
   },
-  sabia(rec, g) {
-    const marrom = rec.material(0x8a5a2b);
-    parte(g, rec.geo(new SphereGeometry(0.24, 20, 16)), marrom, 0, 0.36, 0, (m) => m.scale.set(1, 1.05, 1.15));
-    parte(g, rec.geo(new SphereGeometry(0.2, 18, 12)), rec.material(0xe8863a), 0, 0.3, 0.07, (m) => m.scale.set(0.9, 0.9, 0.9));
-    parte(g, rec.geo(new SphereGeometry(0.14, 18, 14)), marrom, 0, 0.72, 0.1);
-    parte(g, rec.geo(new ConeGeometry(0.04, 0.12, 8)), rec.material(0xf2c53d), 0, 0.71, 0.26, (m) => (m.rotation.x = Math.PI / 2));
-    olhos(rec, g, 0.76, 0.2, 0.065, 0.025);
-    parte(g, rec.geo(new BoxGeometry(0.12, 0.04, 0.34)), rec.material(0x6d4520), 0, 0.28, -0.3, (m) => (m.rotation.x = 0.4));
-  },
+  joao(rec, g) { boneco(rec, g, 0x1f4fd8, 0xe3a77f); },
+  esposa(rec, g) { boneco(rec, g, 0x7fb2ee, 0xe9b58f); },
+  amiga_esquerda(rec, g) { boneco(rec, g, 0xf4f4f4, 0xc99a74); },
+  amigo_centro(rec, g) { boneco(rec, g, 0xf4f4f4, 0xcf9d78); },
+  amigo_segundo(rec, g) { boneco(rec, g, 0x1b1b1f, 0xe3b08c); },
 };
 
 /** Peão: base na cor do jogador e o personagem em papelão (a ilustração em pé); sem a imagem, um boneco provisório de formas simples. */

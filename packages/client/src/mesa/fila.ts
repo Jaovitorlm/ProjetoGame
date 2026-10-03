@@ -5,8 +5,10 @@ import { caminhoDoMovimento } from './trajetoria';
 
 export type Passo =
   | { tipo: 'dados'; jogador: JogadorId; dados: [number, number] }
-  | { tipo: 'mover'; jogador: JogadorId; caminho: number[]; direto: boolean }
-  | { tipo: 'moedas'; de: JogadorId | null; para: JogadorId | null; valor: number }
+  /** `continua`: o peão segue andando num passo logo depois, então não para para achatar ao pousar. */
+  | { tipo: 'mover'; jogador: JogadorId; caminho: number[]; direto: boolean; continua?: boolean }
+  /** `semEsperar`: as moedas voam enquanto a fila já segue para o próximo passo (o peão não para por causa delas). */
+  | { tipo: 'moedas'; de: JogadorId | null; para: JogadorId | null; valor: number; semEsperar?: boolean }
   | { tipo: 'comprar'; jogador: JogadorId; pos: number }
   | { tipo: 'construir'; pos: number; construcoes: number }
   | { tipo: 'hipoteca'; pos: number; ativa: boolean }
@@ -26,7 +28,10 @@ export type Passo =
  */
 export function planejar(eventos: Evento[], marcar?: (indice: number) => void): Passo[] {
   const passos: Passo[] = [];
+  /** Eventos que um passo anterior já tratou (o Marco Zero no meio do caminho). */
+  const tratados = new Set<number>();
   for (const [indice, ev] of eventos.entries()) {
+    if (tratados.has(indice)) continue;
     // A carta sai do monte antes de a interface mostrá-la, por isso o passo vem antes do marco do evento.
     if (ev.tipo === 'carta') passos.push({ tipo: 'sacar', jogador: ev.jogador, monte: 'sorte_reves', carta: ev.carta.tipo });
     if (ev.tipo === 'roleta') passos.push({ tipo: 'sacar', jogador: ev.jogador, monte: 'previsao', carta: null });
@@ -37,7 +42,24 @@ export function planejar(eventos: Evento[], marcar?: (indice: number) => void): 
         break;
       case 'moveu': {
         const caminho = caminhoDoMovimento(ev.de, ev.para, ev.passos, ev.direto ?? false);
-        if (caminho.length) passos.push({ tipo: 'mover', jogador: ev.jogador, caminho, direto: ev.direto ?? false });
+        const direto = ev.direto ?? false;
+        const marcoZero = caminho.indexOf(0);
+        const honorarios = eventos[indice + 1];
+        // Passou pelo Marco Zero no meio do caminho: o dinheiro entra na hora em que o peão pisa lá, sem o peão parar.
+        if (marcoZero >= 0 && marcoZero < caminho.length - 1 && honorarios?.tipo === 'passou_inicio' && honorarios.jogador === ev.jogador) {
+          passos.push({ tipo: 'mover', jogador: ev.jogador, caminho: caminho.slice(0, marcoZero + 1), direto, continua: true });
+          tratados.add(indice + 1);
+          if (marcar) passos.push({ tipo: 'marco', ao: () => marcar(indice + 1) });
+          passos.push({ tipo: 'moedas', de: null, para: honorarios.jogador, valor: honorarios.valor, semEsperar: true });
+          // A linha do histórico que o motor escreve logo depois dos honorários aparece junto com eles.
+          if (eventos[indice + 2]?.tipo === 'mensagem') {
+            tratados.add(indice + 2);
+            if (marcar) passos.push({ tipo: 'marco', ao: () => marcar(indice + 2) });
+          }
+          passos.push({ tipo: 'mover', jogador: ev.jogador, caminho: caminho.slice(marcoZero + 1), direto });
+          break;
+        }
+        if (caminho.length) passos.push({ tipo: 'mover', jogador: ev.jogador, caminho, direto });
         break;
       }
       case 'passou_inicio':

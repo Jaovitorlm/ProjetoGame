@@ -1,6 +1,6 @@
 // Opções do jogador neste aparelho (mesa 3D e som): lembradas no localStorage e editadas pelo menu da partida.
 import { gravarLocal, lerLocal } from './conexao.svelte';
-import { definirMudo, estaMudo, movimentoReduzido } from './som';
+import { definirMudo, definirVolumeDeEfeitos, definirVolumeDeMusica, estaMudo, movimentoReduzido, volumeDeEfeitos, volumeDeMusica } from './som';
 
 const CHAVES = { giro: 'bi.giroAutomatico', efeitos: 'bi.efeitosReduzidos', camera: 'bi.cameraAutomatica' };
 
@@ -11,6 +11,9 @@ class Opcoes {
   /** A câmera acompanha dados, peões, compras e a roleta (padrão: ligada). */
   cameraAutomatica = $state(this.ler(CHAVES.camera, true, 'ligada', 'desligada'));
   mudo = $state(estaMudo());
+  /** Volumes de 0 a 100 (o som guarda de 0 a 1 e lembra neste aparelho). */
+  volumeMusica = $state(Math.round(volumeDeMusica() * 100));
+  volumeEfeitos = $state(Math.round(volumeDeEfeitos() * 100));
   /** Animações no dobro da velocidade (não é lembrado: vale para esta partida). */
   rapido = $state(false);
 
@@ -32,6 +35,16 @@ class Opcoes {
   alternarSom(): void {
     this.mudo = !this.mudo;
     definirMudo(this.mudo);
+  }
+
+  mudarVolumeMusica(valor: number): void {
+    this.volumeMusica = valor;
+    definirVolumeDeMusica(valor / 100);
+  }
+
+  mudarVolumeEfeitos(valor: number): void {
+    this.volumeEfeitos = valor;
+    definirVolumeDeEfeitos(valor / 100);
   }
 
   alternarVelocidade(): void {

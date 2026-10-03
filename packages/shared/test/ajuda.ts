@@ -34,7 +34,7 @@ export function dados(d1: number, d2: number): number[] {
 
 export const JOGADORES: JogadorInicial[] = [
   { id: 'ana', nome: 'Ana', peao: 'periquito', cor: '#e4572e' },
-  { id: 'beto', nome: 'Beto', peao: 'sabia', cor: '#2e86de' },
+  { id: 'beto', nome: 'Beto', peao: 'joao', cor: '#2e86de' },
   { id: 'caio', nome: 'Caio', peao: 'viola', cor: '#17b978' },
   { id: 'duda', nome: 'Duda', peao: 'grande_otelo', cor: '#f4a83a' },
 ];

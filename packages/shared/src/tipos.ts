@@ -91,7 +91,10 @@ export interface Regras {
   /** 6b. Fim na primeira falência (vence o maior patrimônio). */
   fimNaPrimeiraFalencia: boolean;
   dinheiroInicial: number;
+  /** Honorários de quem passa pelo Marco Zero. */
   honorarios: number;
+  /** Honorários de quem para exatamente no Marco Zero (um pouco mais que passar). */
+  honorariosAoParar: number;
   /** Cronômetro de turno em segundos. 0 = desligado. */
   segundosTurno: number;
 }
@@ -106,6 +109,7 @@ export const REGRAS_PADRAO: Regras = {
   fimNaPrimeiraFalencia: true,
   dinheiroInicial: 1500,
   honorarios: 200,
+  honorariosAoParar: 250,
   segundosTurno: 120,
 };
 
@@ -117,7 +121,11 @@ export type Peao =
   | 'grande_otelo'
   | 'victor_leo'
   | 'viola'
-  | 'sabia';
+  | 'joao'
+  | 'esposa'
+  | 'amiga_esquerda'
+  | 'amigo_centro'
+  | 'amigo_segundo';
 
 // Estado
 

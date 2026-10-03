@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teste de som</title>
+  <style>
+    body { background: #141821; color: #eee; font: 18px sans-serif; padding: 16px; }
+    button { display: block; width: 100%; margin: 8px 0; padding: 14px; font-size: 18px; background: #e8791d; color: #fff; border: 0; border-radius: 8px; }
+    input { width: 100%; }
+  </style>
+</head>
+<body>
+  <h2>Teste de som (só desenvolvimento)</h2>
+  <button id="camaru">Camaru sorteado (liga/desliga tudo)</button>
+  <hr>
+  <button id="plateia">Plateia: ligar/desligar</button>
+  <label>Intensidade da plateia <input id="int" type="range" min="0" max="1" step="0.05" value="1"></label>
+  <button id="musica">Música do Camaru (alterna a cada ligada): ligar/desligar</button>
+  <button id="efeito">Efeitos: moeda, fogos, trovão</button>
+  <script type="module">
+    import { criarPlateia, destravarAudio, tocarMusicaDaEstacao, pararMusica, tocarEfeito } from '/src/lib/som.ts';
+    let plateia = null, musica = false;
+    // Simula o jogo: a intensidade do clima sobe (ou desce) em ~2 s; ao acabar a saída, a plateia é parada.
+    let camaru = false, nivel = 0, rampa = null;
+    function rampar(alvo, aoFim) {
+      clearInterval(rampa);
+      rampa = setInterval(() => {
+        nivel += Math.sign(alvo - nivel) * 0.05 / 2;
+        if (Math.abs(alvo - nivel) < 0.0001) { nivel = alvo; clearInterval(rampa); aoFim?.(); }
+        plateia?.intensidade(nivel);
+      }, 50);
+    }
+    document.getElementById('camaru').onclick = () => {
+      destravarAudio();
+      camaru = !camaru;
+      if (camaru) {
+        plateia?.parar();
+        plateia = criarPlateia();
+        musica = true;
+        tocarMusicaDaEstacao('camaru');
+        rampar(1);
+      } else {
+        musica = false;
+        pararMusica();
+        clearInterval(rampa);
+        plateia?.parar();
+        plateia = null;
+        nivel = 0;
+      }
+    };
+    const int = document.getElementById('int');
+    document.getElementById('plateia').onclick = () => {
+      destravarAudio();
+      if (plateia) { plateia.parar(); plateia = null; return; }
+      plateia = criarPlateia();
+      plateia.intensidade(Number(int.value));
+    };
+    int.oninput = () => plateia?.intensidade(Number(int.value));
+    document.getElementById('musica').onclick = () => {
+      destravarAudio();
+      musica = !musica;
+      if (musica) tocarMusicaDaEstacao('camaru'); else pararMusica();
+    };
+    document.getElementById('efeito').onclick = () => {
+      destravarAudio();
+      for (const e of ['moeda', 'fogos', 'trovao']) try { tocarEfeito(e); } catch {}
+    };
+  </script>
+</body>
+</html>

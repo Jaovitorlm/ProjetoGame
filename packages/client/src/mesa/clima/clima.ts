@@ -49,7 +49,7 @@ export class Clima {
   constructor(
     private readonly scene: Scene,
     private orcamento: Orcamento,
-    private readonly acoes: Pick<ContextoDoClima, 'piscar' | 'tremer' | 'cenario' | 'figuras' | 'camera'>,
+    private readonly acoes: Pick<ContextoDoClima, 'piscar' | 'tremer' | 'flutuar' | 'cenario' | 'figuras' | 'camera'>,
   ) {}
 
   /** A primeira estação aparece de uma vez (a mesa acabou de montar); as trocas seguintes são graduais. */

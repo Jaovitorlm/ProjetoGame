@@ -74,7 +74,7 @@ export function motorRealPronto(): boolean {
     criarPartidaReal(
       'sonda',
       [
-        { id: 'a', nome: 'A', peao: 'sabia', cor: '#000' },
+        { id: 'a', nome: 'A', peao: 'joao', cor: '#000' },
         { id: 'b', nome: 'B', peao: 'viola', cor: '#fff' },
       ],
       REGRAS_PADRAO,

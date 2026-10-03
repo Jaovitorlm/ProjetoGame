@@ -2,7 +2,7 @@
   // Roleta das estações como cartaz animado que sobe na tela: a arte gira, desacelera, o ponteiro balança a cada
   // divisa e o resultado (já sorteado pelo servidor) aparece com o efeito da estação. Mesma lógica de setores da roda 3D.
   import { ESTACOES, type Estacao } from '@bi/shared';
-  import { movimentoReduzido, somClima } from '../lib/som';
+  import { movimentoReduzido, tocarEfeito } from '../lib/som';
   import { URL_DA_ROLETA } from '../mesa/arteMesa';
   import { divisasCruzadas, planoDaRoleta, progressoDaRoleta } from '../mesa/roleta';
 
@@ -75,7 +75,7 @@
         const angulo = plano.anguloInicial + (plano.anguloFinal - plano.anguloInicial) * progressoDaRoleta(t);
         graus = paraGraus(angulo);
         if (divisasCruzadas(anguloAnterior, angulo) > 0) {
-          somClima('roleta_tique');
+          tocarEfeito('roleta_tique');
           balanco = 1;
         }
         anguloAnterior = angulo;
@@ -83,7 +83,7 @@
         if (t >= 1) {
           graus = paraGraus(plano.anguloFinal);
           balanco = 0;
-          somClima('roleta_fim');
+          tocarEfeito('roleta_fim');
           fase = 'parada';
           inicio = agora;
         }

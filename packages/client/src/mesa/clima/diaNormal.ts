@@ -1,9 +1,10 @@
-// Dia normal: um descanso, mas com vida de leve (nada que mude regra): nuvens devagar, borboletas passeando e pólen no ar.
+// Dia normal: um descanso, mas com vida de leve (nada que mude regra): nuvens devagar, borboletas passeando, sabiás voando e pólen no ar.
 import {
   AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, Points, PointsMaterial,
 } from 'three';
 import { Recursos } from '../objetos';
-import { criarNuvens, type ParteDaAula } from './aulasAmbiente';
+import { criarNuvens, criarPassaros, type ParteDaAula } from './aulasAmbiente';
+import { criarCenarioVerde } from './cenarioVerde';
 import { avancarFlutuantes, sortearFlutuante, type ConfigDeFlutuantes } from './festa';
 import { texturaDoHalo } from './texturasClima';
 import type { ContextoDoClima, EfeitoDeClima } from './tipos';
@@ -112,9 +113,19 @@ export function criarDiaNormal(ctx: ContextoDoClima): EfeitoDeClima {
   const grupo = new Group();
   const halo = rec.textura(texturaDoHalo());
   const { orcamento } = ctx;
+  // A mesa deixa de ser lisa: gramado (no chão), árvores, arbustos e canteiros de flores em volta do tabuleiro.
+  grupo.add(
+    criarCenarioVerde(rec, {
+      arvores: orcamento.arvores,
+      arbustos: Math.max(4, Math.round(orcamento.matinhos * 0.45)),
+      canteiros: Math.max(4, Math.round(orcamento.matinhos * 0.5)),
+      semente: 31,
+    }),
+  );
   const partes: ParteDaAula[] = [
     criarNuvens(rec, halo, grupo, Math.max(2, Math.round(orcamento.nuvens * 0.6))),
     criarBorboletas(rec, grupo, orcamento.borboletas),
+    criarPassaros(rec, ctx, grupo, orcamento.passaros),
     criarPolen(rec, ctx, grupo, orcamento.polen),
   ];
   return {

@@ -2,7 +2,7 @@
 // O servidor decide tudo: aqui só enviamos intenções e guardamos o que ele manda.
 import { io, type Socket } from 'socket.io-client';
 import {
-  ESTACOES,
+  ESTACOES, LISTA_PEOES,
   type Acao, type Ack, type Carta, type ClienteParaServidor, type Estacao, type EstadoPrivado, type EstadoPublico,
   type Evento, type JogadorId, type PacoteEstado, type Peao, type Regras, type ResumoSala, type SalaPublica,
   type ServidorParaCliente,
@@ -12,7 +12,9 @@ import { ApresentacaoDeLote, agendaDoLote } from './apresentacao';
 import { avisoDoEvento, duracaoDaAnimacao, type Destaque } from './destaques';
 import { eventoEnvolve, nomeJogador } from './jogadores';
 import type { Apresentacao } from '../mesa/fila';
-import { somCurto, somSuaVez, vibrar } from './som';
+import { abafarMusica, tocarEfeito, vibrar } from './som';
+import { efeitosDoEvento } from './audio/eventosSom';
+import { comDinheiroAdiantado, variacoesDeDinheiro } from './dinheiro';
 
 /** Quem anima o jogo recebe cada estado novo junto com os eventos que o produziram. */
 type OuvinteDeLote = (publico: EstadoPublico, eventos: Evento[], apresentacao?: Apresentacao) => void;
@@ -150,7 +152,8 @@ class Jogo {
   }
 
   get peaoSalvo(): Peao | null {
-    return lerLocal(CHAVES.peao) as Peao | null;
+    const salvo = lerLocal(CHAVES.peao);
+    return LISTA_PEOES.includes(salvo as Peao) ? (salvo as Peao) : null;
   }
 
   get eu() {
@@ -384,6 +387,8 @@ class Jogo {
     }
     lote.envolveMe = !!this.meuId && eventoEnvolve(ev, this.meuId);
     if (this.processarEvento(ev)) lote.alertou = true;
+    // O saldo acompanha a animação (Marco Zero, aluguel, compra); o estado verdadeiro entra no fim do lote e vale.
+    if (this.publico) this.publico = comDinheiroAdiantado(this.publico, variacoesDeDinheiro(ev));
     const aviso = avisoDoEvento(ev, { meuId: this.tipo === 'tela' ? null : this.meuId, nome: (id) => nomeJogador(pub, id) });
     if (aviso?.nivel === 'grande') this.empilharDestaque(aviso.destaque);
     else if (aviso) this.aviso(aviso.texto, aviso.tipo);
@@ -391,8 +396,8 @@ class Jogo {
 
   private empilharDestaque(d: Destaque): void {
     this.destaques = [...this.destaques, { ...d, id: proximoId++ }].slice(-4);
+    abafarMusica(2);
     if (d.tom === 'ruim') {
-      somCurto('erro');
       vibrar([90, 40, 90]);
     }
   }
@@ -415,14 +420,15 @@ class Jogo {
 
   /** Devolve true se disparou o aviso de "Sua vez!". */
   private processarEvento(ev: Evento): boolean {
+    const ouvinte = { meuId: this.meuId, tela: this.tipo === 'tela', modoControle: this.modoControle, mesaNestaTela: this.mesa3dAtiva };
+    for (const efeito of efeitosDoEvento(ev, ouvinte)) tocarEfeito(efeito);
     switch (ev.tipo) {
       case 'dados':
         this.rolagem++;
-        somCurto('dados');
         break;
       case 'carta':
         this.cartaAberta = { carta: ev.carta, jogador: ev.jogador };
-        somCurto('carta');
+        abafarMusica(2.5);
         break;
       case 'roleta':
         // Com tela principal, a roleta gira lá; o celular só mostra o resultado.
@@ -433,13 +439,6 @@ class Jogo {
         } else {
           this.roleta = { resultado: ev.resultado, anterior: ev.anterior, jogador: ev.jogador, id: proximoId++ };
         }
-        break;
-      case 'recebeu':
-      case 'passou_inicio':
-        if (ev.jogador === this.meuId) somCurto('moeda');
-        break;
-      case 'pagou':
-        if (ev.para === this.meuId) somCurto('moeda');
         break;
       case 'vez':
         if (ev.jogador === this.meuId) {
@@ -463,7 +462,7 @@ class Jogo {
   alertarSuaVez(): void {
     this.suaVez++;
     this.faixaSuaVez = true;
-    somSuaVez();
+    tocarEfeito('sua_vez');
     vibrar([180, 80, 180]);
     if (this.timerFaixa) clearTimeout(this.timerFaixa);
     this.timerFaixa = setTimeout(() => (this.faixaSuaVez = false), 2600);
@@ -475,7 +474,7 @@ class Jogo {
     for (const saiu of todos.slice(0, -3)) this.tirarToast(saiu.id);
     this.toasts = todos.slice(-3);
     if (tipo === 'erro') {
-      somCurto('erro');
+      tocarEfeito('erro');
       vibrar(60);
     }
     this.timersToast.set(id, setTimeout(() => this.tirarToast(id), tipo === 'erro' ? 4500 : 3200));

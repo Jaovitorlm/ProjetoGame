@@ -30,11 +30,12 @@ describe('rolar e andar', () => {
     expect(jog(d, 'ana').dinheiro).toBe(1700);
   });
 
-  it('parar em cima do Marco Zero também paga', () => {
+  it('parar exatamente no Marco Zero paga um pouco mais (R$ 250)', () => {
     const s = partida({}, 2, (e) => { jog(e, 'ana').pos = 33; });
-    const { s: d } = ok(s, { tipo: 'rolar', jogador: 'ana' }, ctxCom(dados(3, 4)));
+    const { s: d, ev } = ok(s, { tipo: 'rolar', jogador: 'ana' }, ctxCom(dados(3, 4)));
     expect(jog(d, 'ana').pos).toBe(0);
-    expect(jog(d, 'ana').dinheiro).toBe(1700);
+    expect(eventosDo(ev, 'passou_inicio')[0]).toMatchObject({ valor: 250 });
+    expect(jog(d, 'ana').dinheiro).toBe(1750);
   });
 
   it('dupla joga de novo; três duplas seguidas vão para a Cadeia', () => {

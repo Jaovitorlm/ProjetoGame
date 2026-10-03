@@ -11,7 +11,7 @@ function sala(codigo: string, extra: Partial<SalaSalva> = {}): SalaSalva {
     formato: 1,
     codigo,
     status: 'lobby',
-    jogadores: [{ id: 'j1', nome: 'João', peao: 'sabia', cor: '#000', token: 'tok', anfitriao: true }],
+    jogadores: [{ id: 'j1', nome: 'João', peao: 'joao', cor: '#000', token: 'tok', anfitriao: true }],
     regras: REGRAS_PADRAO,
     estado: null,
     criadaEm: 1,

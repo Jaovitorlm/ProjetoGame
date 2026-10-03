@@ -3,7 +3,7 @@
 // para todas, então não dá para saber o que é) e só vira, perto da tela, para mostrar se é de sorte ou de revés.
 import {
   BoxGeometry, CanvasTexture, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, Quaternion,
-  SRGBColorSpace, TextureLoader, Vector3, type Camera, type Scene,
+  SRGBColorSpace, TextureLoader, Vector3, type Camera,
 } from 'three';
 import type { Animador } from './animador';
 import { MONTES, TOPO } from './geometria';
@@ -101,7 +101,7 @@ export class Baralhos {
   private readonly giroFinal = new Quaternion();
 
   constructor(
-    scene: Scene,
+    scene: Object3D,
     private readonly rec: Recursos,
     private readonly animador: Animador,
     private readonly camera: Camera,

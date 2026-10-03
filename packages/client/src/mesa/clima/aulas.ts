@@ -5,7 +5,8 @@ import { Group, type Mesh } from 'three';
 import { CANTO, PISO, poseDaCasa } from '../geometria';
 import { fabricaDePapelao } from '../modelos';
 import { Recursos } from '../objetos';
-import { criarAvioes, criarHalos, criarIcones, criarNuvens, criarPapeis, criarPassaros, criarSol, type ParteDaAula } from './aulasAmbiente';
+import { criarCenarioVerde } from './cenarioVerde';
+import { criarAvioes, criarHalos, criarIcones, criarNuvens, criarPapeis, criarSol, type ParteDaAula } from './aulasAmbiente';
 import { pontoNoPercurso, type PontoDoPercurso } from './percurso';
 import { texturaDoHalo } from './texturasClima';
 import type { ContextoDoClima, EfeitoDeClima } from './tipos';
@@ -70,12 +71,22 @@ export function criarAulas(ctx: ContextoDoClima): EfeitoDeClima {
   if (onibus) grupo.add(onibus);
   const ponto: PontoDoPercurso = { x: 0, z: 0, giro: 0 };
 
+  // Campus: gramado no chão, árvores, canteiros, postes de luz e bancos em volta do tabuleiro.
+  grupo.add(
+    criarCenarioVerde(rec, {
+      arvores: Math.max(4, Math.round(orcamento.arvores * 0.75)),
+      arbustos: Math.max(3, Math.round(orcamento.matinhos * 0.3)),
+      canteiros: Math.max(3, Math.round(orcamento.matinhos * 0.35)),
+      postes: Math.max(2, Math.round(orcamento.arvores * 0.4)),
+      bancos: Math.max(2, Math.round(orcamento.arvores * 0.3)),
+      semente: 47,
+    }),
+  );
   const partes: ParteDaAula[] = [
     criarSol(rec, halo, grupo),
     criarNuvens(rec, halo, grupo, orcamento.nuvens),
     criarPapeis(rec, grupo, orcamento.papeis, lento),
     criarAvioes(rec, grupo, orcamento.avioes),
-    criarPassaros(rec, ctx, grupo, orcamento.passaros),
     criarIcones(rec, grupo, orcamento.icones),
     criarHalos(rec, grupo),
   ];

@@ -7,7 +7,11 @@ export const PEOES: Record<Peao, { nome: string; emoji: string; descricao: strin
   grande_otelo: { nome: 'Grande Otelo', emoji: '🎭', descricao: 'Ator e comediante, nasceu na cidade em 1915.' },
   victor_leo: { nome: 'Victor & Léo', emoji: '🎸', descricao: 'A dupla cresceu em Uberlândia.' },
   viola: { nome: 'Viola caipira', emoji: '🪕', descricao: 'Recorde de 674 violeiros na Arena Sabiazinho (2017).' },
-  sabia: { nome: 'Sabiá', emoji: '🐦', descricao: 'O pássaro que dá nome ao parque e ao estádio.' },
+  joao: { nome: 'João', emoji: '💙', descricao: 'O dono da casa, de camisa azul.' },
+  esposa: { nome: 'Fernanda', emoji: '💖', descricao: 'A outra metade do casal.' },
+  amiga_esquerda: { nome: 'Amaday', emoji: '😄', descricao: 'Amiga da turma.' },
+  amigo_centro: { nome: 'Zé', emoji: '😎', descricao: 'Amigo da turma.' },
+  amigo_segundo: { nome: 'Sandoval', emoji: '🙂', descricao: 'Amigo da turma.' },
 };
 
 export const LISTA_PEOES = Object.keys(PEOES) as Peao[];

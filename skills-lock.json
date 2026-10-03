@@ -19,6 +19,12 @@
       "skillPath": "skills/engineering/improve-codebase-architecture/SKILL.md",
       "computedHash": "f74b0bf1be26220dd615523fc1c0562567f9c463d9e9b255d4031345ffb37cd3"
     },
+    "music-composition": {
+      "source": "sjy051/music-composition",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "6f70c5a4eb9b1928c13d1c528b7698439f4a67c3ca16bf7b8a7bf9afc45217b4"
+    },
     "pnpm": {
       "source": "antfu/skills",
       "sourceType": "github",

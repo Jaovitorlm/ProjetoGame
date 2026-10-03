@@ -48,8 +48,10 @@ describe('planejar', () => {
       { tipo: 'construiu', jogador: 'a', pos: 5, construcoes: 2 },
     ];
     const passos = planejar(eventos);
-    expect(passos.map((p) => p.tipo)).toEqual(['dados', 'mover', 'moedas', 'construir']);
-    expect(passos[1]).toMatchObject({ caminho: [39, 0, 1, 2, 3, 4, 5] });
+    expect(passos.map((p) => p.tipo)).toEqual(['dados', 'mover', 'moedas', 'mover', 'construir']);
+    expect(passos[1]).toMatchObject({ caminho: [39, 0], continua: true });
+    expect(passos[2]).toMatchObject({ semEsperar: true });
+    expect(passos[3]).toMatchObject({ caminho: [1, 2, 3, 4, 5] });
   });
 
   it('a roleta e a troca de estação que vem junto viram um passo só', () => {
@@ -252,5 +254,38 @@ describe('marcos da apresentação', () => {
     const { fila, registro } = montar();
     fila.enfileirar({ passos: [], publico: publico(3), aoTerminar: () => registro.push('fim') });
     expect(registro).toEqual(['final:3', 'fim']);
+  });
+});
+
+describe('Marco Zero no meio do caminho', () => {
+  const eventos: Evento[] = [
+    { tipo: 'moveu', jogador: 'a', de: 38, para: 5, passos: 7 },
+    { tipo: 'passou_inicio', jogador: 'a', valor: 200 },
+    { tipo: 'mensagem', texto: 'a passou pelo Marco Zero' },
+    { tipo: 'mensagem', texto: 'a foi para Tibery' },
+  ];
+
+  it('o dinheiro entra quando o peão pisa no Marco Zero e o peão segue andando depois', () => {
+    const marcados: number[] = [];
+    const passos = planejar(eventos, (i) => marcados.push(i));
+    expect(passos.map((p) => p.tipo)).toEqual(['marco', 'mover', 'marco', 'moedas', 'marco', 'mover', 'marco']);
+    passos.filter((p) => p.tipo === 'marco').forEach((p) => p.tipo === 'marco' && p.ao());
+    expect(marcados).toEqual([0, 1, 2, 3]);
+  });
+
+  it('parar exatamente no Marco Zero mantém o dinheiro depois do último pulo', () => {
+    const passos = planejar([
+      { tipo: 'moveu', jogador: 'a', de: 36, para: 0, passos: 4 },
+      { tipo: 'passou_inicio', jogador: 'a', valor: 200 },
+    ]);
+    expect(passos.map((p) => p.tipo)).toEqual(['mover', 'moedas']);
+  });
+
+  it('movimento direto (carta de avançar) não se divide', () => {
+    const passos = planejar([
+      { tipo: 'moveu', jogador: 'a', de: 38, para: 5, passos: 7, direto: true },
+      { tipo: 'passou_inicio', jogador: 'a', valor: 200 },
+    ]);
+    expect(passos.map((p) => p.tipo)).toEqual(['mover', 'moedas']);
   });
 });

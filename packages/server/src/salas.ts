@@ -31,7 +31,8 @@ import type {
 export const MAX_JOGADORES = 6;
 export const MIN_JOGADORES = 2;
 /** Nomes dos bots: cidades vizinhas, para nenhum bot se parecer com uma pessoa real. */
-const NOMES_BOTS = ['Bot Ana', 'Bot Beto', 'Bot Caio', 'Bot Duda', 'Bot Edu', 'Bot Fabi'];
+/** Nomes no estilo dos bots de Counter-Strike (todos começam com "Bot", para ficar claro que não é gente). */
+const NOMES_BOTS = ['Bot Rick', 'Bot Jack', 'Bot Mike', 'Bot Tony', 'Bot Dave', 'Bot Steve', 'Bot Chuck', 'Bot Bobby', 'Bot Frank', 'Bot Larry', 'Bot Randy', 'Bot Buddy'];
 /** Letras sem as confusas (I, O, L, U/V parecidas na fonte do celular). */
 const LETRAS_CODIGO = 'ABCDEFGHJKMNPQRSTWXYZ';
 
@@ -357,7 +358,8 @@ export class GerenciadorSalas {
     if (sala.status !== 'lobby') return erro('Só dá para adicionar bots antes de a partida começar.');
     if (sala.jogadores.length >= MAX_JOGADORES) return erro(`A sala está cheia (máximo de ${MAX_JOGADORES} jogadores).`);
     const peao = LISTA_PEOES.find((p) => !sala.jogadores.some((j) => j.peao === p));
-    const nome = NOMES_BOTS.find((n) => !sala.jogadores.some((j) => j.nome === n)) ?? `Bot ${sala.jogadores.length + 1}`;
+    const livres = NOMES_BOTS.filter((n) => !sala.jogadores.some((j) => j.nome === n));
+    const nome = livres.length > 0 ? livres[randomInt(livres.length)]! : `Bot ${sala.jogadores.length + 1}`;
     if (!peao) return erro('Não há peões livres para o bot.');
     sala.jogadores.push(this.novoJogador(sala, nome, peao, false, true));
     this.tocar(sala);

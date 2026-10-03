@@ -347,7 +347,7 @@ function andarEResolver(x: Exec, j: number, passos: number): void {
   if (!resolverCasa(x, j)) concluir(x);
 }
 
-/** Anda para a frente; paga honorários ao passar ou parar no Marco Zero. */
+/** Anda para a frente; paga honorários ao passar pelo Marco Zero, e um pouco mais a quem para exatamente nele. */
 function andar(x: Exec, j: number, passos: number): void {
   const s = x.s;
   const p = s.jogadores[j];
@@ -356,10 +356,10 @@ function andar(x: Exec, j: number, passos: number): void {
   p.pos = para;
   x.ev.push({ tipo: 'moveu', jogador: p.id, de, para, passos });
   if (de + passos >= NUM_CASAS) {
-    const valor = s.regras.honorarios;
+    const valor = para === 0 ? s.regras.honorariosAoParar : s.regras.honorarios;
     p.dinheiro += valor;
     x.ev.push({ tipo: 'passou_inicio', jogador: p.id, valor });
-    log(x, `${p.nome} passou pelo Marco Zero e recebeu ${rs(valor)} de honorários.`);
+    log(x, para === 0 ? `${p.nome} parou no Marco Zero e recebeu ${rs(valor)} de honorários.` : `${p.nome} passou pelo Marco Zero e recebeu ${rs(valor)} de honorários.`);
   }
   log(x, `${p.nome} foi para ${TABULEIRO[para].nome}.`);
 }

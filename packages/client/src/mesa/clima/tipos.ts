@@ -5,9 +5,9 @@ import type { Orcamento } from './orcamento';
 
 export interface ContextoDoClima {
   orcamento: Orcamento;
-  /** Figuras de papelão do cenário (palco, boi). */
+  /** Figuras de papelão do cenário (palco, boi, sabiá). */
   cenario: Modelos['cenario'];
-  /** Figuras de papelão dos peões (o sabiá voa no dia da UFU). */
+  /** Figuras de papelão dos peões. */
   figuras: Modelos['figuras'];
   /** A câmera: as figuras de papelão giram para ficar de frente para ela. */
   camera: Object3D;
@@ -15,6 +15,8 @@ export interface ContextoDoClima {
   piscar(forca: number): void;
   /** Sacode a câmera. */
   tremer(forca: number): void;
+  /** Faz a mesa toda (tabuleiro, peões, dados) subir, descer e inclinar de leve, como se boiasse. */
+  flutuar(y: number, inclinacaoX: number, inclinacaoZ: number): void;
 }
 
 export interface EfeitoDeClima {

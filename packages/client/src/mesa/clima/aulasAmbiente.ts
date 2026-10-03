@@ -19,7 +19,8 @@ export interface ParteDaAula {
 /** Casas que o dia da UFU muda: o grupo amarelo (Umuarama, Santa Mônica, UFU) e o Transporte Coletivo. */
 export const CASAS_DA_AULA = [26, 27, 29, 5];
 const CORES_DOS_PAPEIS = [0xffffff, 0xfff3b0, 0xcfe8ff, 0xffd9e0, 0xd9ffd9];
-const ICONES = ['📚', '✏️', '🎒', '🎓', '🔔', '📐'];
+/** Cores das faíscas que sobem das casas afetadas: dourado, branco e azul-claro. */
+const CORES_DAS_FAISCAS = [0xffd84a, 0xffffff, 0x9fd4ff];
 const SEGUNDOS_DO_ICONE = 3.4;
 
 // Lógica pura (testada, sem WebGL)
@@ -60,21 +61,31 @@ export function cicloDoIcone(k: number, t: number): { progresso: number; ciclo: 
     progresso: bruto - ciclo,
     ciclo,
     casa: CASAS_DA_AULA[sorteio % CASAS_DA_AULA.length],
-    icone: (sorteio >> 2) % ICONES.length,
+    icone: (sorteio >> 2) % CORES_DAS_FAISCAS.length,
   };
 }
 
 // Pedaços da cena
 
-function texturaDoEmoji(emoji: string): CanvasTexture {
+/** Estrelinha de quatro pontas com um brilho suave no meio, em branco (a cor vem do material). */
+function texturaDaEstrela(): CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 128;
-  canvas.height = 128;
+  canvas.width = 64;
+  canvas.height = 64;
   const ctx = canvas.getContext('2d')!;
-  ctx.font = '96px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(emoji, 64, 70);
+  const brilho = ctx.createRadialGradient(32, 32, 0, 32, 32, 22);
+  brilho.addColorStop(0, 'rgba(255, 255, 255, .9)');
+  brilho.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = brilho;
+  ctx.fillRect(0, 0, 64, 64);
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.moveTo(32, 2);
+  ctx.quadraticCurveTo(35, 29, 62, 32);
+  ctx.quadraticCurveTo(35, 35, 32, 62);
+  ctx.quadraticCurveTo(29, 35, 2, 32);
+  ctx.quadraticCurveTo(29, 29, 32, 2);
+  ctx.fill();
   const textura = new CanvasTexture(canvas);
   textura.colorSpace = SRGBColorSpace;
   return textura;
@@ -177,9 +188,9 @@ export function criarAvioes(rec: Recursos, grupo: Group, quantos: number): Parte
   };
 }
 
-/** Sabiás voando em círculos sobre a mesa, batendo asa (a ilustração do peão Sabiá, de frente para a câmera). */
+/** Sabiás voando em círculos sobre a mesa, batendo asa (ilustração do sabiá em papelão, de frente para a câmera). */
 export function criarPassaros(rec: Recursos, ctx: ContextoDoClima, grupo: Group, quantos: number): ParteDaAula {
-  const figura = ctx.figuras.sabia;
+  const figura = ctx.cenario.passaro;
   if (!figura) return { atualizar() {} };
   const novo = fabricaDePapelao(rec, figura, 0.85);
   const passaros: Object3D[] = [];
@@ -204,12 +215,17 @@ export function criarPassaros(rec: Recursos, ctx: ContextoDoClima, grupo: Group,
   };
 }
 
-/** Ícones escolares (livro, lápis, mochila, capelo, sino, esquadro) subindo das casas afetadas. */
+/** Faíscas pequenas que sobem devagar das casas que o dia da UFU muda, piscando de leve (no lugar dos emojis, que enjoavam). */
 export function criarIcones(rec: Recursos, grupo: Group, quantos: number): ParteDaAula {
-  const texturas = ICONES.map((e) => rec.textura(texturaDoEmoji(e)));
+  const estrela = rec.textura(texturaDaEstrela());
+  const materiais = CORES_DAS_FAISCAS.map((cor) =>
+    rec.seguir(new SpriteMaterial({ map: estrela, color: cor, transparent: true, depthWrite: false, blending: AdditiveBlending, fog: false })),
+  );
   const sprites: Sprite[] = [];
   for (let k = 0; k < quantos; k++) {
-    const sprite = new Sprite(rec.seguir(new SpriteMaterial({ map: texturas[0], transparent: true, depthWrite: false, fog: false })));
+    // Material próprio por faísca: cada uma tem a sua opacidade.
+    const sprite = new Sprite(materiais[k % materiais.length]!.clone());
+    rec.seguir(sprite.material);
     sprite.renderOrder = 9;
     grupo.add(sprite);
     sprites.push(sprite);
@@ -221,18 +237,18 @@ export function criarIcones(rec: Recursos, grupo: Group, quantos: number): Parte
         const c = cicloDoIcone(k, t);
         if (c.ciclo !== ciclos[k]) {
           ciclos[k] = c.ciclo;
-          (sprite.material as SpriteMaterial).map = texturas[c.icone];
-          sprite.material.needsUpdate = true;
+          (sprite.material as SpriteMaterial).color.setHex(CORES_DAS_FAISCAS[c.icone]!);
           const pose = poseDaCasa(c.casa);
           // Sai do meio da casa, um pouco para o lado.
           sprite.userData.x = pose.x + Math.sin(c.ciclo * 1.7 + k) * LARGURA_CASA * 0.3;
           sprite.userData.z = pose.z + Math.cos(c.ciclo * 2.3 + k) * 0.25;
         }
         const p = c.progresso;
-        sprite.position.set(sprite.userData.x + Math.sin(p * 6 + k) * 0.18, TOPO + 0.5 + 2.6 * p, sprite.userData.z);
-        const tamanho = 1.25 * (0.55 + 0.45 * Math.min(1, p * 5));
+        sprite.position.set(sprite.userData.x + Math.sin(p * 6 + k) * 0.12, TOPO + 0.35 + 1.5 * p, sprite.userData.z);
+        // Pequenas (um quinto do tamanho dos emojis) e piscando.
+        const tamanho = 0.3 * (0.6 + 0.4 * Math.min(1, p * 5)) * (0.85 + 0.15 * Math.sin(t * 9 + k * 2));
         sprite.scale.set(tamanho, tamanho, 1);
-        sprite.material.opacity = Math.sin(Math.PI * Math.min(1, p * 1.05));
+        sprite.material.opacity = 0.85 * Math.sin(Math.PI * Math.min(1, p * 1.05));
       });
     },
   };

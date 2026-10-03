@@ -18,7 +18,7 @@ function novo(opcoes: { agora?: () => number } = {}) {
 
 function salaCom2(opcoes: { agora?: () => number } = {}) {
   const ctx = novo(opcoes);
-  const a = ctx.g.criarSala('João', 'sabia');
+  const a = ctx.g.criarSala('João', 'joao');
   if (!a.ok) throw new Error(a.erro);
   const b = ctx.g.entrarSala(a.sala.codigo, 'Maria', 'viola');
   if (!b.ok) throw new Error(b.erro);
@@ -66,15 +66,15 @@ describe('lobby', () => {
 
   it('valida nome e peão', () => {
     const { g } = novo();
-    expect(g.criarSala('', 'sabia').ok).toBe(false);
-    expect(g.criarSala('x'.repeat(21), 'sabia').ok).toBe(false);
+    expect(g.criarSala('', 'joao').ok).toBe(false);
+    expect(g.criarSala('x'.repeat(21), 'joao').ok).toBe(false);
     expect(g.criarSala('Ana', 'dragao').ok).toBe(false);
-    expect(g.criarSala(42, 'sabia').ok).toBe(false);
+    expect(g.criarSala(42, 'joao').ok).toBe(false);
   });
 
   it('segundo jogador entra com cor por ordem e sem ser anfitrião; código aceita minúsculas', () => {
     const { g } = novo();
-    const a = g.criarSala('João', 'sabia');
+    const a = g.criarSala('João', 'joao');
     if (!a.ok) throw new Error();
     const b = g.entrarSala(a.sala.codigo.toLowerCase(), 'Maria', 'viola');
     expect(b.ok).toBe(true);
@@ -86,7 +86,7 @@ describe('lobby', () => {
 
   it('recusa peão repetido com mensagem clara', () => {
     const { g, sala } = salaCom2();
-    const r = g.entrarSala(sala.codigo, 'Zé', 'sabia');
+    const r = g.entrarSala(sala.codigo, 'Zé', 'joao');
     expect(r).toEqual({ ok: false, erro: expect.stringContaining('João') });
   });
 
@@ -95,7 +95,7 @@ describe('lobby', () => {
     expect(g.entrarSala('ZZZZ', 'A', 'viola').ok).toBe(false);
     const a = g.criarSala('P1', 'periquito');
     if (!a.ok) throw new Error();
-    const peoes = ['alexandre_pires', 'grande_otelo', 'sabia', 'victor_leo', 'viola'] as const;
+    const peoes = ['alexandre_pires', 'grande_otelo', 'joao', 'victor_leo', 'viola'] as const;
     peoes.forEach((p, i) => expect(g.entrarSala(a.sala.codigo, `P${i + 2}`, p).ok).toBe(true));
     const r = g.entrarSala(a.sala.codigo, 'P7', 'viola');
     expect(r.ok).toBe(false);
@@ -104,7 +104,7 @@ describe('lobby', () => {
 
   it('trocar peão respeita peões ocupados', () => {
     const { g, sala, segundo } = salaCom2();
-    expect(g.trocarPeao(sala.codigo, segundo.id, 'sabia').ok).toBe(false);
+    expect(g.trocarPeao(sala.codigo, segundo.id, 'joao').ok).toBe(false);
     expect(g.trocarPeao(sala.codigo, segundo.id, 'grande_otelo').ok).toBe(true);
     expect(segundo.peao).toBe('grande_otelo');
     expect(g.trocarPeao(sala.codigo, segundo.id, 'grande_otelo').ok).toBe(true);
@@ -123,7 +123,7 @@ describe('lobby', () => {
 
   it('só o anfitrião inicia, com pelo menos 2 jogadores', () => {
     const { g } = novo();
-    const a = g.criarSala('João', 'sabia');
+    const a = g.criarSala('João', 'joao');
     if (!a.ok) throw new Error();
     expect(g.iniciarPartida(a.sala.codigo, a.jogador.id).ok).toBe(false);
     const b = g.entrarSala(a.sala.codigo, 'Maria', 'viola');
@@ -341,8 +341,8 @@ describe('salvamento e limpeza', () => {
   it('apaga lobby abandonado e partida terminada antiga, mas não salas com gente', () => {
     let agora = 1_000_000;
     const { g, apagados } = novo({ agora: () => agora });
-    const lobby = g.criarSala('A', 'sabia');
-    const ativa = g.criarSala('B', 'sabia');
+    const lobby = g.criarSala('A', 'joao');
+    const ativa = g.criarSala('B', 'joao');
     if (!lobby.ok || !ativa.ok) throw new Error();
     g.marcarConexao(lobby.sala, lobby.jogador.id, false);
     agora += 7 * 60 * 60 * 1000;

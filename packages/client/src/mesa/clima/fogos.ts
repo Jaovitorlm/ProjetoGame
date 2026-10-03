@@ -1,6 +1,6 @@
 // Fogos de artifício: o foguete sobe deixando rastro, estoura numa nuvem de partículas coloridas e o brilho decai.
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Group, Points, PointsMaterial, Sprite, SpriteMaterial } from 'three';
-import { somClima } from '../../lib/som';
+import { tocarEfeito } from '../../lib/som';
 import {
   AgendaDeFogos, DURACAO_DA_EXPLOSAO, DURACAO_DA_SUBIDA, avancarExplosao, brilhoDoFogo, canaisDaCor, gravidadeDoFogo,
   progressoDaSubida, sortearFogo, sortearVelocidades, type KitDaFesta, type ParteDaFesta, type PlanoDeFogo,
@@ -80,7 +80,7 @@ export function criarFogos(kit: KitDaFesta, grupo: Group): ParteDaFesta {
     f.brilho.position.set(x, y, z);
     f.brilho.visible = true;
     f.brilho.material.color.setHex(f.plano.cor);
-    somClima('fogos');
+    tocarEfeito('fogos');
   }
 
   function subir(f: Fogo, p: number): void {

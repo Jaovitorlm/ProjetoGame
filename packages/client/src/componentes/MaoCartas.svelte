@@ -6,7 +6,7 @@
   import { guarda } from '../lib/navegacao';
   import { MOLDURA_DA_CARTA, fundoDeCor } from '../lib/moldura';
   import { movimentoReduzido, vibrar } from '../lib/som';
-  import { cartasDaMao, type CartaDaMao } from '../lib/mao';
+  import { NOMES_DOS_MODOS, cartasDaMao, chaveDaCarta, moverCarta, organizarMao, type CartaDaMao, type ModoDaMao } from '../lib/mao';
   import { PASSO_NO_CENTRO, alvoAoSoltar, indiceEmFoco, limitarComElastico, passoDaMola, posicaoNaRoda } from '../lib/roda';
   import { COR_SEM_GRUPO } from '../lib/cartaCasa';
   import { corDaCasa, iconeCasa, nomeCurto, textoConstrucoes } from '../lib/tabuleiro';
@@ -15,12 +15,53 @@
   let { aoAbrirCasa }: { aoAbrirCasa: (pos: number) => void } = $props();
 
   const pub = $derived(jogo.publico!);
-  const mao = $derived(cartasDaMao(pub, jogo.privado, jogo.meuId));
   let habeasAberto = $state(false);
 
   $effect(() => {
     if (habeasAberto) return guarda.adicionarCamada(() => (habeasAberto = false));
   });
+
+  // Organização da mão: um dos modos do botão ou a ordem que o jogador arrumou à mão. Lembrada por partida e jogador.
+  const CHAVE_ORDEM = `bi:mao-ordem:${jogo.sala?.codigo ?? ''}:${jogo.meuId ?? ''}`;
+
+  function lerOrganizacao(): { modo: ModoDaMao; ordem: string[] } {
+    try {
+      const salvo = JSON.parse(localStorage.getItem(CHAVE_ORDEM) ?? 'null') as { modo?: ModoDaMao; ordem?: string[] } | null;
+      if (salvo && ['tabuleiro', 'cor', 'companhias', 'manual'].includes(salvo.modo ?? '') && Array.isArray(salvo.ordem)) {
+        return { modo: salvo.modo!, ordem: salvo.ordem.filter((k) => typeof k === 'string') };
+      }
+    } catch { /* guardado corrompido ou sem armazenamento: começa na ordem do tabuleiro */ }
+    return { modo: 'tabuleiro', ordem: [] };
+  }
+
+  const organizacaoInicial = lerOrganizacao();
+  let modo = $state<ModoDaMao>(organizacaoInicial.modo);
+  let ordemManual = $state<string[]>(organizacaoInicial.ordem);
+  let menuAberto = $state(false);
+
+  const cartasSoltas = $derived(cartasDaMao(pub, jogo.privado, jogo.meuId));
+  const mao = $derived(organizarMao(cartasSoltas, modo, ordemManual));
+
+  function guardarOrganizacao() {
+    try {
+      localStorage.setItem(CHAVE_ORDEM, JSON.stringify({ modo, ordem: ordemManual }));
+    } catch { /* sem armazenamento, a ordem só vale nesta sessão */ }
+  }
+
+  $effect(() => {
+    if (menuAberto) return guarda.adicionarCamada(() => (menuAberto = false));
+  });
+
+  /** Escolhe um modo pelo botão; a carta que estava no centro continua no centro depois de reorganizar. */
+  function organizarPor(novo: Exclude<ModoDaMao, 'manual'>) {
+    const emFoco = mao[foco] ? chaveDaCarta(mao[foco]) : null;
+    modo = novo;
+    menuAberto = false;
+    guardarOrganizacao();
+    vibrar(8);
+    const indice = organizarMao(cartasSoltas, novo, ordemManual).findIndex((c) => chaveDaCarta(c) === emFoco);
+    if (indice >= 0) irPara(indice);
+  }
 
   const CHAVE_GUARDADA = 'bi:mao-guardada';
   /** Quanto as cartas descem (px) quando a mão está guardada: sobra só uma bordinha com a ponta das cartas. */
@@ -72,13 +113,17 @@
   /** Eixo do gesto, decidido nos primeiros pixels: horizontal gira a roda, vertical guarda ou mostra a mão. */
   let eixo: 'x' | 'y' | null = null;
   let y0 = 0;
+  /** Carta segura por meio segundo: vira a "levantada" e acompanha o dedo, trocando de lugar com as vizinhas. */
+  let reordenando = $state<{ chave: string; indice: number; indiceInicial: number; x0: number } | null>(null);
+  let timerDoToque: ReturnType<typeof setTimeout> | null = null;
+  const MS_PARA_SEGURAR = 420;
+  /** Quanto o dedo anda (px) para a carta levantada trocar de lugar com a vizinha. */
+  const PX_POR_LUGAR = 46;
   let recolher0 = 0;
   let ultimoY = 0;
   let velocidadeY = 0;
 
-  function chave(c: CartaDaMao): string {
-    return c.tipo === 'habeas' ? `habeas${c.indice}` : `posse${c.pos}`;
-  }
+  const chave = chaveDaCarta;
 
   // A roda começa no meio e, quando entra uma carta nova (compra, hipoteca desfeita), gira até ela.
   $effect(() => {
@@ -100,7 +145,10 @@
     chavesAnteriores = new Set(chaves);
   });
 
-  $effect(() => () => cancelAnimationFrame(quadro));
+  $effect(() => () => {
+    cancelAnimationFrame(quadro);
+    cancelarToqueLongo();
+  });
 
   function avisarFoco() {
     const f = indiceEmFoco(centro, mao.length);
@@ -140,7 +188,29 @@
     }
   }
 
+  function cancelarToqueLongo() {
+    if (timerDoToque) clearTimeout(timerDoToque);
+    timerDoToque = null;
+  }
+
+  function levantarCarta(indice: number, xInicial: number) {
+    timerDoToque = null;
+    const carta = mao[indice];
+    if (!carta || mao.length < 2) return;
+    reordenando = { chave: chaveDaCarta(carta), indice, indiceInicial: indice, x0: xInicial };
+    moveu = true;
+    menuAberto = false;
+    vibrar(18);
+    irPara(indice);
+  }
+
   function aoPressionar(e: PointerEvent) {
+    cancelarToqueLongo();
+    const indicePressionado = Number((e.target as Element | null)?.closest('[data-i]')?.getAttribute('data-i') ?? NaN);
+    if (!guardada && Number.isInteger(indicePressionado)) {
+      const xInicial = e.clientX;
+      timerDoToque = setTimeout(() => levantarCarta(indicePressionado, xInicial), MS_PARA_SEGURAR);
+    }
     girando = true;
     moveu = false;
     alvo = null;
@@ -158,10 +228,23 @@
 
   function aoMover(e: PointerEvent) {
     if (!girando) return;
+    if (reordenando) {
+      const lugares = Math.round((e.clientX - reordenando.x0) / PX_POR_LUGAR);
+      const destino = Math.min(Math.max(reordenando.indiceInicial + lugares, 0), mao.length - 1);
+      if (destino !== reordenando.indice) {
+        ordemManual = moverCarta(mao.map(chaveDaCarta), reordenando.indice, destino);
+        modo = 'manual';
+        reordenando = { ...reordenando, indice: destino };
+        vibrar(6);
+        irPara(destino);
+      }
+      return;
+    }
     const dx = e.clientX - x0;
     const dy = e.clientY - y0;
     if (eixo === null) {
       if (Math.hypot(dx, dy) < 8) return;
+      cancelarToqueLongo();
       eixo = Math.abs(dy) > Math.abs(dx) * 1.1 ? 'y' : 'x';
       arrastandoV = eixo === 'y';
     }
@@ -183,8 +266,15 @@
   }
 
   function aoSoltar() {
+    cancelarToqueLongo();
     if (!girando) return;
     girando = false;
+    if (reordenando) {
+      reordenando = null;
+      guardarOrganizacao();
+      vibrar(10);
+      return;
+    }
     if (eixo === 'y') {
       arrastandoV = false;
       // Um empurrão rápido decide sozinho; devagar, vale o lado mais perto.
@@ -240,11 +330,17 @@
       <button class="alca" onclick={() => !moveu && definirGuardada(!guardada)} aria-label={guardada ? 'Mostrar as cartas' : 'Guardar as cartas'}>
         <span aria-hidden="true">▬</span>
       </button>
+      {#if mao.length > 1 && !guardada && !arrastandoV}
+        <button class="organizar" onclick={() => (menuAberto = !menuAberto)} aria-expanded={menuAberto} aria-label="Organizar as cartas">⇅ Organizar</button>
+      {/if}
+      {#if reordenando}<p class="dica-ordem" role="status">Arraste para o lado e solte no lugar da carta</p>{/if}
       {#each mao as c, i (chave(c))}
         {@const p = posicaoNaRoda(i - centro)}
         {#if c.tipo === 'habeas'}
           <button
             class="carta habeas"
+            data-i={i}
+            class:levantada={reordenando?.chave === chave(c)}
             class:foco={i === foco}
             style:transform={transformacao(i - centro)}
             style:z-index={p.z}
@@ -263,6 +359,8 @@
           {@const posse = pub.posses[c.pos]}
           <button
             class="carta"
+            data-i={i}
+            class:levantada={reordenando?.chave === chave(c)}
             class:foco={i === foco}
             class:hipotecada={posse?.hipotecada}
             style:transform={transformacao(i - centro)}
@@ -287,6 +385,18 @@
       {/each}
       </div>
     </div>
+  </div>
+{/if}
+
+{#if menuAberto}
+  <button class="fundo-menu" aria-label="Fechar o menu de organizar" onclick={() => (menuAberto = false)}></button>
+  <div class="menu-ordem" role="menu" aria-label="Organizar as cartas">
+    {#each Object.entries(NOMES_DOS_MODOS) as [m, nome] (m)}
+      <button class="opcao" role="menuitemradio" aria-checked={modo === m} onclick={() => organizarPor(m as Exclude<ModoDaMao, 'manual'>)}>
+        <span class="marca" aria-hidden="true">{modo === m ? '●' : '○'}</span>{nome}
+      </button>
+    {/each}
+    <p class="dica-menu">{modo === 'manual' ? 'Ordem arrumada por você. ' : ''}Segure uma carta e arraste para escolher o lugar dela.</p>
   </div>
 {/if}
 
@@ -342,6 +452,59 @@
     text-shadow: 0 1px 3px rgba(0, 0, 0, .6);
     cursor: pointer;
   }
+  .organizar {
+    position: absolute;
+    right: 10px;
+    bottom: 100px;
+    z-index: 1;
+    min-height: 0;
+    padding: 5px 11px;
+    border: 1px solid rgba(246, 241, 231, .3);
+    border-radius: 999px;
+    background: rgba(16, 18, 24, .88);
+    color: #fff7e3;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .dica-ordem {
+    position: absolute;
+    left: 50%;
+    bottom: 126px;
+    z-index: 1;
+    transform: translateX(-50%);
+    margin: 0;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(16, 18, 24, .92);
+    border: 1px solid #f4c15a;
+    color: #fff7e3;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .fundo-menu { position: fixed; inset: 0; z-index: 8; border: 0; background: transparent; }
+  .menu-ordem {
+    position: absolute;
+    right: 10px;
+    bottom: 150px;
+    z-index: 9;
+    width: min(250px, 80vw);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px;
+    border-radius: 14px;
+    background: rgba(16, 18, 24, .97);
+    border: 1px solid rgba(246, 241, 231, .25);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .6);
+    pointer-events: auto;
+  }
+  .opcao { display: flex; gap: 8px; align-items: center; min-height: 40px; padding: 6px 10px; border: 0; border-radius: 10px; background: transparent; color: #fff7e3; font-size: 15px; font-weight: 700; text-align: left; cursor: pointer; }
+  .opcao:hover, .opcao[aria-checked='true'] { background: rgba(244, 193, 90, .16); }
+  .marca { color: #f4c15a; }
+  .dica-menu { margin: 4px 6px 2px; font-size: 12px; line-height: 1.3; color: #cfc7b8; }
   .carta {
     position: absolute;
     left: 50%;
@@ -367,6 +530,13 @@
   }
   .carta.foco {
     box-shadow: 0 0 0 2px var(--grupo), 0 0 14px 3px color-mix(in srgb, var(--grupo) 70%, transparent), 0 10px 20px rgba(0, 0, 0, .6);
+  }
+  /* Carta segura pelo dedo: sobe e cresce (propriedades individuais, que somam com o transform da roda). */
+  .carta.levantada {
+    translate: 0 -16px;
+    scale: 1.12;
+    filter: brightness(1.15);
+    box-shadow: 0 0 0 2px #f4c15a, 0 0 18px 4px rgba(244, 193, 90, .55), 0 16px 26px rgba(0, 0, 0, .7);
   }
   .carta:focus-visible { outline: 2px solid #f4c15a; outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) { .pilha { transition: none; } }

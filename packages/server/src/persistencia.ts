@@ -2,6 +2,7 @@
 import { promises as fs, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { LISTA_PEOES, REGRAS_PADRAO, type Peao } from '@bi/shared';
 import { codigoValido, type SalaSalva } from './salas';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
@@ -101,6 +102,8 @@ export class Persistencia {
         if (!dados || typeof dados.codigo !== 'string' || !Array.isArray(dados.jogadores)) {
           throw new Error('formato inesperado');
         }
+        migrarPeoesRemovidos(dados);
+        migrarRegras(dados);
         salas.push(dados);
       } catch (e) {
         console.warn(`[salvamento] ignorando ${nome}: ${(e as Error).message}`);
@@ -108,4 +111,27 @@ export class Persistencia {
     }
     return salas;
   }
+}
+
+/** Saves antigos podem ter um peão que saiu do jogo (o Sabiá, em 03/10/2026): troca por um peão livre da sala. */
+function migrarPeoesRemovidos(sala: SalaSalva): void {
+  const validos = LISTA_PEOES as readonly string[];
+  const usados = new Set(sala.jogadores.map((j) => j.peao as string));
+  const trocas = new Map<string, Peao>();
+  for (const j of sala.jogadores) {
+    if (validos.includes(j.peao)) continue;
+    const livre = LISTA_PEOES.find((p) => !usados.has(p)) ?? LISTA_PEOES[0]!;
+    usados.add(livre);
+    trocas.set(j.id, livre);
+    j.peao = livre;
+  }
+  for (const j of sala.estado?.jogadores ?? []) {
+    const novo = trocas.get(j.id);
+    if (novo) j.peao = novo;
+  }
+}
+
+/** Saves antigos não têm regras criadas depois (como os honorários ao parar no Marco Zero): completa com o padrão. */
+function migrarRegras(sala: SalaSalva): void {
+  if (sala.estado) sala.estado.regras = { ...REGRAS_PADRAO, ...sala.estado.regras };
 }

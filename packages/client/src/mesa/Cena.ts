@@ -7,7 +7,7 @@ import {
 import {
   TABULEIRO, ehCompravel, seloEstacao, tomSeloEstacao, type Estacao, type EstadoPublico, type Evento, type JogadorId,
 } from '@bi/shared';
-import { somClima, somCurto } from '../lib/som';
+import { pararMusica, tocarEfeito, tocarMusicaDaEstacao } from '../lib/som';
 import { Animador } from './animador';
 import type { LayoutMesa } from './camera';
 import { Ambiente } from './clima/ambiente';
@@ -113,6 +113,8 @@ export class CenaMesa {
   private modelos: Modelos = SEM_MODELOS;
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
+  /** Tudo que fica sobre a mesa (tabuleiro, peões, dados, cartas, moedas): sobe e desce junto quando a mesa boia na enchente. */
+  private readonly raiz = new Group();
   private readonly camera = new PerspectiveCamera(38, 1, 0.1, 200);
   private readonly animador = new Animador();
   private readonly fila: FilaAnimacoes;
@@ -171,6 +173,7 @@ export class CenaMesa {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
 
+    this.scene.add(this.raiz);
     const ambiente = new Ambiente(this.scene, this.rec);
     const controle = new ControleDeCamera({
       canvas,
@@ -184,17 +187,21 @@ export class CenaMesa {
     this.partesMontadas = {
       ambiente,
       controle,
-      tabuleiro: new Tabuleiro3D(this.scene, this.rec, this.animador, () => this.velocidade, this.renderer.capabilities.getMaxAnisotropy(), this.modelos),
+      tabuleiro: new Tabuleiro3D(this.raiz, this.rec, this.animador, () => this.velocidade, this.renderer.capabilities.getMaxAnisotropy(), this.modelos),
       clima: new Clima(this.scene, this.orcamento(), {
         piscar: (forca) => ambiente.piscar(forca),
         tremer: (forca) => controle.tremer(forca),
+        flutuar: (y, inclinacaoX, inclinacaoZ) => {
+          this.raiz.position.y = y;
+          this.raiz.rotation.set(inclinacaoX, 0, inclinacaoZ);
+        },
         cenario: this.modelos.cenario,
         figuras: this.modelos.figuras,
         camera: this.camera,
       }),
       onda: new Onda(this.scene, this.rec, this.animador),
-      baralhos: new Baralhos(this.scene, this.rec, this.animador, this.camera, () => this.velocidade),
-      moedas: new Moedas(this.scene, this.rec, this.animador, this.camera, () => this.velocidade),
+      baralhos: new Baralhos(this.raiz, this.rec, this.animador, this.camera, () => this.velocidade),
+      moedas: new Moedas(this.raiz, this.rec, this.animador, this.camera, () => this.velocidade),
     };
     this.montarDados();
     this.montarPools();
@@ -269,6 +276,7 @@ export class CenaMesa {
   dispose(): void {
     if (this.descartada) return;
     this.descartada = true;
+    pararMusica();
     this.parar();
     document.removeEventListener('visibilitychange', this.aoMudarVisibilidade);
     window.removeEventListener('pageshow', this.aoMudarVisibilidade);
@@ -290,7 +298,7 @@ export class CenaMesa {
     for (let i = 0; i < 2; i++) {
       const dado = criarDado(geometria, materiais);
       dado.visible = false;
-      this.scene.add(dado);
+      this.raiz.add(dado);
       this.dados.push(dado);
     }
   }
@@ -300,7 +308,7 @@ export class CenaMesa {
     for (let i = 0; i < MAXIMO_POEIRA; i++) {
       const m = new Mesh(geoPoeira, this.rec.seguir(new MeshBasicMaterial({ color: 0xf1e6cf, transparent: true, depthWrite: false })));
       m.visible = false;
-      this.scene.add(m);
+      this.raiz.add(m);
       this.poeira.push(m);
     }
   }
@@ -322,6 +330,7 @@ export class CenaMesa {
     this.publico = pub;
     this.aplicarEstacao(pub.estacao, ambiente.estacaoAtual === null);
     clima.definir(pub.estacao);
+    tocarMusicaDaEstacao(pub.estacao);
     const lugares = distribuirPeoes(pub.jogadores);
     for (const j of pub.jogadores) {
       const peao = this.garantirPeao(j.id, j.peao, j.cor);
@@ -353,7 +362,7 @@ export class CenaMesa {
     const existente = this.peoes.get(id);
     if (existente) return existente;
     const grupo = criarPeao(this.rec, tipo, new Color(cor).getHex(), this.modelos);
-    this.scene.add(grupo);
+    this.raiz.add(grupo);
     const peao = { grupo, geracao: 0 };
     this.peoes.set(id, peao);
     return peao;
@@ -400,9 +409,9 @@ export class CenaMesa {
     const { tabuleiro } = this.partes;
     switch (passo.tipo) {
       case 'dados': return this.rolarDados(passo.dados);
-      case 'mover': return this.moverPeao(passo.jogador, passo.caminho, passo.direto);
-      case 'moedas':
-        return this.partes.moedas.voar({
+      case 'mover': return this.moverPeao(passo.jogador, passo.caminho, passo.direto, passo.continua ?? false);
+      case 'moedas': {
+        const voando = this.partes.moedas.voar({
           origem: this.pontoDoJogador(passo.de),
           destino: this.pontoDoJogador(passo.para),
           valor: passo.valor,
@@ -410,6 +419,10 @@ export class CenaMesa {
           recebedor: passo.para !== null,
           valorAbaixo: { origem: this.estaNoChip(passo.de), destino: this.estaNoChip(passo.para) },
         });
+        if (!passo.semEsperar) return voando;
+        void voando;
+        return Promise.resolve();
+      }
       case 'comprar': {
         const cor = this.publico?.jogadores.find((j) => j.id === passo.jogador)?.cor ?? null;
         return tabuleiro.mostrarDono(passo.pos, cor, true);
@@ -419,7 +432,9 @@ export class CenaMesa {
         tabuleiro.definirHipoteca(passo.pos, passo.ativa);
         return Promise.resolve();
       case 'roleta': return this.girarRoleta(passo);
-      case 'sacar': return this.partes.baralhos.sacar(passo.monte, passo.carta);
+      case 'sacar':
+        tocarEfeito('carta_voa');
+        return this.partes.baralhos.sacar(passo.monte, passo.carta);
       case 'destaque': return this.animador.espera(passo.segundos / this.velocidade);
       // O marco é tratado em `executar`, antes de a fila pedir qualquer animação.
       case 'marco': return Promise.resolve();
@@ -434,14 +449,15 @@ export class CenaMesa {
     else await this.animador.espera(0.3 / this.velocidade);
     this.opcoes.aoEstacao?.(passo);
     if (passo.resultado === passo.anterior) return;
-    somClima('estacao');
+    tocarEfeito('estacao');
     ambiente.definir(passo.resultado);
     clima.definir(passo.resultado);
+    tocarMusicaDaEstacao(passo.resultado);
     await onda.passar(EXTRAS_DA_ESTACAO[passo.resultado].onda, SEGUNDOS_DA_ONDA / this.velocidade);
   }
 
   private async rolarDados(valores: [number, number]): Promise<void> {
-    somCurto('dados');
+    tocarEfeito('dados');
     const duracao = 1.2 / this.velocidade;
     await Promise.all(
       this.dados.map((dado, i) => {
@@ -465,12 +481,12 @@ export class CenaMesa {
     );
   }
 
-  private async moverPeao(id: JogadorId, caminho: number[], direto: boolean): Promise<void> {
+  private async moverPeao(id: JogadorId, caminho: number[], direto: boolean, continua: boolean): Promise<void> {
     const peao = this.peoes.get(id);
     if (!peao) return;
     for (let i = 0; i < caminho.length; i++) {
       if (this.fila.pulada) break;
-      await this.saltar(peao, caminho[i], direto, i === caminho.length - 1);
+      await this.saltar(peao, caminho[i], direto, i === caminho.length - 1 && !continua);
     }
   }
 
@@ -487,7 +503,7 @@ export class CenaMesa {
     });
     grupo.position.y = TOPO;
     this.soltarPoeira(destino.x, destino.z);
-    somCurto('pulo');
+    tocarEfeito('pulo');
     const geracao = peao.geracao;
     const achatar = this.animador.tween(0.16 / this.velocidade, (u) => {
       // Se o estado verdadeiro já foi aplicado (pulou a animação), o peão não pode mais ser mexido.

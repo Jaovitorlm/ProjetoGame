@@ -1,0 +1,24 @@
+// Loop de uma música gravada (arquivo): a faixa toca inteira e a próxima cópia entra um pouco antes do fim, com fade
+// cruzado, para o recomeço não ter corte seco. Contas puras, sem Web Audio.
+
+/** Segundos em que o fim de uma volta e o começo da seguinte tocam juntos. */
+export const SOBREPOSICAO_DO_LOOP = 4;
+
+/** Quando a próxima volta deve começar, dado o início da atual e a duração do arquivo. */
+export function proximoInicioDoLoop(inicio: number, duracao: number, sobreposicao = SOBREPOSICAO_DO_LOOP): number {
+  // Arquivo curto demais para a sobreposição: recomeça no fim, sem fade cruzado.
+  return inicio + (duracao > sobreposicao * 2 ? duracao - sobreposicao : duracao);
+}
+
+export interface EnvelopeDaVolta {
+  /** Duração do fade de entrada (0 na primeira volta, que já entra pelo crossfade da estação). */
+  entrada: number;
+  /** Quando começa o fade de saída, em segundos depois do início da volta. */
+  saidaEm: number;
+  saida: number;
+}
+
+export function envelopeDaVolta(duracao: number, primeira: boolean, sobreposicao = SOBREPOSICAO_DO_LOOP): EnvelopeDaVolta {
+  const fade = duracao > sobreposicao * 2 ? sobreposicao : 0;
+  return { entrada: primeira ? 0 : fade, saidaEm: duracao - fade, saida: fade };
+}

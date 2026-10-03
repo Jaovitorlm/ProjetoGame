@@ -23,7 +23,7 @@ Este arquivo é a especificação do jogo: tudo que já foi decidido está aqui.
   - iPhone (Safari). Só joga, não é servidor.
 - **Partidas abertas (02/10/2026):** a tela inicial tem "Partidas abertas": lista todas as salas do servidor (código, estado, quem está nela, se tem gente conectada, há quanto tempo parou) com o botão "Fechar esta partida" (com confirmação) e "Fechar as N partidas sem ninguém conectado". Fechar apaga a partida salva e leva quem estava nela de volta à tela inicial.
 - **Turnos**, de 2 a 6 jogadores. O foco inicial é 2 jogadores (o casal).
-- **Modo solo, com bots (decidido em 02/10/2026):** o anfitrião pode pôr bots no lobby ("Adicionar bot") ou usar "Jogar sozinho" na tela inicial, que já começa a partida. Os bots rodam no servidor, com as mesmas decisões do simulador (`packages/shared/src/sim/bot.ts`), e jogam com uma pausa para dar tempo de ver a jogada. Têm nomes que deixam claro que são bots (Bot Ana, Bot Beto...), nunca ficam desconectados e não seguram o relógio: com nenhuma pessoa conectada a partida pausa e os bots esperam. Bot responde a propostas de troca e concorda em encerrar a partida. Serve para testar sem um segundo aparelho.
+- **Modo solo, com bots (decidido em 02/10/2026):** o anfitrião pode pôr bots no lobby ("Adicionar bot") ou usar "Jogar sozinho" na tela inicial, que já começa a partida. Os bots rodam no servidor, com as mesmas decisões do simulador (`packages/shared/src/sim/bot.ts`), e jogam com uma pausa para dar tempo de ver a jogada. Têm nomes que deixam claro que são bots (Bot Rick, Bot Jack, Bot Mike... no estilo dos bots do Counter-Strike, sorteados), nunca ficam desconectados e não seguram o relógio: com nenhuma pessoa conectada a partida pausa e os bots esperam. Bot responde a propostas de troca e concorda em encerrar a partida. Serve para testar sem um segundo aparelho.
 
 ## Arquitetura
 
@@ -157,7 +157,7 @@ Os preços seguem a escala do Monopoly internacional, então os aluguéis começ
 
 - **Companhias de transporte** (Terminal Central, Rodoviária, Aeroporto): aluguel de R$ 50 com 1, R$ 100 com 2, R$ 200 com as 3 do mesmo dono.
 - **Companhias de serviço** (CEMIG, Algar, DMAE, Praia Clube): 4 vezes a soma dos dados com 1, 10 vezes com 2, 20 vezes com 3, 40 vezes com as 4 do mesmo dono. O Praia Clube era um lote do grupo Verde e virou companhia por decisão do dono (01/10/2026): "fica melhor do que posse pra fazer casa e hotel". O Patrimônio entrou no lugar dele no Verde, e o Praia Clube ocupou uma das casas de Sorte ou Revés.
-- **Dinheiro inicial:** R$ 1.500. Passar pelo Marco Zero: R$ 200 ("Honorários").
+- **Dinheiro inicial:** R$ 1.500. Passar pelo Marco Zero: R$ 200 ("Honorários"); parar exatamente nele: R$ 250 (decidido em 03/10/2026, `honorariosAoParar` nas regras).
 - **Cadeia:** sai tirando dupla, pagando R$ 50 ou usando a carta de Habeas Corpus; na terceira tentativa paga e sai.
 - Todos esses números são ponto de partida. Use o simulador (etapa 2) para ajustar.
 
@@ -176,7 +176,7 @@ Os preços seguem a escala do Monopoly internacional, então os aluguéis começ
 
 ### Peões
 
-Cada jogador escolhe um no início. O jogo mostra uma ilustração ou caricatura de cada um.
+Cada jogador escolhe um no início. O jogo mostra uma ilustração ou caricatura de cada um. **Os peões são de papelão (decidido em 03/10/2026):** a ilustração recortada com contorno branco, em pé sobre a base colorida, sempre virada para a câmera. Nada de peão 3D: os testes no Tripo ficaram feios no jogo e o dono gostou do papelão. Peões personalizados (o dono, a esposa, amigos) entram só como caricaturas 2D em `assets/raw/peoes/<nome>-referencia.png`, convertidas por `assets/ferramentas/converter-figuras.py`.
 
 | Peão | Tipo | Ligação com Uberlândia |
 | --- | --- | --- |
@@ -185,9 +185,11 @@ Cada jogador escolhe um no início. O jogo mostra uma ilustração ou caricatura
 | Grande Otelo | pessoa | ator e comediante, nasceu na cidade em 1915 |
 | Victor & Léo | pessoas | a dupla cresceu em Uberlândia |
 | Viola caipira | objeto | recorde mundial de 674 violeiros juntos na Arena Sabiazinho (2017) |
-| Sabiá | objeto | o pássaro que dá nome ao maior parque e ao estádio |
+| João | pessoa (turma) | caricatura do dono, camisa azul (adicionado em 03/10/2026) |
+| Fernanda | pessoa (turma) | caricatura da esposa do dono |
+| Amaday, Zé, Sandoval | pessoas (turma) | caricaturas de amigos (ids `amiga_esquerda`, `amigo_centro`, `amigo_segundo`) |
 
-Bruno (de Bruno & Marrone) ficou de fora porque nasceu em Goiânia. Urias, Concha acústica e Bola de vôlei saíram por decisão do dono (01/10/2026), e Pabllo Vittar saiu em 02/10/2026. Também saiu a carta de desafio ("Nossa Senhora do Carmo e São Sebastião...") e, com ela, a votação entre jogadores.
+Bruno (de Bruno & Marrone) ficou de fora porque nasceu em Goiânia. Urias, Concha acústica e Bola de vôlei saíram por decisão do dono (01/10/2026), Pabllo Vittar saiu em 02/10/2026 e o Sabiá saiu em 03/10/2026 (a ilustração virou os sabiás que voam no Dia normal). Também saiu a carta de desafio ("Nossa Senhora do Carmo e São Sebastião...") e, com ela, a votação entre jogadores.
 
 ## Estações do ano (mecânica principal da edição)
 
@@ -200,11 +202,11 @@ A cidade sempre está em uma de quatro estações, e cada uma muda regras e o vi
 
 | Estação | Visual na mesa 3D | Efeito no jogo |
 | --- | --- | --- |
-| Dia normal | céu azul claro, mesa verde, luz neutra, só uma vida leve: nuvens devagar, borboletas passeando e pólen no ar | nenhum |
-| Tempo seco | céu alaranjado, terra da mesa rachada, poeira voando, matinhos e plantas murchas, alerta de umidade baixa, som de cigarra | DMAE cobra o dobro; Distritos (marrom) cobram metade do aluguel |
-| Muitas chuvas | céu escuro, chuva caindo, relâmpago com flash e tremor de tela, enchente: a água sobe sobre o tabuleiro, Rondon Pacheco mais funda, CEMIG no escuro | Av. Rondon Pacheco alagada: não cobra aluguel e não aceita construção; CEMIG não cobra (falta de luz) |
+| Dia normal | céu azul claro, mesa verde, luz neutra, gramado no chão, árvores, arbustos e canteiros de flores em volta da mesa, e uma vida leve: nuvens devagar, borboletas passeando, sabiás voando e pólen no ar | nenhum |
+| Tempo seco | céu alaranjado, terra da mesa rachada, poeira voando, redemoinhos de poeira, árvores secas e tortas do cerrado, matinhos murchos espalhados pela mesa, alerta de umidade baixa, som de cigarra | DMAE cobra o dobro; Distritos (marrom) cobram metade do aluguel |
+| Muitas chuvas | céu escuro, chuva caindo, relâmpago com flash e tremor de tela, enchente que nasce na Rondon (água escorrendo da borda do tabuleiro) e se espalha pela mesa em uns 11 s, com ondas, gotas marolando a superfície, espuma e peixinhos em volta do tabuleiro, que fica boiando; Rondon Pacheco mais funda, CEMIG no escuro | Av. Rondon Pacheco alagada: não cobra aluguel e não aceita construção; CEMIG não cobra (falta de luz) |
 | Tempo do Camaru | noite de festa azul-violeta com estrelas (nada de marrom, para não parecer a seca), varal de lâmpadas coloridas, bandeirinhas, balões, refletores e luzes coloridas que se mexem, confete, lanternas, fogos de verdade, palco com a dupla sertaneja e boi de rodeio com peão pulando pela mesa (os dois são ilustrações em papelão sempre viradas para a câmera), halos pulsando nas casas afetadas, som de viola | Camaru (casa 38) paga R$ 400; Rodoviária e Aeroporto cobram o dobro; Distritos cobram o dobro |
-| Volta às aulas da UFU | estudantes de mochila andando perto do grupo amarelo, ônibus do SIT lotado dando a volta na mesa (ilustrações em papelão, de frente para a câmera) | grupo amarelo (Umuarama, Santa Mônica, UFU) cobra o dobro; Transporte Coletivo cobra o dobro |
+| Volta às aulas da UFU | campus com gramado, árvores, canteiros, postes de luz e bancos em volta da mesa, estudantes de mochila andando perto do grupo amarelo, ônibus do SIT lotado dando a volta na mesa (ilustrações em papelão, de frente para a câmera) | grupo amarelo (Umuarama, Santa Mônica, UFU) cobra o dobro; Transporte Coletivo cobra o dobro |
 
 Em toda estação, as casas afetadas mostram um selo flutuando com o efeito ("x2", "½", "R$ 0", "R$ 400"), para o jogador entender a regra só de olhar. Essas animações de ambiente são o que dá vida ao jogo; o dono quer elas caprichadas.
 
@@ -295,11 +297,11 @@ Para trocar alguma casa ou criar variantes: Gávea (maior preço por m², troca 
 ## Arte e animação
 
 - **O jogo é 3D** (decidido em 01/10/2026, depois do teste de conceito). Estilo: miniaturas 3D com cara de brinquedo, cores vivas, formas arredondadas e polidas, iluminação suave. As 40 casas continuam com ilustrações 2D cartoon "impressas" no tabuleiro.
-- **Peões, casinhas, condomínios e objetos das estações** (boi, palco, ônibus, estudantes) serão modelos 3D gerados pelo dono no **Tripo** (studio.tripo3d.ai), que já cria esqueleto e animações. O plano grátis dá uns 8 modelos por mês e os modelos ficam públicos (CC BY); o plano pago custa US$ 19,90/mês. Existe um MCP oficial (`tripo-mcp`) se um dia valer a pena gerar daqui.
+- **Peões e figuras do cenário** (boi, palco, ônibus, estudantes) são ilustrações de papelão (decidido em 03/10/2026), sem modelo 3D nem animação de esqueleto. **Casinhas e condomínios** continuam modelos 3D gerados pelo dono no **Tripo** (studio.tripo3d.ai), que já cria esqueleto e animações. O plano grátis dá uns 8 modelos por mês e os modelos ficam públicos (CC BY); o plano pago custa US$ 19,90/mês. Existe um MCP oficial (`tripo-mcp`) se um dia valer a pena gerar daqui.
 - **Ilustrações 2D** (casas do tabuleiro, cartas, logo) virão de IA de imagem (Leonardo.ai, Gemini, ChatGPT etc.), geradas pelo dono fora do projeto.
 - Tudo que o dono gerar vai para a pasta `assets/raw/`. Até lá, use **arte provisória** (formas geométricas do Three.js e texturas desenhadas em canvas, como no teste de conceito) para o jogo ser jogável desde o início.
-- **O que precisa de arte:** 40 casas (cada propriedade com ilustração do lugar), 7 peões 3D com animações (parado, pulando, comemorando, triste), casa e condomínio 3D (com variação por estação), objetos 3D das estações, dados, roleta, cartas, escrituras, notas de dinheiro, logo, telas de sala de espera, vitória e falência.
-- **Prompts:** quando chegar a etapa de arte, escreva um arquivo `assets/PROMPTS.md` com um prompt pronto por item, todos com o mesmo estilo, para o dono gerar nas ferramentas de IA. Para manter a consistência, primeiro uma imagem de referência por personagem, usada como entrada no Tripo (imagem para 3D).
+- **O que precisa de arte:** 40 casas (cada propriedade com ilustração do lugar), peões em ilustração de papelão (os 6 atuais mais os personalizados), casa e condomínio 3D (com variação por estação), figuras de papelão das estações, dados, roleta, cartas, escrituras, notas de dinheiro, logo, telas de sala de espera, vitória e falência.
+- **Prompts:** quando chegar a etapa de arte, escreva um arquivo `assets/PROMPTS.md` com um prompt pronto por item, todos com o mesmo estilo, para o dono gerar nas ferramentas de IA. Para manter a consistência, primeiro uma imagem de referência por personagem, usada para recortar o papelão do peão (e como entrada no Tripo, só para casa e condomínio).
 
 ### Como as animações devem ser feitas
 
@@ -308,17 +310,23 @@ Para trocar alguma casa ou criar variantes: Gávea (maior preço por m², troca 
 | Peão pulando de casa em casa | um tween por casa: sobe em arco, achata ao pousar (squash and stretch), solta poeirinha, toca um "tuc"; a câmera acompanha |
 | Dados | dados 3D rolando ~1 s e parando na face sorteada pelo servidor |
 | Comprar e construir | casinha 3D "brota" com efeito elástico; moedas voam até o painel de quem recebeu |
-| Personagem comemorando ou triste | animação do próprio modelo GLB (esqueleto do Tripo) tocada pelo `AnimationMixer` |
+| Personagem comemorando ou triste | o papelão do peão pula, balança ou murcha (animação de transformação, sem esqueleto) |
 | Roleta das estações | roda gira e desacelera até o resultado do servidor |
 | Troca de estação | onda passa pela tela, céu, luz e cor da mesa mudam suavemente, entram os objetos e partículas da estação |
 
 - Toda animação precisa ter opção de pular ou acelerar, para a partida não ficar lenta.
-- Movimento de personagem é **animação de esqueleto no modelo 3D** (GLB), não sprite sheet nem arquivo de vídeo.
+- Movimento de personagem é **transformação do papelão** (pulo, giro, balanço, escala), não esqueleto 3D, sprite sheet nem vídeo.
 - Desempenho: limitar a resolução do canvas (no máximo 2x), sombras só de uma luz, modelos comprimidos e com poucos polígonos. Testar no iPhone.
 
 ### Sons
 
-Efeitos simples podem ser gerados por código (estilo jsfxr) ou vir de Kenney (CC0) e Freesound (conferir licença). Uma trilha curta em loop por estação, de biblioteca livre de direitos.
+**Decidido em 03/10/2026:** por enquanto tudo é gerado por código (Web Audio), em `packages/client/src/lib/audio/`, sem arquivos; Kenney (CC0) e Freesound (conferir licença) ficam para trocar o que soar fraco.
+
+- **Efeitos** (`efeitos.ts`): dados, pulo, carta saindo do monte e virando, moeda, pagar, salário no Marco Zero (caixa registradora), comprar, construir (marteladas e "boing"), vender, Incorporadora, Cadeia (sirene de viatura), liberdade, falência, vitória, derrota, proposta e aceite de troca, "Sua vez!", roleta, troca de estação, trovão e fogos.
+- **Quem ouve o quê** (`eventosSom.ts`): sem tela principal, o celular ouve o que acontece na mesa; com tela principal, o celular só ouve o que é dele (a tela faz o resto do barulho). Fim da partida e proposta de troca sempre soam para o alvo.
+- **Música por estação** (`musica.ts` e `teoria.ts`): uma trilha de 8 compassos em loop para cada estação, com crossfade de 2,5 s ao trocar: Dia normal (marimba calma), Tempo seco (escala frígia, viola esparsa), Muitas chuvas (piano elétrico lento), Tempo do Camaru (duas gravações instrumentais de Don Carlos Músico, `public/musica/camaru-1.mp3` e `camaru-2.mp3`, uma depois da outra com fade cruzado de 4 s; a que abre alterna a cada vez que a estação entra; a gravação de IA "O Campeão" foi descartada em 03/10/2026; se nenhuma carregar, fica só a plateia), e Volta às aulas (estilo videogame). Toca onde há mesa 3D (celular sem tela principal e a própria tela principal), nunca no modo controle. Pausa quando a página fica escondida e espera o primeiro toque (iPhone).
+- **Ambiente** (`ambiente.ts`): chuva, cigarras e, no Camaru, a plateia do show (gravação de aplausos e multidão do Freesound, em `public/musica/plateia.mp3`, em loop com fade cruzado; sem o arquivo, cai numa versão sintetizada), com volume seguindo a transição gradual de clima.
+- **Mixagem:** música e efeitos têm volume separado no menu da partida (lembrado no aparelho), a música baixa por uns segundos quando sai um aviso grande ou uma carta, e um compressor segura os picos.
 
 ## Etapas de desenvolvimento
 

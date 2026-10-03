@@ -27,4 +27,5 @@ export function aproximarAmbiente(atual: AmbienteDaEstacao, alvo: AmbienteDaEsta
   atual.intensidadeAmbiente += (alvo.intensidadeAmbiente - atual.intensidadeAmbiente) * k;
   atual.intensidadeSol += (alvo.intensidadeSol - atual.intensidadeSol) * k;
   atual.rachaduras += (alvo.rachaduras - atual.rachaduras) * k;
+  atual.gramado += (alvo.gramado - atual.gramado) * k;
 }

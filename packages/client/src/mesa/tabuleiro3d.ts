@@ -1,7 +1,7 @@
 // O tabuleiro 3D: as 40 casas com donos, construções, hipotecas e selos de efeito das estações.
 import {
   BoxGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, Sprite, SpriteMaterial,
-  type Scene,
+  type Object3D,
 } from 'three';
 import { GRUPOS, TABULEIRO, type Grupo, type TomSelo } from '@bi/shared';
 import type { Animador } from './animador';
@@ -34,7 +34,7 @@ export class Tabuleiro3D {
 
   /** `velocidade` devolve a velocidade do passo em andamento, para as animações acompanharem o botão de acelerar. */
   constructor(
-    scene: Scene,
+    scene: Object3D,
     private readonly rec: Recursos,
     private readonly animador: Animador,
     private readonly velocidade: () => number,

@@ -99,3 +99,31 @@ export function texturaDeOndas(): CanvasTexture {
   t.repeat.set(7, 7);
   return t;
 }
+
+/** Filetes de água escorrendo: riscas verticais claras de larguras e brilhos diferentes, que emendam em cima e embaixo. */
+export function texturaDeEscorrimento(): CanvasTexture {
+  const largura = 128;
+  const altura = 256;
+  const { canvas, ctx } = canvasEContexto(largura, altura);
+  ctx.fillStyle = 'rgb(150, 200, 245)';
+  ctx.fillRect(0, 0, largura, altura);
+  // Sorteio fixo (conta simples) para a textura ser sempre a mesma.
+  let semente = 7;
+  const sorteio = () => {
+    semente = (semente * 16807) % 2147483647;
+    return semente / 2147483647;
+  };
+  for (let i = 0; i < 26; i++) {
+    const x = sorteio() * largura;
+    const w = 2 + sorteio() * 6;
+    const y0 = sorteio() * altura;
+    const h = 50 + sorteio() * 150;
+    ctx.fillStyle = `rgba(255, 255, 255, ${0.35 + sorteio() * 0.55})`;
+    // Desenha duas vezes deslocado de uma altura para a risca que sai embaixo voltar a entrar em cima.
+    for (const volta of [0, altura]) ctx.fillRect(x, y0 - volta, w, h);
+  }
+  const t = comoTextura(canvas);
+  t.wrapS = RepeatWrapping;
+  t.wrapT = RepeatWrapping;
+  return t;
+}

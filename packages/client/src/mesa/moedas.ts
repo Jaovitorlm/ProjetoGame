@@ -1,7 +1,7 @@
 // Moedas voando ao pagar e receber: um jorro de moedas grandes que sai de quem paga e chega em quem recebe, com o valor
 // em letras grandes subindo nos dois pontos ("-R$ 60" em vermelho e "+R$ 60" em verde), para dar para ver de longe.
 import {
-  CanvasTexture, CylinderGeometry, Mesh, MeshLambertMaterial, Sprite, SpriteMaterial, SRGBColorSpace, Vector3, type Camera, type Scene,
+  CanvasTexture, CylinderGeometry, Mesh, MeshLambertMaterial, Sprite, SpriteMaterial, SRGBColorSpace, Vector3, type Camera, type Object3D,
 } from 'three';
 import { formatarReais } from '@bi/shared';
 import type { Animador } from './animador';
@@ -44,7 +44,7 @@ interface Valor {
   canvas: HTMLCanvasElement;
 }
 
-function criarValor(rec: Recursos, scene: Scene): Valor {
+function criarValor(rec: Recursos, scene: Object3D): Valor {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 160;
@@ -80,7 +80,7 @@ export class Moedas {
   private proximoValor = 0;
 
   constructor(
-    scene: Scene,
+    scene: Object3D,
     rec: Recursos,
     private readonly animador: Animador,
     private readonly camera: Camera,

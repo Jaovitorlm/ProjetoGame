@@ -2,6 +2,39 @@
 
 Atualizado em 02/10/2026.
 
+## Plateia gravada no Camaru, sem música (03/10/2026, noite)
+
+- A gravação de IA "O Campeão" foi descartada pelo dono (arquivos apagados). O dono achou duas instrumentais (Don Carlos Músico): `camaru-1.mp3` e `camaru-2.mp3` em `public/musica/`, tocadas em sequência (fade cruzado), com a faixa de abertura alternando a cada entrada no Camaru (`entradas` em `musica.ts`). Se nenhuma carregar, o Camaru fica só com a plateia (`SEM_MUSICA`). Os arquivos têm ~5 MB cada (sem ffmpeg aqui para recomprimir).
+- **Plateia** (`criarPlateia` em `ambiente.ts`): agora é a gravação do Freesound em `public/musica/plateia.mp3`, em loop com fade cruzado (a versão sintetizada ficou de reserva se o arquivo faltar). O dono aprovou o som; o volume (`VOLUME_DA_PLATEIA`) fica para ajustar depois.
+- `musica.ts` ainda aceita estações com arquivo (`ARQUIVOS_DE_MUSICA`, vazio por ora) e `loopDeArquivo.ts` serve para a plateia.
+- Página de teste de som: `packages/client/teste-som.html` (com `pnpm --filter client dev`, abrir `/teste-som.html`).
+
+## Marco Zero R$ 250, faíscas da UFU e música caipira (03/10/2026, noite)
+
+- **Marco Zero:** parar exatamente nele paga R$ 250 (`Regras.honorariosAoParar`, em `nucleo.ts`); passar continua R$ 200. Saves antigos ganham o campo (`migrarRegras` em `persistencia.ts`). Teste em `turno.test.ts`.
+- **Dia da UFU:** os emojis que subiam das casas viraram faíscas pequenas em forma de estrela (dourado, branco, azul-claro), bem discretas (`criarIcones` em `aulasAmbiente.ts`).
+- **Camaru:** música refeita como pagode de viola caipira. O problema da versão anterior era o timbre (osciladores não soam a violão nem a viola): `motor.ts` ganhou `corda` (Karplus-Strong com afinação fina e cache), usada pelo violão (aço), pela viola caipira (pares de cordas em oitava ou uníssono desafinado) e pelo baixo acústico. Melodia em lá maior escrita à mão, I-IV-V, em terças. Uma gravação de 24 s do jogo foi enviada ao dono. **Não sei como soa; só o dono pode dizer.** Se continuar ruim, o caminho é gravação real (loop de viola caipira livre de direitos) em vez de síntese.
+- **Aviso:** com o Vite em desenvolvimento, módulos tocados por HMR podem ficar duplicados quando um script de teste importa por outro caminho (a música ficava muda no teste e não no app); reiniciar o `pnpm dev` resolve.
+
+## Ambientes, mão e arte (03/10/2026, tarde)
+
+- **Cigarras e sirene:** `audio/ambiente.ts` (três vozes pulsando, bem mais baixas) e `efeitos.ts` (`cadeia` agora é sirene de viatura).
+- **Tempo seco:** `clima/seco.ts`, `espalhar.ts`, `arvoresSecas.ts`: matinhos espalhados pela mesa toda (não só colados no tabuleiro), árvores do cerrado (tronco torto, galhos bifurcados, pouca folha) e redemoinhos de poeira.
+- **Chuva:** `clima/agua.ts`, `escorrimento.ts`, `chuvas.ts`: a enchente nasce na Rondon (cachoeirinha na borda do tabuleiro) e a frente de água se espalha pela mesa em uns 11 s (`VELOCIDADE_DA_ENCHENTE`), com ondas por vértice (Phong), gotas marolando a água em volta, espuma na borda do tabuleiro, peixinhos e a mesa toda boiando (`Cena.raiz`, `ContextoDoClima.flutuar`).
+- **Dia normal e Volta às aulas:** `ambiente.ts` ganhou o gramado (`texturaDoGramado`, campo `gramado`) e `cenarioVerde.ts` põe árvores, arbustos, canteiros, e no campus postes e bancos.
+- **Casas sem faixa de cor:** a ilustração agora sobe e termina logo acima da placa de nome (`ARTE_SOBRE_A_PLACA` em `texturas.ts`). A casa **Previsão do Tempo** (7 e 22) ganhou arte nova sem rostinhos, gerada por `assets/ferramentas/gerar-previsao-do-tempo.py` (`raw/casas/previsao-do-tempo-v3.png`; o `MAPA-ASSETS.json` aponta para ela). Se o dono gerar outra por IA, é só trocar o arquivo no mapa.
+- **Mão de cartas:** botão "Organizar" (por cor, companhias primeiro, ordem do tabuleiro) e segurar uma carta e arrastar para escolher o lugar dela (`lib/mao.ts`: `organizarMao`, `moverCarta`); a ordem fica guardada por partida e jogador.
+- **Camaru:** música refeita como arrocha/sertanejo universitário (ver Sons no `CLAUDE.md`), com a skill `music-composition` (instalada em `.claude/skills`).
+- **Não verificado em aparelho real:** como soa a música nova, o desempenho da água e do cenário verde no celular, e a mão com o dedo (segurar e arrastar foi testado com o mouse no Chrome).
+
+## Marco Zero na hora (03/10/2026)
+
+`planejar` (`mesa/fila.ts`) divide o passo de andar quando o peão passa pelo Marco Zero no meio do caminho: anda até a casa 0, entram os honorários (aviso, som de caixa registradora, moedas e a linha do histórico) e só então ele segue andando. Parar exatamente no Marco Zero e movimentos diretos de carta não mudam. O saldo na tela também acompanha a animação (`lib/dinheiro.ts`: `variacoesDeDinheiro` e `comDinheiroAdiantado`, usados em `apresentarEvento`), valendo para honorários, aluguel, recebimentos, compras e Incorporadora; o estado verdadeiro do servidor entra no fim do lote e substitui. Testes em `fila.test.ts` e `dinheiro.test.ts`. **Não verificado no navegador jogando.** Limite conhecido: no celular em modo controle (mesa em outro aparelho) o aviso segue a estimativa de tempo e ainda chega só no fim do andar.
+
+## Som e música (03/10/2026)
+
+Novo `packages/client/src/lib/audio/` (`motor`, `efeitos`, `musica`, `teoria`, `ambiente`, `eventosSom`), com `lib/som.ts` como entrada única. Tudo por Web Audio, sem arquivos. Efeitos novos: carta saindo do monte, pagar, salário, comprar, construir, vender, Incorporadora, Cadeia, liberdade, falência, vitória, derrota, proposta e aceite de troca. Música em loop por estação (teoria pura e determinística, testada: `test/musica.test.ts`), crossfade, pausa com a página escondida, cigarras no tempo seco, sliders de música e efeitos no menu, música abafada nos avisos. `efeitosDoEvento` decide quem ouve o quê (`test/eventosSom.test.ts`) e corrigiu o som dos dados em dobro na mesa 3D. Verificado no Chrome (Playwright, `channel: 'chrome'`): todos os efeitos, as 5 trilhas, a chuva e as cigarras produzem sinal, sem clipar e sem erro no console. **Não verificado:** como soa no S26 e no iPhone (só dá para saber ouvindo); equilíbrio de volume entre música e efeitos; bateria com a música tocando. Próximo passo possível: trocar a música sintetizada por faixas livres (Kenney e bibliotecas livres) se o dono achar fraca.
+
 ## Checkpoint para a próxima sessão (ler primeiro)
 
 **Onde estamos (02/10/2026, fim do dia):** o jogo é jogável de ponta a ponta em 3D, com bots (modo solo), e foi muito polido hoje. Servidor no PC do dono (`iniciar.bat`, ou `pnpm --filter @bi/server start`, porta 3000; interface em `packages/client/dist`, refazer com `pnpm --filter @bi/client build`). **O servidor está FECHADO** (o dono pediu); as partidas salvas ficam em `saves/` e voltam quando ele subir. Estado: tudo commitado (checkpoint final desta sessão no último commit), testes 123 + 223 + 49, typecheck 0 erros, e2e passando. O servidor precisa ser ligado de novo para valerem as 78 cartas, a regra nova de construção e o aviso do dinheiro ao vender construção (a interface já está no `dist`).

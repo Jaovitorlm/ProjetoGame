@@ -101,6 +101,14 @@
         {@render escolha(opcoes.rapido, opcoes.rapido ? '⏩ Animações rápidas' : '⏩ Animações normais', () => opcoes.alternarVelocidade())}
       {/if}
     </div>
+    <label class="volume">
+      <span>🎵 Música</span>
+      <input type="range" min="0" max="100" step="5" value={opcoes.volumeMusica} oninput={(e) => opcoes.mudarVolumeMusica(Number(e.currentTarget.value))} />
+    </label>
+    <label class="volume">
+      <span>🔔 Efeitos</span>
+      <input type="range" min="0" max="100" step="5" value={opcoes.volumeEfeitos} oninput={(e) => opcoes.mudarVolumeEfeitos(Number(e.currentTarget.value))} />
+    </label>
   </section>
 
   <section class="bloco">
@@ -147,6 +155,8 @@
   .opcoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .opcoes :global(.btn) { font-size: 14px; }
   .opcoes :global(.btn[aria-pressed='true']) { border-color: var(--sol); }
+  .volume { display: grid; grid-template-columns: 6.5em 1fr; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; }
+  .volume input { width: 100%; accent-color: var(--sol); min-height: 32px; }
   .linha a { text-decoration: none; }
   .largo { width: 100%; }
 </style>

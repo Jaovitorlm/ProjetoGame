@@ -6,7 +6,7 @@ import {
 import type { Estacao } from '@bi/shared';
 import { AMBIENTES, type AmbienteDaEstacao } from '../estacoes';
 import type { Recursos } from '../objetos';
-import { texturaDoChao } from '../texturas';
+import { texturaDoChao, texturaDoGramado } from '../texturas';
 import { aproximarAmbiente, fatorDeSuavizacao } from './mistura';
 
 /** Quanto mais baixa, mais devagar o céu, a luz e a mesa mudam de cor (a estação nova leva uns 2 segundos para assentar). */
@@ -25,6 +25,7 @@ export class Ambiente {
   private readonly luzDoSol = new DirectionalLight(0xffffff, 3);
   private readonly materialDoChao: MeshLambertMaterial;
   private readonly materialRachado: MeshLambertMaterial;
+  private readonly materialGramado: MeshLambertMaterial;
 
   constructor(scene: Scene, rec: Recursos) {
     scene.background = this.corCeu;
@@ -52,7 +53,15 @@ export class Ambiente {
     chaoRachado.receiveShadow = true;
     chaoRachado.rotation.x = -Math.PI / 2;
     chaoRachado.position.y = -0.205;
-    scene.add(chao, chaoRachado);
+    const gramado = rec.textura(texturaDoGramado());
+    gramado.wrapS = gramado.wrapT = RepeatWrapping;
+    gramado.repeat.set(22, 22);
+    this.materialGramado = rec.seguir(new MeshLambertMaterial({ map: gramado, transparent: true, opacity: 0, depthWrite: false }));
+    const chaoGramado = new Mesh(geometria, this.materialGramado);
+    chaoGramado.receiveShadow = true;
+    chaoGramado.rotation.x = -Math.PI / 2;
+    chaoGramado.position.y = -0.203;
+    scene.add(chao, chaoRachado, chaoGramado);
   }
 
   get estacaoAtual(): Estacao | null {
@@ -86,6 +95,7 @@ export class Ambiente {
     this.corCeu.setHex(a.ceu);
     this.materialDoChao.color.setHex(a.mesa);
     this.materialRachado.opacity = a.rachaduras;
+    this.materialGramado.opacity = a.gramado;
     this.luzAmbiente.color.setHex(a.luzAmbiente);
     this.luzAmbiente.intensity = a.intensidadeAmbiente + this.clarao * 4;
     this.luzDoSol.color.setHex(a.sol);

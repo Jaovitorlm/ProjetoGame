@@ -168,15 +168,15 @@
 
   {#if aviso}
     {@const est = ESTACOES[aviso.resultado]}
-    <div class="aviso-estacao" role="status">
-      <button class="fechar-aviso" aria-label="Fechar aviso" onclick={fecharAviso}>✕ Fechar</button>
+    <button class="aviso-estacao" aria-live="polite" onclick={fecharAviso}>
       <b>
         {#if aviso.resultado === aviso.anterior}A roleta parou em {est.emoji} {est.nome}: a estação continua.
         {:else}Mudou o tempo! {est.emoji} {est.nome}{/if}
       </b>
       <span>{est.efeito}</span>
       <small>{EXTRAS_DA_ESTACAO[aviso.resultado].alerta}</small>
-    </div>
+      <span class="toque">toque para fechar</span>
+    </button>
   {/if}
 
   {#if roletaNaTela}
@@ -233,25 +233,16 @@
     background: rgba(16, 18, 24, .9);
     border: 2px solid var(--sol);
     text-align: center;
+    color: var(--texto);
+    font: inherit;
+    cursor: pointer;
     pointer-events: auto;
     z-index: 6;
     animation: entrar .35s ease-out;
   }
-  .fechar-aviso {
-    align-self: flex-end;
-    min-height: 32px;
-    padding: 2px 12px;
-    border-radius: 999px;
-    border: 1px solid var(--vidro-borda);
-    background: rgba(255, 255, 255, .1);
-    color: var(--texto);
-    font: inherit;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-  }
   .aviso-estacao b { font-family: var(--f-display); font-size: 21px; line-height: 1.1; color: var(--sol); }
   .aviso-estacao span { font-size: 14.5px; }
+  .aviso-estacao .toque { font-size: 12px; color: var(--texto-fraco); margin-top: 2px; }
   .aviso-estacao small { font-size: 13px; color: var(--texto-suave); }
   .tela .aviso-estacao { bottom: 4%; }
   @keyframes entrar { from { opacity: 0; transform: translate(-50%, 16px); } }

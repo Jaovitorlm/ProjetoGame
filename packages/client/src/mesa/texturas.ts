@@ -9,6 +9,8 @@ import { retanguloArredondado } from './canvas';
 const LADO_DA_TERRA = 512;
 const TINTA = '#2a2620';
 const PAPEL = '#f7f0dc';
+/** Altura da ilustração (sem faixa de grupo) em relação ao espaço acima da placa: acima de 1, o céu sai um pouco por cima e o pé da arte aparece inteiro. */
+const ARTE_SOBRE_A_PLACA = 1.12;
 
 function criarCanvas(largura: number, altura: number): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
   const canvas = document.createElement('canvas');
@@ -131,7 +133,16 @@ export function texturaDaCasaComArte(c: Casa, imagem: CanvasImageSource, anisotr
   const { canvas, ctx } = criarCanvas(cw, ch);
   ctx.fillStyle = PAPEL;
   ctx.fillRect(0, 0, cw, ch);
-  ctx.drawImage(imagem, 0, faixa, cw, ch - faixa);
+  const alturaDaArte = ch - faixa;
+  if (faixa === 0) {
+    // Sem faixa de grupo, a placa de nome cobria o pé da ilustração: a arte sobe até acabar logo acima da placa
+    // (um pouco mais baixa que a casa, o que corta só um pedaço do céu em cima).
+    const visivel = ch - placa;
+    const altura = visivel * ARTE_SOBRE_A_PLACA;
+    ctx.drawImage(imagem, 0, visivel - altura, cw, altura);
+  } else {
+    ctx.drawImage(imagem, 0, faixa, cw, alturaDaArte);
+  }
   if (faixa > 0 && c.grupo) {
     ctx.fillStyle = GRUPOS[c.grupo].cor;
     ctx.fillRect(0, 0, cw, faixa);
@@ -263,5 +274,58 @@ export function texturaDoChao(): CanvasTexture {
   const imagem = ctx.createImageData(LADO_DA_TERRA, LADO_DA_TERRA);
   imagem.data.set(gerarTerraRachada(LADO_DA_TERRA));
   ctx.putImageData(imagem, 0, 0);
+  return textura(canvas, 8);
+}
+
+/**
+ * Gramado do dia normal e da volta às aulas: manchas claras e escuras de verde e muitos tufinhos de capim, em cima da cor
+ * base da mesa. Sem emenda: tudo que passa da borda reaparece do outro lado.
+ */
+export function texturaDoGramado(): CanvasTexture {
+  const lado = 512;
+  const { canvas, ctx } = criarCanvas(lado, lado);
+  let semente = 20261003;
+  const sorteio = () => {
+    semente = (semente * 1664525 + 1013904223) % 4294967296;
+    return semente / 4294967296;
+  };
+  const repetido = (x: number, y: number, desenhar: (px: number, py: number) => void) => {
+    for (const dx of [-lado, 0, lado]) for (const dy of [-lado, 0, lado]) desenhar(x + dx, y + dy);
+  };
+  ctx.clearRect(0, 0, lado, lado);
+  // Manchas largas, suaves, mais claras (sol) e mais escuras (sombra).
+  for (let i = 0; i < 46; i++) {
+    const x = sorteio() * lado;
+    const y = sorteio() * lado;
+    const r = 30 + sorteio() * 70;
+    const clara = sorteio() > 0.5;
+    repetido(x, y, (px, py) => {
+      const g = ctx.createRadialGradient(px, py, 0, px, py, r);
+      g.addColorStop(0, clara ? 'rgba(170, 220, 110, .42)' : 'rgba(20, 70, 30, .38)');
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(px - r, py - r, r * 2, r * 2);
+    });
+  }
+  // Tufos de capim: três a cinco lâminas curtas saindo do mesmo ponto.
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 1500; i++) {
+    const x = sorteio() * lado;
+    const y = sorteio() * lado;
+    const lamina = 3 + Math.floor(sorteio() * 3);
+    const claro = sorteio() > 0.45;
+    repetido(x, y, (px, py) => {
+      for (let k = 0; k < lamina; k++) {
+        const inclina = (k - (lamina - 1) / 2) * 0.45 + (sorteio() - 0.5) * 0.2;
+        const alto = 7 + sorteio() * 9;
+        ctx.strokeStyle = claro ? `rgba(${150 + sorteio() * 50}, ${210 + sorteio() * 30}, 90, .75)` : `rgba(30, ${90 + sorteio() * 40}, 40, .7)`;
+        ctx.lineWidth = 1.4 + sorteio();
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px + Math.sin(inclina) * alto, py - Math.cos(inclina) * alto);
+        ctx.stroke();
+      }
+    });
+  }
   return textura(canvas, 8);
 }

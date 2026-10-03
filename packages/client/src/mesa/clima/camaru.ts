@@ -1,5 +1,6 @@
 // Tempo do Camaru: noite de festa de rodeio. Compõe o céu estrelado, o varal de luzes, o palco, o boi, os fogos e as casas afetadas.
 import { BufferAttribute, BufferGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshLambertMaterial } from 'three';
+import { criarPlateia } from '../../lib/som';
 import { Recursos } from '../objetos';
 import { criarBoi } from './boiDeRodeio';
 import { criarCasasDaFesta } from './casasDaFesta';
@@ -90,12 +91,18 @@ export function criarCamaru(ctx: ContextoDoClima): EfeitoDeClima {
     criarFogos(kit, grupo),
   ];
 
+  const plateia = criarPlateia();
+
   return {
     grupo,
     atualizar(dt, t) {
       for (let i = 0; i < partes.length; i++) partes[i].atualizar(dt, t);
     },
+    definirIntensidade(intensidade) {
+      plateia?.intensidade(intensidade);
+    },
     dispose() {
+      plateia?.parar();
       rec.dispose();
     },
   };

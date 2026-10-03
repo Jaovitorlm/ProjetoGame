@@ -81,7 +81,7 @@ const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function salaCom2(s: ServidorRodando) {
   const a = await cliente(s);
-  const criada = await a.emitWithAck('criar_sala', { nome: 'João', peao: 'sabia' });
+  const criada = await a.emitWithAck('criar_sala', { nome: 'João', peao: 'joao' });
   if (!criada.ok) throw new Error(criada.erro);
   const b = await cliente(s);
   const entrou = await b.emitWithAck('entrar_sala', { sala: criada.sala, nome: 'Maria', peao: 'viola' });
@@ -121,7 +121,7 @@ describe('salas pela rede', () => {
     const s = await subir();
     const a = await cliente(s);
     const primeiraSala = proximaSala(a);
-    const criada = await a.emitWithAck('criar_sala', { nome: 'João', peao: 'sabia' });
+    const criada = await a.emitWithAck('criar_sala', { nome: 'João', peao: 'joao' });
     expect(criada.ok).toBe(true);
     if (!criada.ok) return;
     expect(criada.sala).toMatch(/^[A-Z]{4}$/);
@@ -129,7 +129,7 @@ describe('salas pela rede', () => {
 
     const b = await cliente(s);
     const doisNoA = proximaSala(a, (x) => x.jogadores.length === 2);
-    const repetido = await b.emitWithAck('entrar_sala', { sala: criada.sala, nome: 'Maria', peao: 'sabia' });
+    const repetido = await b.emitWithAck('entrar_sala', { sala: criada.sala, nome: 'Maria', peao: 'joao' });
     expect(repetido.ok).toBe(false);
     const entrou = await b.emitWithAck('entrar_sala', { sala: criada.sala, nome: 'Maria', peao: 'viola' });
     expect(entrou.ok).toBe(true);
@@ -387,7 +387,7 @@ describe('modo solo (bots)', () => {
   it('o anfitrião põe e tira bots no lobby; os bots jogam sozinhos e esperam a pessoa na vez dela', async () => {
     const s = await subir({ ritmoBot: 0 });
     const a = await cliente(s);
-    const criada = await a.emitWithAck('criar_sala', { nome: 'João', peao: 'sabia' });
+    const criada = await a.emitWithAck('criar_sala', { nome: 'João', peao: 'joao' });
     if (!criada.ok) throw new Error(criada.erro);
     const sala = s.gerenciador.obter(criada.sala)!;
 
@@ -431,7 +431,7 @@ describe('modo solo (bots)', () => {
   it('com a pessoa desconectada a partida pausa e os bots não jogam; ao voltar, retomam', async () => {
     const s = await subir({ ritmoBot: 0 });
     const a = await cliente(s);
-    const criada = await a.emitWithAck('criar_sala', { nome: 'João', peao: 'sabia' });
+    const criada = await a.emitWithAck('criar_sala', { nome: 'João', peao: 'joao' });
     if (!criada.ok) throw new Error(criada.erro);
     await a.emitWithAck('adicionar_bot');
     await a.emitWithAck('iniciar_partida');
@@ -457,7 +457,7 @@ describe('modo solo (bots)', () => {
   it('sala que só tem bots e ninguém mais some quando o anfitrião sai do lobby', async () => {
     const s = await subir();
     const a = await cliente(s);
-    const criada = await a.emitWithAck('criar_sala', { nome: 'João', peao: 'sabia' });
+    const criada = await a.emitWithAck('criar_sala', { nome: 'João', peao: 'joao' });
     if (!criada.ok) throw new Error(criada.erro);
     await a.emitWithAck('adicionar_bot');
     expect((await a.emitWithAck('sair_sala')).ok).toBe(true);

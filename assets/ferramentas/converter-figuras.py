@@ -17,10 +17,18 @@ ARQUIVOS = {
     'periquito': 'periquito-referencia-v2.png',
     'alexandre_pires': 'alexandre-pires-referencia.png',
     'grande_otelo': 'grande-otelo-referencia.png',
-    'sabia': 'sabia-referencia-v2.png',
     'victor_leo': 'victor-e-leo-referencia.png',
     'viola': 'viola-caipira-referencia.png',
 }
+# Caricaturas ja recortadas (PNG com transparencia, vindas do ChatGPT): usam o canal alfa em vez do fundo cinza.
+ARQUIVOS_RECORTADOS = {
+    'joao': 'joao-referencia.png',
+    'esposa': 'esposa-referencia.png',
+    'amiga_esquerda': 'amiga-esquerda-referencia.png',
+    'amigo_centro': 'amigo-centro-referencia.png',
+    'amigo_segundo': 'amigo-segundo-referencia.png',
+}
+LIMIAR_ALFA = 100
 CENARIO = {
     'palco': 'palco-sertanejo-referencia.png',
     'boi': 'boi-rodeio-referencia.png',
@@ -64,10 +72,27 @@ def recortar(origem: Path, arquivo: str, tolerancia: int) -> Image.Image:
     return base.crop(caixa)
 
 
+def recortar_com_alfa(origem: Path, arquivo: str) -> Image.Image:
+    """Figura que ja tem transparencia: o alfa vira a mascara, e o brilho que sobrou fora da figura some."""
+    img = Image.open(origem / arquivo).convert('RGBA')
+    img.thumbnail((LADO_DE_TRABALHO, LADO_DE_TRABALHO), Image.LANCZOS)
+    figura = img.getchannel('A').point(lambda v: 255 if v > LIMIAR_ALFA else 0)
+    figura = figura.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
+    miolo = figura.filter(ImageFilter.GaussianBlur(0.8))
+    contorno = figura.filter(ImageFilter.MaxFilter(2 * CONTORNO + 1)).filter(ImageFilter.GaussianBlur(1.2))
+    base = Image.new('RGBA', img.size, (255, 255, 255, 0))
+    base.paste((255, 255, 255, 255), mask=contorno)
+    base.paste(img.convert('RGB').convert('RGBA'), mask=miolo)
+    return base.crop(contorno.point(lambda v: 255 if v > 8 else 0).getbbox())
+
+
 def converter(itens: dict[str, str], origem: Path, saida: Path) -> None:
     saida.mkdir(parents=True, exist_ok=True)
     for nome, arquivo in itens.items():
-        figura = recortar(origem, arquivo, TOLERANCIA_POR_PEAO.get(nome, TOLERANCIA_DO_FUNDO))
+        if arquivo in ARQUIVOS_RECORTADOS.values():
+            figura = recortar_com_alfa(origem, arquivo)
+        else:
+            figura = recortar(origem, arquivo, TOLERANCIA_POR_PEAO.get(nome, TOLERANCIA_DO_FUNDO))
         w, h = figura.size
         figura = figura.resize((round(w * ALTURA_FINAL / h), ALTURA_FINAL), Image.LANCZOS)
         destino = saida / f'{nome}.webp'
@@ -76,7 +101,9 @@ def converter(itens: dict[str, str], origem: Path, saida: Path) -> None:
 
 
 def main() -> None:
-    converter(ARQUIVOS, ORIGEM, ARTE / 'peoes')
+    converter({**ARQUIVOS, **ARQUIVOS_RECORTADOS}, ORIGEM, ARTE / 'peoes')
+    # O sabia deixou de ser peao (03/10/2026), mas os passaros da Volta as aulas ainda usam a ilustracao.
+    converter({'passaro': 'sabia-referencia-v2.png'}, ORIGEM, ARTE / 'cenario')
     converter(CENARIO, ORIGEM_DO_CENARIO, ARTE / 'cenario')
 
 
