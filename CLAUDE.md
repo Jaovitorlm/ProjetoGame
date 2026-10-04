@@ -182,14 +182,12 @@ Cada jogador escolhe um no início. O jogo mostra uma ilustração ou caricatura
 | --- | --- | --- |
 | Periquito | mascote | mascote do Uberlândia Esporte Clube (o clube, nos textos, é sempre o "Verdão") |
 | Alexandre Pires | pessoa | nasceu na cidade em 1976 |
-| Grande Otelo | pessoa | ator e comediante, nasceu na cidade em 1915 |
-| Victor & Léo | pessoas | a dupla cresceu em Uberlândia |
 | Viola caipira | objeto | recorde mundial de 674 violeiros juntos na Arena Sabiazinho (2017) |
 | João | pessoa (turma) | caricatura do dono, camisa azul (adicionado em 03/10/2026) |
 | Fernanda | pessoa (turma) | caricatura da esposa do dono |
-| Amaday, Zé, Sandoval | pessoas (turma) | caricaturas de amigos (ids `amiga_esquerda`, `amigo_centro`, `amigo_segundo`) |
+| Amaday, Zé, Sandoval, Murillo, Thais | pessoas (turma) | caricaturas de amigos (ids `amiga_esquerda`, `amigo_centro`, `amigo_segundo`, `murillo`, `thais`) |
 
-Bruno (de Bruno & Marrone) ficou de fora porque nasceu em Goiânia. Urias, Concha acústica e Bola de vôlei saíram por decisão do dono (01/10/2026), Pabllo Vittar saiu em 02/10/2026 e o Sabiá saiu em 03/10/2026 (a ilustração virou os sabiás que voam no Dia normal). Também saiu a carta de desafio ("Nossa Senhora do Carmo e São Sebastião...") e, com ela, a votação entre jogadores.
+Bruno (de Bruno & Marrone) ficou de fora porque nasceu em Goiânia. Urias, Concha acústica e Bola de vôlei saíram por decisão do dono (01/10/2026), Grande Otelo e Victor & Léo saíram em 04/10/2026 (entraram Murillo e Thais no lugar), Pabllo Vittar saiu em 02/10/2026 e o Sabiá saiu em 03/10/2026 (os sabiás voadores que a ilustração virou no Dia normal também saíram em 03/10/2026). Também saiu a carta de desafio ("Nossa Senhora do Carmo e São Sebastião...") e, com ela, a votação entre jogadores.
 
 ## Estações do ano (mecânica principal da edição)
 
@@ -202,11 +200,11 @@ A cidade sempre está em uma de quatro estações, e cada uma muda regras e o vi
 
 | Estação | Visual na mesa 3D | Efeito no jogo |
 | --- | --- | --- |
-| Dia normal | céu azul claro, mesa verde, luz neutra, gramado no chão, árvores, arbustos e canteiros de flores em volta da mesa, e uma vida leve: nuvens devagar, borboletas passeando, sabiás voando e pólen no ar | nenhum |
-| Tempo seco | céu alaranjado, terra da mesa rachada, poeira voando, redemoinhos de poeira, árvores secas e tortas do cerrado, matinhos murchos espalhados pela mesa, alerta de umidade baixa, som de cigarra | DMAE cobra o dobro; Distritos (marrom) cobram metade do aluguel |
+| Dia normal | céu azul claro, mesa verde, luz neutra, gramado no chão, árvores, arbustos e canteiros de flores em volta da mesa, e uma vida leve: nuvens devagar, borboletas passeando e pólen no ar | nenhum |
+| Tempo seco | céu alaranjado, terra da mesa rachada, poeira voando, redemoinhos de poeira, árvores secas e tortas do cerrado, capim e arbustos secos em 3D espalhados pela mesa (nada de papelão aqui), calangos andando pela terra (param e fazem flexões), alerta de umidade baixa, som de cigarra | DMAE cobra o dobro; Distritos (marrom) cobram metade do aluguel |
 | Muitas chuvas | céu escuro, chuva caindo, relâmpago com flash e tremor de tela, enchente que nasce na Rondon (água escorrendo da borda do tabuleiro) e se espalha pela mesa em uns 11 s, com ondas, gotas marolando a superfície, espuma e peixinhos em volta do tabuleiro, que fica boiando; Rondon Pacheco mais funda, CEMIG no escuro | Av. Rondon Pacheco alagada: não cobra aluguel e não aceita construção; CEMIG não cobra (falta de luz) |
 | Tempo do Camaru | noite de festa azul-violeta com estrelas (nada de marrom, para não parecer a seca), varal de lâmpadas coloridas, bandeirinhas, balões, refletores e luzes coloridas que se mexem, confete, lanternas, fogos de verdade, palco com a dupla sertaneja e boi de rodeio com peão pulando pela mesa (os dois são ilustrações em papelão sempre viradas para a câmera), halos pulsando nas casas afetadas, som de viola | Camaru (casa 38) paga R$ 400; Rodoviária e Aeroporto cobram o dobro; Distritos cobram o dobro |
-| Volta às aulas da UFU | campus com gramado, árvores, canteiros, postes de luz e bancos em volta da mesa, estudantes de mochila andando perto do grupo amarelo, ônibus do SIT lotado dando a volta na mesa (ilustrações em papelão, de frente para a câmera) | grupo amarelo (Umuarama, Santa Mônica, UFU) cobra o dobro; Transporte Coletivo cobra o dobro |
+| Volta às aulas da UFU | campus com gramado, árvores, canteiros, postes de luz e bancos em volta da mesa, trânsito de estudantes de mochila que saem do Terminal (Transporte Coletivo) e contornam a mesa até as escolas do grupo amarelo (Umuarama, Santa Mônica, UFU), somem lá dentro por uns segundos e voltam, e o ônibus do SIT lotado fazendo a mesma viagem de ida e volta, parando nas duas pontas (ilustrações em papelão, de frente para a câmera) | grupo amarelo (Umuarama, Santa Mônica, UFU) cobra o dobro; Transporte Coletivo cobra o dobro |
 
 Em toda estação, as casas afetadas mostram um selo flutuando com o efeito ("x2", "½", "R$ 0", "R$ 400"), para o jogador entender a regra só de olhar. Essas animações de ambiente são o que dá vida ao jogo; o dono quer elas caprichadas.
 
@@ -322,9 +320,9 @@ Para trocar alguma casa ou criar variantes: Gávea (maior preço por m², troca 
 
 **Decidido em 03/10/2026:** por enquanto tudo é gerado por código (Web Audio), em `packages/client/src/lib/audio/`, sem arquivos; Kenney (CC0) e Freesound (conferir licença) ficam para trocar o que soar fraco.
 
-- **Efeitos** (`efeitos.ts`): dados, pulo, carta saindo do monte e virando, moeda, pagar, salário no Marco Zero (caixa registradora), comprar, construir (marteladas e "boing"), vender, Incorporadora, Cadeia (sirene de viatura), liberdade, falência, vitória, derrota, proposta e aceite de troca, "Sua vez!", roleta, troca de estação, trovão e fogos.
+- **Efeitos** (`efeitos.ts`): dados, pulo, carta saindo do monte e virando, moeda, pagar, salário no Marco Zero (caixa registradora), comprar, construir (marteladas e "boing"), vender, Incorporadora, Cadeia (gravação de sirene em `public/musica/sirene.mp3`, com a sirene sintetizada de reserva), liberdade, falência, vitória, derrota, proposta e aceite de troca, "Sua vez!", roleta, troca de estação, trovão e fogos.
 - **Quem ouve o quê** (`eventosSom.ts`): sem tela principal, o celular ouve o que acontece na mesa; com tela principal, o celular só ouve o que é dele (a tela faz o resto do barulho). Fim da partida e proposta de troca sempre soam para o alvo.
-- **Música por estação** (`musica.ts` e `teoria.ts`): uma trilha de 8 compassos em loop para cada estação, com crossfade de 2,5 s ao trocar: Dia normal (marimba calma), Tempo seco (escala frígia, viola esparsa), Muitas chuvas (piano elétrico lento), Tempo do Camaru (duas gravações instrumentais de Don Carlos Músico, `public/musica/camaru-1.mp3` e `camaru-2.mp3`, uma depois da outra com fade cruzado de 4 s; a que abre alterna a cada vez que a estação entra; a gravação de IA "O Campeão" foi descartada em 03/10/2026; se nenhuma carregar, fica só a plateia), e Volta às aulas (estilo videogame). Toca onde há mesa 3D (celular sem tela principal e a própria tela principal), nunca no modo controle. Pausa quando a página fica escondida e espera o primeiro toque (iPhone).
+- **Música por estação** (`musica.ts` e `teoria.ts`): uma trilha de 8 compassos em loop para cada estação, com crossfade de 2,5 s ao trocar: Dia normal (marimba calma), Tempo seco (escala frígia, viola esparsa), Muitas chuvas (piano elétrico lento), Tempo do Camaru (cinco gravações sertanejas, `public/musica/camaru-1.mp3` a `camaru-5.mp3` (trocadas em 04/10/2026), uma depois da outra com fade cruzado de 4 s, em ordem sorteada a cada vez que a estação entra e sem a mesma abertura duas vezes seguidas; se o Camaru cai de novo na roleta, a música continua como está; se nenhuma carregar, fica só a plateia), e Volta às aulas (estilo videogame). Toca onde há mesa 3D (celular sem tela principal e a própria tela principal), nunca no modo controle. Pausa quando a página fica escondida e espera o primeiro toque (iPhone).
 - **Ambiente** (`ambiente.ts`): chuva, cigarras e, no Camaru, a plateia do show (gravação de aplausos e multidão do Freesound, em `public/musica/plateia.mp3`, em loop com fade cruzado; sem o arquivo, cai numa versão sintetizada), com volume seguindo a transição gradual de clima.
 - **Mixagem:** música e efeitos têm volume separado no menu da partida (lembrado no aparelho), a música baixa por uns segundos quando sai um aviso grande ou uma carta, e um compressor segura os picos.
 

@@ -2,6 +2,10 @@
 
 Atualizado em 02/10/2026.
 
+## Camaru com 5 músicas (04/10/2026)
+
+As duas instrumentais do Don Carlos saíram; entraram as 5 de `assets/previas/Musica1..5.mp3`, copiadas para `public/musica/camaru-1..5.mp3`. A ordem é sorteada a cada vez que a estação entra (`embaralharFaixas`, testada) e a primeira nunca repete a anterior; as outras seguem em fade cruzado. Cair de novo no Camaru mantém tudo como está. O `ganho` continua 0,7: **volume ainda não ouvido, ajustar em `ARQUIVOS_DE_MUSICA`**. Para ouvir: `/teste-som.html` (botão "Camaru sorteado"). A `camaru-3` tem 11 MB, então a primeira carga é mais lenta.
+
 ## Som no iPhone (04/10/2026)
 
 O iPhone 16 da esposa do dono ficava totalmente mudo. Três causas, todas no Safari: (1) o áudio era liberado no primeiro `pointerdown` e os ouvintes saíam logo depois, mas o Safari só aceita `touchend` ou `click` para liberar o `AudioContext`, então ele ficava suspenso para sempre; agora `App.svelte` mantém `touchend`, `click`, `pointerup` e `keydown` e libera de novo sempre que `audioDestravado()` for falso (o contexto também suspende ao bloquear a tela). (2) O Web Audio obedece o botão de silencioso do iPhone (mídia como YouTube não): `destravarAudio` define `navigator.audioSession.type = 'playing'`. (3) Isso sozinho não bastou: tocar um `<audio>` mudo em loop (WAV gerado em `motor.ts`) faz o iOS tratar a página como mídia, e foi isso que resolveu com o silencioso ligado. **Confirmado pelo dono no aparelho** (não há teste automático, só dá para saber ouvindo). Lembrete: o `iniciar.bat` gera a interface só ao iniciar; depois de mudar o cliente é preciso `pnpm --filter @bi/client build` e fechar a aba no celular para pegar a versão nova.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { envelopeDaVolta, proximoInicioDoLoop, SOBREPOSICAO_DO_LOOP } from '../src/lib/audio/loopDeArquivo';
+import { embaralharFaixas, envelopeDaVolta, proximoInicioDoLoop, SOBREPOSICAO_DO_LOOP } from '../src/lib/audio/loopDeArquivo';
 
 describe('loop de arquivo', () => {
   it('a próxima volta entra antes do fim, na sobreposição', () => {
@@ -19,5 +19,20 @@ describe('loop de arquivo', () => {
   it('arquivo curto demais recomeça no fim, sem fade', () => {
     expect(proximoInicioDoLoop(0, 6)).toBe(6);
     expect(envelopeDaVolta(6, false)).toEqual({ entrada: 0, saidaEm: 6, saida: 0 });
+  });
+});
+
+describe('embaralharFaixas', () => {
+  it('mantém todas as faixas, sem repetir nem perder', () => {
+    const ordem = embaralharFaixas(['a', 'b', 'c', 'd', 'e']);
+    expect([...ordem].sort()).toEqual(['a', 'b', 'c', 'd', 'e']);
+  });
+
+  it('a primeira nunca repete a que abriu a vez anterior', () => {
+    for (let i = 0; i < 200; i++) expect(embaralharFaixas(['a', 'b', 'c'], 'a')[0]).not.toBe('a');
+  });
+
+  it('com uma faixa só devolve ela mesma', () => {
+    expect(embaralharFaixas(['a'], 'a')).toEqual(['a']);
   });
 });

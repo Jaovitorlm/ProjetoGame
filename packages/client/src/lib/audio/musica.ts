@@ -7,7 +7,7 @@ import {
   COMPASSOS_POR_VOLTA, ESTILOS, PASSOS_POR_COMPASSO, frequenciaDaNota, gerarVolta, segundosPorPasso,
   type Compasso, type EstacaoMusical, type Estilo, type NotaAgendada,
 } from './teoria';
-import { envelopeDaVolta, proximoInicioDoLoop } from './loopDeArquivo';
+import { embaralharFaixas, envelopeDaVolta, proximoInicioDoLoop } from './loopDeArquivo';
 
 const SEGUNDOS_DO_CROSSFADE = 2.5;
 /** Fade de entrada das músicas que chegam depois de um atraso. */
@@ -17,17 +17,17 @@ const INTERVALO_DO_RELOGIO_MS = 100;
 
 /**
  * Estações cuja música é uma lista de gravações em `public/musica/`. `ganho` acerta o volume dos arquivos com o resto
- * da mixagem. As faixas tocam uma depois da outra (fade cruzado); a que abre a estação alterna a cada entrada nela.
+ * da mixagem. As faixas tocam uma depois da outra (fade cruzado); a ordem é sorteada a cada entrada nela e a que abre nunca repete a da vez anterior.
  */
 const ARQUIVOS_DE_MUSICA: Partial<Record<EstacaoMusical, { urls: string[]; ganho: number; atraso?: number }>> = {
-  // Don Carlos Músico (instrumentais).
+  // Cinco músicas sertanejas; tocam em ordem aleatória a cada vez que o Camaru entra.
   // A música espera `atraso` segundos: a plateia entra primeiro e a música chega devagar depois.
-  camaru: { urls: ['/musica/camaru-1.mp3', '/musica/camaru-2.mp3'], ganho: 0.7, atraso: 2.5 },
+  camaru: { urls: [1, 2, 3, 4, 5].map((n) => `/musica/camaru-${n}.mp3`), ganho: 0.7, atraso: 2.5 },
 };
 /** Estações que ficam em silêncio se as gravações não carregarem (em vez de cair na trilha sintetizada). */
 const SEM_MUSICA: ReadonlySet<EstacaoMusical> = new Set(['camaru']);
-/** Quantas vezes cada estação de gravações já começou, para alternar a faixa de abertura. */
-const entradas = new Map<EstacaoMusical, number>();
+/** A faixa que abriu a última entrada de cada estação de gravações, para a próxima abrir com outra. */
+const ultimaAbertura = new Map<EstacaoMusical, string>();
 const buffersDeArquivo = new Map<string, Promise<AudioBuffer>>();
 
 interface Faixa {
@@ -302,12 +302,12 @@ function iniciarFaixa(ctx: AudioContext, trilha: EstacaoMusical): void {
   }
   const saida = criarSaidaDaFaixa(ctx, gravada.atraso ?? 0);
   if (!saida) return;
-  const vez = entradas.get(trilha) ?? 0;
-  entradas.set(trilha, vez + 1);
+  const urls = embaralharFaixas(gravada.urls, ultimaAbertura.get(trilha));
+  ultimaAbertura.set(trilha, urls[0]!);
   const arquivo: NonNullable<Faixa['arquivo']> = {
     ganho: gravada.ganho,
-    lista: gravada.urls.map((url) => ({ url, buffer: null })),
-    indice: vez % gravada.urls.length,
+    lista: urls.map((url) => ({ url, buffer: null })),
+    indice: 0,
     proximoInicio: null,
     tocou: false,
     fontes: [],

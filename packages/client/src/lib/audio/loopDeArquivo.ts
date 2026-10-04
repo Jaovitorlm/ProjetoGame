@@ -22,3 +22,17 @@ export function envelopeDaVolta(duracao: number, primeira: boolean, sobreposicao
   const fade = duracao > sobreposicao * 2 ? sobreposicao : 0;
   return { entrada: primeira ? 0 : fade, saidaEm: duracao - fade, saida: fade };
 }
+
+/**
+ * Ordem aleatória das faixas (Fisher-Yates) para uma entrada na estação. A primeira nunca repete a que abriu a entrada
+ * anterior; `sorteio` devolve um número em [0, 1) (injetável para testar).
+ */
+export function embaralharFaixas<T>(itens: readonly T[], anterior?: T, sorteio: () => number = Math.random): T[] {
+  const ordem = [...itens];
+  for (let i = ordem.length - 1; i > 0; i--) {
+    const j = Math.floor(sorteio() * (i + 1));
+    [ordem[i], ordem[j]] = [ordem[j]!, ordem[i]!];
+  }
+  if (ordem.length > 1 && ordem[0] === anterior) [ordem[0], ordem[1]] = [ordem[1]!, ordem[0]!];
+  return ordem;
+}
