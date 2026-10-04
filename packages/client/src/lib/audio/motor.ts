@@ -111,11 +111,43 @@ export function aoDestravarAudio(acao: () => void): () => void {
   return () => aoDestravar.delete(acao);
 }
 
+/** WAV mudo de 0,1 s (8 kHz, 8 bits): tocado em loop num <audio>, faz o iOS tratar a página como mídia e ignorar o silencioso. */
+function wavMudo(): string {
+  const n = 800;
+  const b = new Uint8Array(44 + n);
+  const v = new DataView(b.buffer);
+  const t = (o: number, x: string) => [...x].forEach((c, i) => b.set([c.charCodeAt(0)], o + i));
+  t(0, 'RIFF'); v.setUint32(4, 36 + n, true); t(8, 'WAVEfmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+  t(36, 'data'); v.setUint32(40, n, true); b.fill(128, 44);
+  let bin = '';
+  for (const x of b) bin += String.fromCharCode(x);
+  return `data:audio/wav;base64,${btoa(bin)}`;
+}
+
+let elementoMudo: HTMLAudioElement | null = null;
+
+/** Verdadeiro quando o contexto existe e está tocando (no iPhone, só depois de um toque que o libere). */
+export function audioDestravado(): boolean {
+  return cadeia?.ctx.state === 'running';
+}
+
 export function destravarAudio(): void {
   try {
+    // iOS 17+: sem isso o Web Audio obedece o botão de silencioso do iPhone e não sai som nenhum.
+    const sessao = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+    if (sessao) sessao.type = 'playing';
+    if (!elementoMudo) {
+      elementoMudo = new Audio(wavMudo());
+      elementoMudo.loop = true;
+      elementoMudo.setAttribute('playsinline', '');
+    }
+    if (elementoMudo.paused) void elementoMudo.play().catch(() => {});
     const c = montar();
     if (!c) return;
-    if (c.ctx.state === 'suspended') void c.ctx.resume();
+    // 'interrupted' é o estado do Safari depois de bloquear a tela ou trocar de app.
+    if (c.ctx.state !== 'running') void c.ctx.resume();
     // Buffer silencioso: necessário no Safari para liberar o áudio.
     const fonte = c.ctx.createBufferSource();
     fonte.buffer = c.ctx.createBuffer(1, 1, 22050);

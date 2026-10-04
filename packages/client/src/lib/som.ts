@@ -1,6 +1,6 @@
 // Entrada única do som do jogo (efeitos, música e ambiente, em `lib/audio/`) e das sensações do aparelho (vibração).
 export {
-  abafarMusica, definirMudo, definirVolumeDeEfeitos, definirVolumeDeMusica, destravarAudio, estaMudo, volumeDeEfeitos, volumeDeMusica,
+  abafarMusica, audioDestravado, definirMudo, definirVolumeDeEfeitos, definirVolumeDeMusica, destravarAudio, estaMudo, volumeDeEfeitos, volumeDeMusica,
 } from './audio/motor';
 export { tocarEfeito, type Efeito } from './audio/efeitos';
 export { pararMusica, tocarMusicaDaEstacao } from './audio/musica';

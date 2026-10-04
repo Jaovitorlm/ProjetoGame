@@ -2,6 +2,19 @@
 
 Atualizado em 02/10/2026.
 
+## Som no iPhone (04/10/2026)
+
+O iPhone 16 da esposa do dono ficava totalmente mudo. Três causas, todas no Safari: (1) o áudio era liberado no primeiro `pointerdown` e os ouvintes saíam logo depois, mas o Safari só aceita `touchend` ou `click` para liberar o `AudioContext`, então ele ficava suspenso para sempre; agora `App.svelte` mantém `touchend`, `click`, `pointerup` e `keydown` e libera de novo sempre que `audioDestravado()` for falso (o contexto também suspende ao bloquear a tela). (2) O Web Audio obedece o botão de silencioso do iPhone (mídia como YouTube não): `destravarAudio` define `navigator.audioSession.type = 'playing'`. (3) Isso sozinho não bastou: tocar um `<audio>` mudo em loop (WAV gerado em `motor.ts`) faz o iOS tratar a página como mídia, e foi isso que resolveu com o silencioso ligado. **Confirmado pelo dono no aparelho** (não há teste automático, só dá para saber ouvindo). Lembrete: o `iniciar.bat` gera a interface só ao iniciar; depois de mudar o cliente é preciso `pnpm --filter @bi/client build` e fechar a aba no celular para pegar a versão nova.
+
+## Tempo seco: mato 3D e calangos (03/10/2026)
+
+- Os matinhos de papelão saíram (o dono achou feios). `clima/matoSeco.ts`: touceiras de capim palha (lâminas dobradas, cada uma de uma cor) e arbustinhos de galhos secos, malhas 3D com cor por vértice que dividem geometria. A peça `matinho` deixou de ser carregada (`modelos.ts`); o arquivo de referência em `assets/` ficou.
+- `clima/calangos.ts`: calangos 3D (corpo, cabeça, quatro pernas, rabo em três pedaços) que andam, às vezes correm, param e fazem flexões, sempre fora do tabuleiro (`pontoLivre`, `caminhoLivre`, testados). Orçamento `calangos` (5, mínimo 2).
+- Conferido por captura de tela numa cena de teste (apagada depois). **Não vi dentro do jogo nem no celular.**
+- **Sirene da Cadeia:** agora é a gravação do dono (`public/musica/sirene.mp3`, Pixabay, vinda de `assets/previas/`), tocada por `tocarGravacao` em `efeitos.ts`; a sirene sintetizada ficou de reserva. O volume (`ganho: 0.6`) é palpite. Botão de teste em `/teste-som.html`.
+- Os passarinhos voando saíram (só existiam no Dia normal; `criarPassaros`, a peça `passaro` e o orçamento `passaros` foram apagados, e o `passaro.webp` também).
+- **Volta às aulas, trânsito:** `clima/transito.ts` (contas puras, testadas): estudantes saem do Terminal, contornam a mesa pela direita ou pela esquerda até Umuarama, Santa Mônica ou UFU, ficam invisíveis uns segundos (entraram na escola) e voltam; o ônibus faz a mesma viagem, parando no terminal e na escola. Antes os estudantes andavam de um lado para o outro numa calçada e o ônibus dava voltas sem destino. Conferido numa cena de teste com figuras coloridas, **não no jogo**.
+
 ## Plateia gravada no Camaru, sem música (03/10/2026, noite)
 
 - A gravação de IA "O Campeão" foi descartada pelo dono (arquivos apagados). O dono achou duas instrumentais (Don Carlos Músico): `camaru-1.mp3` e `camaru-2.mp3` em `public/musica/`, tocadas em sequência (fade cruzado), com a faixa de abertura alternando a cada entrada no Camaru (`entradas` em `musica.ts`). Se nenhuma carregar, o Camaru fica só com a plateia (`SEM_MUSICA`). Os arquivos têm ~5 MB cada (sem ffmpeg aqui para recomprimir).

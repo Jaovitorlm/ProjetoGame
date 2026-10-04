@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { jogo } from './lib/conexao.svelte';
-  import { destravarAudio } from './lib/som';
+  import { audioDestravado, destravarAudio } from './lib/som';
   import { guarda } from './lib/navegacao';
   import ConfirmarSaida from './componentes/ConfirmarSaida.svelte';
   import Inicio from './componentes/Inicio.svelte';
@@ -28,13 +28,13 @@
     if (demo) jogo.carregarDemo(demo === '1' ? 'rolar' : demo, ehTela ? 'tela' : 'jogador');
     else jogo.iniciar(ehTela ? 'tela' : 'jogador');
 
+    // No Safari do iPhone só touchend e click liberam o áudio (pointerdown não vale), e o contexto volta a suspender
+    // ao bloquear a tela: por isso os ouvintes ficam e destravam de novo sempre que o áudio não estiver tocando.
     const destravar = () => {
-      destravarAudio();
-      window.removeEventListener('pointerdown', destravar);
-      window.removeEventListener('touchend', destravar);
+      if (!audioDestravado()) destravarAudio();
     };
-    window.addEventListener('pointerdown', destravar);
-    window.addEventListener('touchend', destravar);
+    const eventosDeToque = ['touchend', 'click', 'pointerup', 'keydown'] as const;
+    for (const e of eventosDeToque) window.addEventListener(e, destravar, { passive: true });
 
     guarda.definirPedidoDeSaida(() => (confirmandoSaida = true));
     const aoVoltar = () => guarda.aoVoltar();
@@ -47,6 +47,7 @@
     window.addEventListener('popstate', aoVoltar);
     window.addEventListener('beforeunload', aoSair);
     return () => {
+      for (const e of eventosDeToque) window.removeEventListener(e, destravar);
       window.removeEventListener('popstate', aoVoltar);
       window.removeEventListener('beforeunload', aoSair);
     };
