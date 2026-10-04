@@ -64,6 +64,8 @@ interface Peao3D {
   grupo: Group;
   /** Muda quando o estado verdadeiro é aplicado: animações antigas param de mexer no peão. */
   geracao: number;
+  /** Casa onde o peão está (ou acabou de pousar), para dividir a casa com quem chega e sai. */
+  casa: number | null;
 }
 
 /** Tudo que é criado na montagem da cena (some junto no `dispose`). */
@@ -330,13 +332,14 @@ export class CenaMesa {
     this.publico = pub;
     this.aplicarEstacao(pub.estacao, ambiente.estacaoAtual === null);
     clima.definir(pub.estacao);
-    tocarMusicaDaEstacao(pub.estacao);
+    tocarMusicaDaEstacao(pub.estacao, pub.sementeMusica);
     const lugares = distribuirPeoes(pub.jogadores);
     for (const j of pub.jogadores) {
       const peao = this.garantirPeao(j.id, j.peao, j.cor);
       const lugar = lugares.get(j.id);
       peao.grupo.visible = !!lugar;
       peao.geracao++;
+      peao.casa = lugar ? lugar.pos : null;
       if (!lugar) continue;
       const { x, z } = posicaoDoPeao(lugar);
       peao.grupo.position.set(x, TOPO, z);
@@ -363,7 +366,7 @@ export class CenaMesa {
     if (existente) return existente;
     const grupo = criarPeao(this.rec, tipo, new Color(cor).getHex(), this.modelos);
     this.raiz.add(grupo);
-    const peao = { grupo, geracao: 0 };
+    const peao = { grupo, geracao: 0, casa: null };
     this.peoes.set(id, peao);
     return peao;
   }
@@ -452,7 +455,7 @@ export class CenaMesa {
     tocarEfeito('estacao');
     ambiente.definir(passo.resultado);
     clima.definir(passo.resultado);
-    tocarMusicaDaEstacao(passo.resultado);
+    tocarMusicaDaEstacao(passo.resultado, passo.sementeMusica);
     await onda.passar(EXTRAS_DA_ESTACAO[passo.resultado].onda, SEGUNDOS_DA_ONDA / this.velocidade);
   }
 
@@ -488,12 +491,39 @@ export class CenaMesa {
       if (this.fila.pulada) break;
       await this.saltar(peao, caminho[i], direto, i === caminho.length - 1 && !continua);
     }
+    if (!continua) this.reacomodarPeoes(id);
+  }
+
+  /** Onde o peão fica na casa onde está agora, dividindo-a com os outros que estão lá. */
+  private lugarNaCasa(id: JogadorId): { x: number; z: number } | null {
+    const peao = this.peoes.get(id);
+    if (!peao || peao.casa === null) return null;
+    const jogadores = [...this.peoes].map(([jid, p]) => ({ id: jid, pos: p.casa ?? -1, falido: p.casa === null }));
+    const lugar = distribuirPeoes(jogadores).get(id);
+    return lugar ? posicaoDoPeao(lugar) : null;
+  }
+
+  /** Quem ficou na casa de onde alguém saiu (ou onde alguém chegou) se ajeita no novo arranjo, deslizando. */
+  private reacomodarPeoes(exceto: JogadorId): void {
+    for (const [id, peao] of this.peoes) {
+      if (id === exceto || !peao.grupo.visible) continue;
+      const alvo = this.lugarNaCasa(id);
+      if (!alvo) continue;
+      const origem = peao.grupo.position.clone();
+      const geracao = peao.geracao;
+      void this.animador.tween(0.25 / this.velocidade, (t) => {
+        if (peao.geracao !== geracao) return;
+        const e = suavizar(t);
+        peao.grupo.position.set(misturar(origem.x, alvo.x, e), TOPO, misturar(origem.z, alvo.z, e));
+      });
+    }
   }
 
   private async saltar(peao: Peao3D, pos: number, longo: boolean, ultimo: boolean): Promise<void> {
     const { grupo } = peao;
     const origem = grupo.position.clone();
-    const destino = poseDaCasa(pos);
+    peao.casa = pos;
+    const destino = ultimo ? this.lugarNaCasa(this.idDoPeao(peao)) ?? poseDaCasa(pos) : poseDaCasa(pos);
     const altura = longo ? 1.4 : 0.5;
     await this.animador.tween((longo ? 0.75 : 0.24) / this.velocidade, (t) => {
       const e = suavizar(t);
@@ -512,6 +542,11 @@ export class CenaMesa {
       grupo.scale.set(s.x, s.y, s.z);
     });
     if (ultimo) await achatar;
+  }
+
+  private idDoPeao(peao: Peao3D): JogadorId {
+    for (const [id, p] of this.peoes) if (p === peao) return id;
+    return '';
   }
 
   private soltarPoeira(x: number, z: number): void {

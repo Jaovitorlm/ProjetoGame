@@ -23,6 +23,18 @@ export function envelopeDaVolta(duracao: number, primeira: boolean, sobreposicao
   return { entrada: primeira ? 0 : fade, saidaEm: duracao - fade, saida: fade };
 }
 
+/** Sorteio repetível (mulberry32): a mesma semente dá a mesma sequência em qualquer aparelho. */
+export function sorteioComSemente(semente: number): () => number {
+  let a = semente >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 /**
  * Ordem aleatória das faixas (Fisher-Yates) para uma entrada na estação. A primeira nunca repete a que abriu a entrada
  * anterior; `sorteio` devolve um número em [0, 1) (injetável para testar).

@@ -118,14 +118,14 @@ export const REGRAS_PADRAO: Regras = {
 export type Peao =
   | 'periquito'
   | 'alexandre_pires'
-  | 'grande_otelo'
-  | 'victor_leo'
   | 'viola'
   | 'joao'
   | 'esposa'
   | 'amiga_esquerda'
   | 'amigo_centro'
-  | 'amigo_segundo';
+  | 'amigo_segundo'
+  | 'murillo'
+  | 'thais';
 
 // Estado
 
@@ -210,6 +210,8 @@ export interface EstadoJogo {
   vez: number;
   fase: Fase;
   estacao: Estacao;
+  /** Número fixado quando a estação muda; todos os aparelhos o usam para sortear a mesma ordem de músicas. Falta em saves antigos. */
+  sementeMusica?: number;
   /** Chave = posição da casa comprável. */
   posses: Record<number, Posse>;
   ultimosDados: [number, number] | null;
@@ -276,7 +278,7 @@ export type Evento =
   | { tipo: 'recebeu'; jogador: JogadorId; valor: number; motivo: string }
   | { tipo: 'comprou'; jogador: JogadorId; pos: number; preco: number }
   | { tipo: 'carta'; jogador: JogadorId; carta: Carta }
-  | { tipo: 'roleta'; jogador: JogadorId; resultado: Estacao; anterior: Estacao }
+  | { tipo: 'roleta'; jogador: JogadorId; resultado: Estacao; anterior: Estacao; sementeMusica?: number }
   | { tipo: 'estacao'; estacao: Estacao }
   | { tipo: 'cadeia_entrou'; jogador: JogadorId }
   | { tipo: 'cadeia_saiu'; jogador: JogadorId; como: 'dupla' | 'fianca' | 'habeas_corpus' | 'terceira_tentativa' }

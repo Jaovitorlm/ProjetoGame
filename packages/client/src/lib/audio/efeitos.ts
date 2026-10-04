@@ -1,5 +1,6 @@
-// Efeitos sonoros curtos do jogo, todos sintetizados. Cada um é uma receita pequena sobre `tom` e `rajada`.
-import { contextoAudivel, rajada, tom } from './motor';
+// Efeitos sonoros curtos do jogo, quase todos sintetizados (cada um é uma receita pequena sobre `tom` e `rajada`); a
+// sirene da Cadeia é uma gravação, com a receita sintetizada de reserva se o arquivo não carregar.
+import { contextoAudivel, rajada, saidaDeEfeitos, tom } from './motor';
 
 export type Efeito =
   | 'dados' | 'pulo' | 'carta_voa' | 'carta'
@@ -23,6 +24,42 @@ function ding(ctx: AudioContext, t: number, frequencia: number, volume = 0.12): 
 function batida(ctx: AudioContext, t: number, de: number, ate: number, volume = 0.3, duracao = 0.16): void {
   tom(ctx, t, de, duracao, { tipo: 'sine', volume, ate, ataque: 0.002 });
   rajada(ctx, t, 0.05, { filtro: 'lowpass', frequencia: 1800, volume: volume * 0.5 });
+}
+
+/** Gravações dos efeitos que usam arquivo (em `public/musica/`), decodificadas uma vez. */
+const GRAVACOES: Partial<Record<Efeito, { url: string; ganho: number }>> = {
+  cadeia: { url: '/musica/sirene.mp3', ganho: 0.6 },
+};
+const buffersDasGravacoes = new Map<string, Promise<AudioBuffer>>();
+
+function carregarGravacao(ctx: AudioContext, url: string): Promise<AudioBuffer> {
+  let buffer = buffersDasGravacoes.get(url);
+  if (!buffer) {
+    buffer = fetch(url)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`som não encontrado: ${url}`))))
+      .then((dados) => ctx.decodeAudioData(dados));
+    buffersDasGravacoes.set(url, buffer);
+    // Falhou: a próxima vez baixa de novo.
+    buffer.catch(() => buffersDasGravacoes.delete(url));
+  }
+  return buffer;
+}
+
+/** Toca a gravação do efeito; se ela não carregar, toca a receita sintetizada. */
+function tocarGravacao(ctx: AudioContext, efeito: Efeito, gravacao: { url: string; ganho: number }): void {
+  carregarGravacao(ctx, gravacao.url).then(
+    (buffer) => {
+      const destino = saidaDeEfeitos();
+      if (!destino) return;
+      const fonte = ctx.createBufferSource();
+      const nivel = ctx.createGain();
+      fonte.buffer = buffer;
+      nivel.gain.value = gravacao.ganho;
+      fonte.connect(nivel).connect(destino);
+      fonte.start();
+    },
+    () => RECEITAS[efeito](ctx, ctx.currentTime),
+  );
 }
 
 const RECEITAS: Record<Efeito, Receita> = {
@@ -89,7 +126,7 @@ const RECEITAS: Record<Efeito, Receita> = {
     tom(ctx, t + 0.25, 98, 0.6, { tipo: 'sawtooth', volume: 0.12, filtro: 600, ataque: 0.04 });
     batida(ctx, t + 0.25, 120, 50, 0.3, 0.25);
   },
-  // Sirene de viatura: a porta bate e o "uóóó-uóóó" sobe e desce duas vezes, como a sirene americana de polícia.
+  // Reserva da sirene gravada: a porta bate e o "uóóó-uóóó" sobe e desce duas vezes, como a sirene americana de polícia.
   cadeia(ctx, t) {
     batida(ctx, t, 140, 55, 0.35, 0.25);
     const CICLO = 0.55;
@@ -167,7 +204,10 @@ const RECEITAS: Record<Efeito, Receita> = {
 export function tocarEfeito(efeito: Efeito): void {
   try {
     const ctx = contextoAudivel();
-    if (ctx) RECEITAS[efeito](ctx, ctx.currentTime);
+    if (!ctx) return;
+    const gravacao = GRAVACOES[efeito];
+    if (gravacao) tocarGravacao(ctx, efeito, gravacao);
+    else RECEITAS[efeito](ctx, ctx.currentTime);
   } catch {
     /* som é enfeite: nunca derruba o jogo */
   }

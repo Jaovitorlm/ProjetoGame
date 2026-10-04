@@ -17,7 +17,7 @@ export type Passo =
   /** A carta sai do monte do centro e vem para a tela; só depois a interface mostra a carta ou a roleta. */
   | { tipo: 'sacar'; jogador: JogadorId; monte: 'sorte_reves' | 'previsao'; carta: 'sorte' | 'reves' | null }
   /** A roleta gira até o resultado; se a estação mudou, a mesa troca céu, luz e clima. */
-  | { tipo: 'roleta'; jogador: JogadorId; resultado: Estacao; anterior: Estacao }
+  | { tipo: 'roleta'; jogador: JogadorId; resultado: Estacao; anterior: Estacao; sementeMusica?: number }
   /** Não anima nada: avisa a interface que a fila chegou neste evento (histórico, avisos e sons entram aqui). */
   | { tipo: 'marco'; ao: () => void };
 
@@ -97,7 +97,7 @@ export function planejar(eventos: Evento[], marcar?: (indice: number) => void): 
         break;
       case 'roleta':
         // O evento 'estacao' que vem logo depois já está contido neste passo.
-        passos.push({ tipo: 'roleta', jogador: ev.jogador, resultado: ev.resultado, anterior: ev.anterior });
+        passos.push({ tipo: 'roleta', jogador: ev.jogador, resultado: ev.resultado, anterior: ev.anterior, sementeMusica: ev.sementeMusica });
         break;
     }
   }

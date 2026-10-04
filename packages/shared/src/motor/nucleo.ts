@@ -455,12 +455,14 @@ function girarRoleta(x: Exec, j: number): void {
   const s = x.s;
   const anterior = s.estacao;
   const resultado = LISTA_ESTACOES[x.ctx.rng(LISTA_ESTACOES.length)];
-  x.ev.push({ tipo: 'roleta', jogador: s.jogadores[j].id, resultado, anterior });
+  const sementeMusica = x.ctx.rng(1_000_000);
+  x.ev.push({ tipo: 'roleta', jogador: s.jogadores[j].id, resultado, anterior, sementeMusica });
   if (resultado === anterior) {
     log(x, `A roleta parou em ${ESTACOES[resultado].nome}: a estação continua.`);
     return;
   }
   s.estacao = resultado;
+  s.sementeMusica = sementeMusica;
   x.ev.push({ tipo: 'estacao', estacao: resultado });
   log(x, `Mudou o tempo! Agora é ${ESTACOES[resultado].nome}. ${ESTACOES[resultado].efeito}`);
 }

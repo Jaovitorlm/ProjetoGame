@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { embaralharFaixas, envelopeDaVolta, proximoInicioDoLoop, SOBREPOSICAO_DO_LOOP } from '../src/lib/audio/loopDeArquivo';
+import { embaralharFaixas, envelopeDaVolta, proximoInicioDoLoop, SOBREPOSICAO_DO_LOOP, sorteioComSemente } from '../src/lib/audio/loopDeArquivo';
 
 describe('loop de arquivo', () => {
   it('a próxima volta entra antes do fim, na sobreposição', () => {
@@ -34,5 +34,18 @@ describe('embaralharFaixas', () => {
 
   it('com uma faixa só devolve ela mesma', () => {
     expect(embaralharFaixas(['a'], 'a')).toEqual(['a']);
+  });
+});
+
+describe('ordem sorteada pelo servidor', () => {
+  it('a mesma semente dá a mesma ordem em qualquer aparelho', () => {
+    const faixas = ['a', 'b', 'c', 'd', 'e'];
+    expect(embaralharFaixas(faixas, undefined, sorteioComSemente(42))).toEqual(embaralharFaixas(faixas, undefined, sorteioComSemente(42)));
+  });
+
+  it('sementes diferentes dão ordens diferentes', () => {
+    const faixas = ['a', 'b', 'c', 'd', 'e'];
+    const ordens = new Set([1, 2, 3, 4, 5, 6].map((n) => embaralharFaixas(faixas, undefined, sorteioComSemente(n)).join('')));
+    expect(ordens.size).toBeGreaterThan(1);
   });
 });

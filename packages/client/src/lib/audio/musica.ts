@@ -7,7 +7,7 @@ import {
   COMPASSOS_POR_VOLTA, ESTILOS, PASSOS_POR_COMPASSO, frequenciaDaNota, gerarVolta, segundosPorPasso,
   type Compasso, type EstacaoMusical, type Estilo, type NotaAgendada,
 } from './teoria';
-import { embaralharFaixas, envelopeDaVolta, proximoInicioDoLoop } from './loopDeArquivo';
+import { embaralharFaixas, envelopeDaVolta, proximoInicioDoLoop, sorteioComSemente } from './loopDeArquivo';
 
 const SEGUNDOS_DO_CROSSFADE = 2.5;
 /** Fade de entrada das músicas que chegam depois de um atraso. */
@@ -26,6 +26,7 @@ const ARQUIVOS_DE_MUSICA: Partial<Record<EstacaoMusical, { urls: string[]; ganho
 };
 /** Estações que ficam em silêncio se as gravações não carregarem (em vez de cair na trilha sintetizada). */
 const SEM_MUSICA: ReadonlySet<EstacaoMusical> = new Set(['camaru']);
+let sementeDesejada: number | null = null;
 /** A faixa que abriu a última entrada de cada estação de gravações, para a próxima abrir com outra. */
 const ultimaAbertura = new Map<EstacaoMusical, string>();
 const buffersDeArquivo = new Map<string, Promise<AudioBuffer>>();
@@ -302,7 +303,7 @@ function iniciarFaixa(ctx: AudioContext, trilha: EstacaoMusical): void {
   }
   const saida = criarSaidaDaFaixa(ctx, gravada.atraso ?? 0);
   if (!saida) return;
-  const urls = embaralharFaixas(gravada.urls, ultimaAbertura.get(trilha));
+  const urls = embaralharFaixas(gravada.urls, ultimaAbertura.get(trilha), sementeDesejada === null ? undefined : sorteioComSemente(sementeDesejada));
   ultimaAbertura.set(trilha, urls[0]!);
   const arquivo: NonNullable<Faixa['arquivo']> = {
     ganho: gravada.ganho,
@@ -369,8 +370,10 @@ function aplicar(): void {
 }
 
 /** A trilha segue a estação da mesa. Pedir a que já toca não faz nada. */
-export function tocarMusicaDaEstacao(estacao: Estacao): void {
+export function tocarMusicaDaEstacao(estacao: Estacao, semente?: number): void {
   desejada = estacao;
+  // A semente vem do servidor: todos os aparelhos sorteiam a mesma ordem de músicas.
+  sementeDesejada = semente ?? null;
   aplicar();
 }
 

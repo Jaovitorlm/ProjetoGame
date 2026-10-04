@@ -4,7 +4,7 @@ Atualizado em 02/10/2026.
 
 ## Camaru com 5 músicas (04/10/2026)
 
-As duas instrumentais do Don Carlos saíram; entraram as 5 de `assets/previas/Musica1..5.mp3`, copiadas para `public/musica/camaru-1..5.mp3`. A ordem é sorteada a cada vez que a estação entra (`embaralharFaixas`, testada) e a primeira nunca repete a anterior; as outras seguem em fade cruzado. Cair de novo no Camaru mantém tudo como está. O `ganho` continua 0,7: **volume ainda não ouvido, ajustar em `ARQUIVOS_DE_MUSICA`**. Para ouvir: `/teste-som.html` (botão "Camaru sorteado"). A `camaru-3` tem 11 MB, então a primeira carga é mais lenta.
+As duas instrumentais do Don Carlos saíram; entraram as 5 de `assets/previas/Musica1..5.mp3`, copiadas para `public/musica/camaru-1..5.mp3`. A ordem é sorteada a cada vez que a estação entra (`embaralharFaixas`, testada) e a primeira nunca repete a anterior; as outras seguem em fade cruzado. Cair de novo no Camaru mantém tudo como está. O `ganho` continua 0,7: **volume ainda não ouvido, ajustar em `ARQUIVOS_DE_MUSICA`**. Para ouvir: `/teste-som.html` (botão "Camaru sorteado"). A `camaru-3` tem 11 MB, então a primeira carga é mais lenta. **Ordem igual em todos os aparelhos:** o servidor sorteia `sementeMusica` quando a roleta muda a estação (vai no evento `roleta` e fica no estado) e cada cliente embaralha com `sorteioComSemente`; antes cada celular sorteava sozinho e tocava uma música diferente.
 
 ## Som no iPhone (04/10/2026)
 
