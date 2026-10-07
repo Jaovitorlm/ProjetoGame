@@ -257,13 +257,21 @@ export class GerenciadorSalas {
     return { ok: true, sala, jogador };
   }
 
-  trocarPeao(codigo: string, jogadorId: JogadorId, peao: unknown): Ack {
+  /** Troca o peão de quem pede ou, só o anfitrião, o de um bot (`botId`). */
+  trocarPeao(codigo: string, jogadorId: JogadorId, peao: unknown, botId?: unknown): Ack {
     const q = this.salaDoJogador(codigo, jogadorId);
     if (!q.ok) return q;
-    const { sala, jogador } = q;
+    const { sala } = q;
+    let jogador = q.jogador;
+    if (botId !== undefined && botId !== jogadorId) {
+      if (!jogador.anfitriao) return erro('Só quem criou a sala pode trocar o peão de um bot.');
+      const bot = sala.jogadores.find((j) => j.id === botId && j.bot);
+      if (!bot) return erro('Esse bot não está na sala.');
+      jogador = bot;
+    }
     if (sala.status !== 'lobby') return erro('Só dá para trocar de peão antes de a partida começar.');
     if (!peaoValido(peao)) return erro('Peão inválido.');
-    const dono = sala.jogadores.find((j) => j.peao === peao && j.id !== jogadorId);
+    const dono = sala.jogadores.find((j) => j.peao === peao && j.id !== jogador.id);
     if (dono) return erro(`Esse peão já foi escolhido por ${dono.nome}. Escolha outro.`);
     jogador.peao = peao;
     this.tocar(sala);

@@ -10,7 +10,6 @@
   // svelte-ignore state_referenced_locally
   let codigo = $state(salaUrl);
   let ocupado = $state(false);
-  let bots = $state(1);
   /** Partida guardada neste aparelho (a identidade fica salva mesmo depois de sair da partida). */
   let salva = $state(jogo.token ? jogo.salaSalva : null);
   let listaAberta = $state(false);
@@ -26,13 +25,6 @@
     if (!nomeOk) return jogo.aviso('Digite seu nome primeiro, uai.', 'erro');
     ocupado = true;
     await jogo.criarSala(nome.trim(), peao);
-    ocupado = false;
-  }
-
-  async function jogarSozinho() {
-    if (!nomeOk) return jogo.aviso('Digite seu nome primeiro, uai.', 'erro');
-    ocupado = true;
-    await jogo.jogarSozinho(nome.trim(), peao, bots);
     ocupado = false;
   }
 
@@ -90,17 +82,7 @@
   </section>
 
   <section class="cartao acoes">
-    <div class="linha solo">
-      <button class="btn verde" onclick={jogarSozinho} disabled={ocupado || !jogo.conectado}>🤖 Jogar sozinho</button>
-      <label class="contra">
-        <span class="rotulo">contra</span>
-        <select class="campo" bind:value={bots} aria-label="Quantidade de bots">
-          {#each [1, 2, 3, 4, 5] as n (n)}<option value={n}>{n} {n === 1 ? 'bot' : 'bots'}</option>{/each}
-        </select>
-      </label>
-    </div>
-    <p class="fraco centro">Os bots jogam sozinhos no servidor. Bom para testar sem um segundo aparelho.</p>
-    <div class="ou fraco">ou jogue com a turma</div>
+    <p class="fraco centro">Para jogar contra bots, crie a sala e adicione os bots no lobby.</p>
     <button class="btn primario largo" onclick={criar} disabled={ocupado || !jogo.conectado}>Criar sala</button>
     <div class="ou fraco">ou entre numa sala</div>
     <div class="linha">
@@ -184,9 +166,6 @@
     text-transform: uppercase;
   }
   .linha .btn { flex: 1; }
-  .solo { align-items: flex-end; }
-  .contra { display: flex; flex-direction: column; gap: 4px; flex: 0 0 120px; }
-  .contra .campo { min-height: 48px; padding: 8px 6px; font-size: 16px; }
   .centro { text-align: center; margin: 0; font-size: 14px; }
   .tela { text-decoration: none; }
 </style>

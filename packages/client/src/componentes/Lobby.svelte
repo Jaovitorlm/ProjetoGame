@@ -18,7 +18,10 @@
   const regras = $derived(sala.regras);
   const anfitriao = $derived(jogo.souAnfitriao);
   const eu = $derived(sala.jogadores.find((j) => j.id === jogo.meuId));
-  const peoesUsados = $derived(new Set(sala.jogadores.filter((j) => j.id !== jogo.meuId).map((j) => j.peao)));
+  /** Quem está escolhendo peão: eu (null) ou um bot (id), quando sou o anfitrião. */
+  let escolhendoPara = $state<string | null>(null);
+  const alvoDoPeao = $derived(sala.jogadores.find((j) => j.id === (escolhendoPara ?? jogo.meuId)));
+  const peoesUsados = $derived(new Set(sala.jogadores.filter((j) => j.id !== alvoDoPeao?.id).map((j) => j.peao)));
   const podeComecar = $derived(sala.jogadores.length >= 2);
   let escolhendoPeao = $state(false);
   let saindo = $state(false);
@@ -65,6 +68,7 @@
           {#if j.bot}
             <span class="status on">🤖 bot</span>
             {#if anfitriao}
+              <button class="btn pequeno fantasma" aria-label={`Trocar o peão de ${j.nome}`} onclick={() => { escolhendoPara = j.id; escolhendoPeao = true; }}>Peão</button>
               <button class="btn pequeno fantasma" aria-label={`Tirar ${j.nome} da sala`} onclick={() => jogo.removerBot(j.id)}>Tirar</button>
             {/if}
           {:else}
@@ -74,24 +78,25 @@
       {/each}
     </ul>
     {#if eu}
-      <button class="btn pequeno" onclick={() => (escolhendoPeao = !escolhendoPeao)}>
+      <button class="btn pequeno" onclick={() => { escolhendoPara = null; escolhendoPeao = !escolhendoPeao; }}>
         {escolhendoPeao ? 'Fechar' : 'Trocar meu peão'}
       </button>
-      {#if escolhendoPeao}
+    {/if}
+    {#if escolhendoPeao && alvoDoPeao}
+      {#if escolhendoPara}<p class="fraco">Peão de {alvoDoPeao.nome}:</p>{/if}
         <div class="peoes">
           {#each LISTA_PEOES as p (p)}
             <button
               class="peao"
-              class:escolhido={eu.peao === p}
+              class:escolhido={alvoDoPeao.peao === p}
               disabled={peoesUsados.has(p)}
-              onclick={() => { void jogo.trocarPeao(p); escolhendoPeao = false; }}
+              onclick={() => { void jogo.trocarPeao(p, escolhendoPara ?? undefined); escolhendoPeao = false; escolhendoPara = null; }}
             >
               <span>{PEOES[p].emoji}</span>
               <small>{PEOES[p].nome}</small>
             </button>
           {/each}
         </div>
-      {/if}
     {/if}
     {#if anfitriao && sala.jogadores.length < 6}
       <button class="btn pequeno" onclick={() => jogo.adicionarBot()}>🤖 Adicionar bot</button>

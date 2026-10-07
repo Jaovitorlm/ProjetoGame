@@ -5,7 +5,7 @@ import type { Orcamento } from './orcamento';
 
 export interface ContextoDoClima {
   orcamento: Orcamento;
-  /** Figuras de papelão do cenário (palco, boi, sabiá). */
+  /** Figuras de papelão do cenário (palco, boi, ônibus, estudante). */
   cenario: Modelos['cenario'];
   /** Figuras de papelão dos peões. */
   figuras: Modelos['figuras'];

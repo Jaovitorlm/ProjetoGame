@@ -36,7 +36,7 @@ export const JOGADORES: JogadorInicial[] = [
   { id: 'ana', nome: 'Ana', peao: 'periquito', cor: '#e4572e' },
   { id: 'beto', nome: 'Beto', peao: 'joao', cor: '#2e86de' },
   { id: 'caio', nome: 'Caio', peao: 'viola', cor: '#17b978' },
-  { id: 'duda', nome: 'Duda', peao: 'grande_otelo', cor: '#f4a83a' },
+  { id: 'duda', nome: 'Duda', peao: 'murillo', cor: '#f4a83a' },
 ];
 
 /** Regras "neutras" para testes: sem regras de 2 jogadores, salvo quando o teste liga. */

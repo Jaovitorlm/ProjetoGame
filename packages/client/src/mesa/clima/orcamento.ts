@@ -15,6 +15,8 @@ export interface Orcamento {
   /** Partículas de cada explosão de fogos. */
   fogos: number;
   matinhos: number;
+  /** Tempo seco: calangos andando pela terra. */
+  calangos: number;
   /** Tempo seco: árvores do cerrado e redemoinhos de poeira. */
   arvores: number;
   redemoinhos: number;
@@ -22,10 +24,9 @@ export interface Orcamento {
   peixes: number;
   bandeirinhas: number;
   estudantes: number;
-  /** Dia da UFU: folhas de caderno no ar, aviõezinhos, sabiás, nuvens e ícones escolares subindo das casas. */
+  /** Dia da UFU: folhas de caderno no ar, aviõezinhos, nuvens e ícones escolares subindo das casas. */
   papeis: number;
   avioes: number;
-  passaros: number;
   nuvens: number;
   icones: number;
   /** Dia normal: borboletas passeando e grãos de pólen no ar. */
@@ -60,8 +61,8 @@ export interface Orcamento {
   flashEClarao: boolean;
 }
 
-const BASE = { gotas: 700, poeira: 260, fogos: 90, matinhos: 30, arvores: 14, redemoinhos: 2, peixes: 9, bandeirinhas: 16, estudantes: 12,
-  papeis: 110, avioes: 5, passaros: 3, nuvens: 6, icones: 10, borboletas: 5, polen: 50,
+const BASE = { gotas: 700, poeira: 260, fogos: 90, matinhos: 30, calangos: 5, arvores: 14, redemoinhos: 2, peixes: 9, bandeirinhas: 16, estudantes: 12,
+  papeis: 110, avioes: 5, nuvens: 6, icones: 10, borboletas: 5, polen: 50,
   gotasRondon: 90, aneisRondon: 12, respingos: 20, pocas: 7, faiscas: 36,
   lampadas: 14, confete: 160, luzesMoveis: 4, fogosSimultaneos: 4, baloes: 12, feixes: 4, estrelas: 220, lanternas: 12, faiscasDeFesta: 40,
 };
@@ -78,6 +79,7 @@ export function orcamentoDeParticulas(e: EntradaDoOrcamento): Orcamento {
     poeira: contar(BASE.poeira, 20),
     fogos: contar(BASE.fogos, 12),
     matinhos: contar(BASE.matinhos, 6),
+    calangos: contar(BASE.calangos, 2),
     arvores: contar(BASE.arvores, 4),
     redemoinhos: contar(BASE.redemoinhos, 1),
     peixes: contar(BASE.peixes, 3),
@@ -85,7 +87,6 @@ export function orcamentoDeParticulas(e: EntradaDoOrcamento): Orcamento {
     estudantes: contar(BASE.estudantes, 4),
     papeis: contar(BASE.papeis, 14),
     avioes: contar(BASE.avioes, 2),
-    passaros: contar(BASE.passaros, 1),
     nuvens: contar(BASE.nuvens, 3),
     icones: contar(BASE.icones, 4),
     borboletas: contar(BASE.borboletas, 2),

@@ -52,22 +52,44 @@
     darDinheiro <= 0 && pedirDinheiro <= 0 && !darPosses.length && !pedirPosses.length && !darHabeas && !pedirHabeas,
   );
 
+  /** Proposta recebida que está sendo respondida com uma contraproposta (null = proposta nova). */
+  let contraDe = $state<string | null>(null);
+  const propostaContra = $derived(recebidas.find((p) => p.id === contraDe) ?? null);
+
+  function limparFormulario() {
+    contraDe = null;
+    darDinheiro = 0;
+    pedirDinheiro = 0;
+    darPosses = [];
+    pedirPosses = [];
+    darHabeas = 0;
+    pedirHabeas = 0;
+  }
+
+  /** Preenche o formulário com as condições da proposta recebida, invertidas: o que ela pede eu dou, e vice-versa. */
+  function contrapropor(p: PropostaTroca) {
+    contraDe = p.id;
+    para = p.de;
+    darDinheiro = p.pede.dinheiro;
+    darPosses = [...p.pede.posses];
+    darHabeas = p.pede.habeasCorpus;
+    pedirDinheiro = p.oferece.dinheiro;
+    pedirPosses = [...p.oferece.posses];
+    pedirHabeas = p.oferece.habeasCorpus;
+  }
+
   async function enviar() {
     if (!alvo) return;
-    const ok = await jogo.acao({
-      tipo: 'propor_troca',
-      para: alvo.id,
-      oferece: { dinheiro: Math.max(0, Math.floor(darDinheiro || 0)), posses: darPosses, habeasCorpus: darHabeas },
-      pede: { dinheiro: Math.max(0, Math.floor(pedirDinheiro || 0)), posses: pedirPosses, habeasCorpus: pedirHabeas },
-    });
+    const oferece = { dinheiro: Math.max(0, Math.floor(darDinheiro || 0)), posses: darPosses, habeasCorpus: darHabeas };
+    const pede = { dinheiro: Math.max(0, Math.floor(pedirDinheiro || 0)), posses: pedirPosses, habeasCorpus: pedirHabeas };
+    const ok = await jogo.acao(
+      propostaContra
+        ? { tipo: 'contrapropor_troca', id: propostaContra.id, oferece, pede }
+        : { tipo: 'propor_troca', para: alvo.id, oferece, pede },
+    );
     if (ok) {
-      jogo.aviso(`Proposta enviada para ${alvo.nome}.`, 'ok');
-      darDinheiro = 0;
-      pedirDinheiro = 0;
-      darPosses = [];
-      pedirPosses = [];
-      darHabeas = 0;
-      pedirHabeas = 0;
+      jogo.aviso(`${propostaContra ? 'Contraproposta' : 'Proposta'} enviada para ${alvo.nome}.`, 'ok');
+      limparFormulario();
     }
   }
 
@@ -88,6 +110,7 @@
             <button class="btn verde" disabled={jogo.enviando} onclick={() => responder(p, 'aceitar_troca')}>Aceitar</button>
             <button class="btn perigo" disabled={jogo.enviando} onclick={() => responder(p, 'recusar_troca')}>Recusar</button>
           </div>
+          <button class="btn" disabled={jogo.enviando} onclick={() => contrapropor(p)}>Fazer contraproposta</button>
         </div>
       {/each}
     {/if}
@@ -102,9 +125,9 @@
       {/each}
     {/if}
 
-    <h3>Nova proposta</h3>
+    <h3>{propostaContra ? 'Contraproposta' : 'Nova proposta'}</h3>
     <div class="jogadores">
-      {#each outros as j (j.id)}
+      {#each propostaContra ? outros.filter((j) => j.id === para) : outros as j (j.id)}
         <button class="btn pequeno" class:escolhido={para === j.id} style:--cor={j.cor} onclick={() => escolher(j.id)}>
           {PEOES[j.peao].emoji} {j.nome}
         </button>
@@ -154,7 +177,7 @@
         {/if}
       </div>
 
-      <button class="btn primario" disabled={jogo.enviando || vazia} onclick={enviar}>Enviar proposta</button>
+      <button class="btn primario" disabled={jogo.enviando || vazia} onclick={enviar}>{propostaContra ? 'Enviar contraproposta' : 'Enviar proposta'}</button>
     {/if}
   </div>
 </Painel>

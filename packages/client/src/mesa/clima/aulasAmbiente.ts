@@ -1,4 +1,4 @@
-// A vida do dia da UFU: sol e nuvens passando, folhas de caderno voando, aviõezinhos de papel, sabiás, ícones escolares
+// A vida do dia da UFU: sol e nuvens passando, folhas de caderno voando, aviõezinhos de papel, ícones escolares
 // subindo das casas afetadas e halos nelas. Tudo leve (pontos, sprites e uns poucos objetos), no mesmo espírito do Camaru.
 import {
   AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D,
@@ -183,33 +183,6 @@ export function criarAvioes(rec: Recursos, grupo: Group, quantos: number): Parte
         posicaoDoAviao(i, t, p);
         aviao.position.set(p.x, p.y, p.z);
         aviao.rotation.set(0, p.giro, p.rolagem, 'YXZ');
-      });
-    },
-  };
-}
-
-/** Sabiás voando em círculos sobre a mesa, batendo asa (ilustração do sabiá em papelão, de frente para a câmera). */
-export function criarPassaros(rec: Recursos, ctx: ContextoDoClima, grupo: Group, quantos: number): ParteDaAula {
-  const figura = ctx.cenario.passaro;
-  if (!figura) return { atualizar() {} };
-  const novo = fabricaDePapelao(rec, figura, 0.85);
-  const passaros: Object3D[] = [];
-  for (let i = 0; i < quantos; i++) {
-    const passaro = novo();
-    grupo.add(passaro);
-    passaros.push(passaro);
-  }
-  return {
-    atualizar(_dt, t) {
-      passaros.forEach((passaro, i) => {
-        const a = t * (0.22 + 0.04 * i) * (i % 2 ? -1 : 1) + i * 3.1;
-        const x = 4.2 * Math.cos(a);
-        const z = 3.6 * Math.sin(a);
-        passaro.position.set(x, 3 + 0.5 * Math.sin(t * 1.3 + i), z);
-        passaro.rotation.y = Math.atan2(ctx.camera.position.x - x, ctx.camera.position.z - z);
-        // Bater de asas: estica e achata no ritmo.
-        const asa = Math.sin(t * 13 + i);
-        passaro.scale.set(1 - 0.1 * asa, 1 + 0.14 * asa, 1);
       });
     },
   };

@@ -577,11 +577,12 @@ class Jogo {
     this.esquecerSala();
   }
 
-  async trocarPeao(peao: Peao): Promise<void> {
+  /** Troca o meu peão ou, sendo anfitrião, o de um bot (`bot`). */
+  async trocarPeao(peao: Peao, bot?: JogadorId): Promise<void> {
     if (this.demo) return this.avisoDemo();
-    const r = await this.pedir('trocar_peao', { peao });
+    const r = await this.pedir('trocar_peao', bot ? { peao, jogador: bot } : { peao });
     if (!r.ok) this.aviso(r.erro, 'erro');
-    else gravarLocal(CHAVES.peao, peao);
+    else if (!bot) gravarLocal(CHAVES.peao, peao);
   }
 
   async configurarRegras(regras: Partial<Regras>): Promise<void> {
@@ -607,13 +608,6 @@ class Jogo {
     if (this.demo) return this.avisoDemo();
     const r = await this.pedir('remover_bot', { jogador });
     if (!r.ok) this.aviso(r.erro, 'erro');
-  }
-
-  /** Atalho do modo solo: cria a sala, põe os bots e já começa a partida. */
-  async jogarSozinho(nome: string, peao: Peao, bots: number): Promise<void> {
-    if (!(await this.criarSala(nome, peao))) return;
-    for (let i = 0; i < bots; i++) if (!(await this.adicionarBot())) return;
-    await this.iniciarPartida();
   }
 
   async iniciarPartida(): Promise<void> {

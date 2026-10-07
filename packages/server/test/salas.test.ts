@@ -95,7 +95,7 @@ describe('lobby', () => {
     expect(g.entrarSala('ZZZZ', 'A', 'viola').ok).toBe(false);
     const a = g.criarSala('P1', 'periquito');
     if (!a.ok) throw new Error();
-    const peoes = ['alexandre_pires', 'grande_otelo', 'joao', 'victor_leo', 'viola'] as const;
+    const peoes = ['alexandre_pires', 'murillo', 'joao', 'thais', 'viola'] as const;
     peoes.forEach((p, i) => expect(g.entrarSala(a.sala.codigo, `P${i + 2}`, p).ok).toBe(true));
     const r = g.entrarSala(a.sala.codigo, 'P7', 'viola');
     expect(r.ok).toBe(false);
@@ -105,9 +105,9 @@ describe('lobby', () => {
   it('trocar peão respeita peões ocupados', () => {
     const { g, sala, segundo } = salaCom2();
     expect(g.trocarPeao(sala.codigo, segundo.id, 'joao').ok).toBe(false);
-    expect(g.trocarPeao(sala.codigo, segundo.id, 'grande_otelo').ok).toBe(true);
-    expect(segundo.peao).toBe('grande_otelo');
-    expect(g.trocarPeao(sala.codigo, segundo.id, 'grande_otelo').ok).toBe(true);
+    expect(g.trocarPeao(sala.codigo, segundo.id, 'murillo').ok).toBe(true);
+    expect(segundo.peao).toBe('murillo');
+    expect(g.trocarPeao(sala.codigo, segundo.id, 'murillo').ok).toBe(true);
   });
 
   it('só o anfitrião configura regras, com merge e validação de tipo', () => {

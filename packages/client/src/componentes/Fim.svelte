@@ -28,7 +28,8 @@
   {#if fundo !== 'vitoria'}<div class="trofeu">{euFali ? '👛' : '🏆'}</div>{/if}
   {#if vencedor}
     <h1>{venci ? 'Você venceu, sô!' : `${vencedor.nome} venceu!`}</h1>
-    <p class="peao">{PEOES[vencedor.peao].emoji} {PEOES[vencedor.peao].nome}</p>
+    <!-- O nome é o que o jogador escolheu, não o do peão. Quem não venceu já tem o nome no título. -->
+    <p class="peao">{PEOES[vencedor.peao].emoji}{venci ? ` ${vencedor.nome}` : ''}</p>
   {:else}
     <h1>Fim de jogo</h1>
   {/if}

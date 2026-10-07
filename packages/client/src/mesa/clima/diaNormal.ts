@@ -1,9 +1,9 @@
-// Dia normal: um descanso, mas com vida de leve (nada que mude regra): nuvens devagar, borboletas passeando, sabiás voando e pólen no ar.
+// Dia normal: um descanso, mas com vida de leve (nada que mude regra): nuvens devagar, borboletas passeando e pólen no ar.
 import {
   AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, Points, PointsMaterial,
 } from 'three';
 import { Recursos } from '../objetos';
-import { criarNuvens, criarPassaros, type ParteDaAula } from './aulasAmbiente';
+import { criarNuvens, type ParteDaAula } from './aulasAmbiente';
 import { criarCenarioVerde } from './cenarioVerde';
 import { avancarFlutuantes, sortearFlutuante, type ConfigDeFlutuantes } from './festa';
 import { texturaDoHalo } from './texturasClima';
@@ -125,7 +125,6 @@ export function criarDiaNormal(ctx: ContextoDoClima): EfeitoDeClima {
   const partes: ParteDaAula[] = [
     criarNuvens(rec, halo, grupo, Math.max(2, Math.round(orcamento.nuvens * 0.6))),
     criarBorboletas(rec, grupo, orcamento.borboletas),
-    criarPassaros(rec, ctx, grupo, orcamento.passaros),
     criarPolen(rec, ctx, grupo, orcamento.polen),
   ];
   return {

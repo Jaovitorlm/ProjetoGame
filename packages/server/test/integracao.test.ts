@@ -343,7 +343,7 @@ describe('partida pela rede (motor real)', () => {
     const s = await subir();
     const { a, b, codigo, idB } = await salaCom2(s);
     const c = await cliente(s);
-    const entrou = await c.emitWithAck('entrar_sala', { sala: codigo, nome: 'Caio', peao: 'grande_otelo' });
+    const entrou = await c.emitWithAck('entrar_sala', { sala: codigo, nome: 'Caio', peao: 'murillo' });
     expect(entrou.ok).toBe(true);
     const tela = await cliente(s);
     await tela.emitWithAck('tela_entrar', { sala: codigo });

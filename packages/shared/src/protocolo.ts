@@ -56,7 +56,7 @@ export interface ClienteParaServidor {
   /** Reconexão: obrigatório por causa do Safari. */
   resume: (dados: { sala: string; token: string }, ack: (r: Ack<{ jogador: JogadorId }>) => void) => void;
   sair_sala: (ack: (r: Ack) => void) => void;
-  trocar_peao: (dados: { peao: Peao }, ack: (r: Ack) => void) => void;
+  trocar_peao: (dados: { peao: Peao; jogador?: JogadorId }, ack: (r: Ack) => void) => void;
   configurar_regras: (dados: { regras: Partial<Regras> }, ack: (r: Ack) => void) => void;
   iniciar_partida: (ack: (r: Ack) => void) => void;
   /** Só o anfitrião, no lobby: põe um jogador controlado pelo servidor na sala. */

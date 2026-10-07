@@ -16,8 +16,6 @@ ARTE = RAIZ / 'packages' / 'client' / 'public' / 'arte'
 ARQUIVOS = {
     'periquito': 'periquito-referencia-v2.png',
     'alexandre_pires': 'alexandre-pires-referencia.png',
-    'grande_otelo': 'grande-otelo-referencia.png',
-    'victor_leo': 'victor-e-leo-referencia.png',
     'viola': 'viola-caipira-referencia.png',
 }
 # Caricaturas ja recortadas (PNG com transparencia, vindas do ChatGPT): usam o canal alfa em vez do fundo cinza.
@@ -27,6 +25,8 @@ ARQUIVOS_RECORTADOS = {
     'amiga_esquerda': 'amiga-esquerda-referencia.png',
     'amigo_centro': 'amigo-centro-referencia.png',
     'amigo_segundo': 'amigo-segundo-referencia.png',
+    'murillo': 'casal-homem-sem-fundo.png',
+    'thais': 'casal-mulher-sem-fundo.png',
 }
 LIMIAR_ALFA = 100
 CENARIO = {
@@ -39,8 +39,7 @@ CENARIO = {
 LADO_DE_TRABALHO = 700
 ALTURA_FINAL = 512
 TOLERANCIA_DO_FUNDO = 26
-# A dupla tem sombra no chao entre os dois: precisa de mais tolerancia para sair junto com o fundo.
-TOLERANCIA_POR_PEAO = {'victor_leo': 48}
+TOLERANCIA_POR_PEAO: dict[str, int] = {}
 CONTORNO = 7
 MARCA = (255, 0, 255)
 
@@ -102,8 +101,6 @@ def converter(itens: dict[str, str], origem: Path, saida: Path) -> None:
 
 def main() -> None:
     converter({**ARQUIVOS, **ARQUIVOS_RECORTADOS}, ORIGEM, ARTE / 'peoes')
-    # O sabia deixou de ser peao (03/10/2026), mas os passaros da Volta as aulas ainda usam a ilustracao.
-    converter({'passaro': 'sabia-referencia-v2.png'}, ORIGEM, ARTE / 'cenario')
     converter(CENARIO, ORIGEM_DO_CENARIO, ARTE / 'cenario')
 
 

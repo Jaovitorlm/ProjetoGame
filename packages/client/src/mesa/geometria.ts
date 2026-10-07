@@ -76,14 +76,15 @@ export function distribuirPeoes(jogadores: { id: JogadorId; pos: number; falido:
   return lugares;
 }
 
-const RAIO_ESPALHAR = 0.24;
+/** O papelão tem uns 0,45 de largura: o raio cresce com o número de peões para ninguém se sobrepor. */
+const raioDeEspalhar = (total: number): number => 0.3 + 0.03 * total;
 
 /** Posição (x, z) do peão na cena, já com o desvio de quem divide a casa. */
 export function posicaoDoPeao(lugar: LugarDoPeao): { x: number; z: number } {
   const { x, z } = poseDaCasa(lugar.pos);
   if (lugar.total === 1) return { x, z };
   const ang = (lugar.indice / lugar.total) * Math.PI * 2 + Math.PI / 4;
-  return { x: x + Math.cos(ang) * RAIO_ESPALHAR, z: z + Math.sin(ang) * RAIO_ESPALHAR };
+  return { x: x + Math.cos(ang) * raioDeEspalhar(lugar.total), z: z + Math.sin(ang) * raioDeEspalhar(lugar.total) };
 }
 
 /** Casa que contém o ponto (x, z) do tabuleiro, ou null se o ponto cai no centro ou fora. */

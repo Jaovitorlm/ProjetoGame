@@ -88,7 +88,7 @@ export function acoesDisponiveis(estado: EstadoJogo | EstadoPublico, jogador: Jo
   if (estado.jogadores.some((q, i) => i !== j && !q.falido)) acoes.push('propor_troca');
   if ('propostas' in estado) {
     if (estado.propostas.some((t) => t.para === p.id)) acoes.push('aceitar_troca');
-    if (estado.propostas.some((t) => t.para === p.id)) acoes.push('recusar_troca');
+    if (estado.propostas.some((t) => t.para === p.id)) acoes.push('recusar_troca', 'contrapropor_troca');
     if (estado.propostas.some((t) => t.de === p.id)) acoes.push('cancelar_troca');
   }
   return acoes;

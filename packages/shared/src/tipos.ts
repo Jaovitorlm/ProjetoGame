@@ -253,6 +253,8 @@ export type Acao =
   | { tipo: 'propor_troca'; para: JogadorId; oferece: OfertaTroca; pede: OfertaTroca }
   | { tipo: 'aceitar_troca'; id: string }
   | { tipo: 'recusar_troca'; id: string }
+  /** Troca a proposta recebida `id` por outra para quem a fez; `oferece` é o que quem contrapropõe entrega. */
+  | { tipo: 'contrapropor_troca'; id: string; oferece: OfertaTroca; pede: OfertaTroca }
   | { tipo: 'cancelar_troca'; id: string }
   | { tipo: 'encerrar_vez' }
   /** Concorda em encerrar a partida agora: vence o maior patrimônio. */

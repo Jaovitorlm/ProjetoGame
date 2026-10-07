@@ -1,16 +1,16 @@
-// Tempo seco: cerrado ressecado em volta da mesa (árvores tortas, matinhos murchos espalhados), poeira no ar e redemoinhos
-// de poeira passeando. A terra rachada vem do ambiente.
+// Tempo seco: cerrado ressecado em volta da mesa (árvores tortas, capim e arbustos secos espalhados, calangos andando),
+// poeira no ar e redemoinhos de poeira passeando. A terra rachada vem do ambiente.
 import { BufferAttribute, BufferGeometry, Group, Points, PointsMaterial, type Mesh } from 'three';
 import { criarCigarras } from '../../lib/som';
 import { LADO, PISO } from '../geometria';
-import { fabricaDePapelao } from '../modelos';
 import { Recursos } from '../objetos';
 import { fabricaDeArvoresSecas, plantar } from './arvoresSecas';
 import { espalhar } from './espalhar';
+import { criarCalangos } from './calangos';
+import { fabricaDeMatoSeco } from './matoSeco';
 import type { ContextoDoClima, EfeitoDeClima } from './tipos';
 
 const ALCANCE = 12;
-const ALTURA_DO_MATINHO = 0.7;
 const PARTICULAS_POR_REDEMOINHO = 80;
 const ALTURA_DO_REDEMOINHO = 2.4;
 
@@ -54,19 +54,19 @@ export function criarSeco(ctx: ContextoDoClima): EfeitoDeClima {
   geometria.setAttribute('position', atributo);
   grupo.add(new Points(geometria, rec.seguir(new PointsMaterial({ color: 0xe0a466, size: 0.09, transparent: true, opacity: 0.7 }))));
 
-  // Os matinhos são papelões espalhados pela mesa toda, sempre de frente para a câmera.
-  const matinhos: Mesh[] = [];
-  if (ctx.cenario.matinho) {
-    const novo = fabricaDePapelao(rec, ctx.cenario.matinho, ALTURA_DO_MATINHO);
-    espalhar(ctx.orcamento.matinhos, 6, 15, 0.9, 7, LADO / 2 + 0.7).forEach((p, i) => {
-      const m = novo();
-      m.position.set(p.x, PISO, p.z);
-      m.scale.setScalar(0.75 + p.tamanho * 0.7);
-      m.userData.fase = i * 1.7;
-      grupo.add(m);
-      matinhos.push(m);
-    });
-  }
+  // Capim e arbustos secos espalhados pela mesa toda: 3D de verdade, com um balanço leve no vento seco.
+  const matos: Mesh[] = [];
+  const novoMato = fabricaDeMatoSeco(rec);
+  espalhar(ctx.orcamento.matinhos, 6, 15, 0.9, 7, LADO / 2 + 0.7).forEach((p, i) => {
+    // Quase tudo é touceira de capim; de vez em quando, um arbustinho.
+    const m = novoMato(i % 4 === 3 ? 'arbusto' : 'capim', i);
+    m.position.set(p.x, PISO, p.z);
+    m.scale.setScalar(1 + p.tamanho * 0.8);
+    m.rotation.y = p.giro;
+    m.userData.fase = i * 1.7;
+    grupo.add(m);
+    matos.push(m);
+  });
 
   // Árvores do cerrado, mais longe do tabuleiro que os matinhos.
   const nova = fabricaDeArvoresSecas(rec);
@@ -87,6 +87,9 @@ export function criarSeco(ctx: ContextoDoClima): EfeitoDeClima {
     return { pos, attr, pontos };
   });
   const ponto: PontoDoRedemoinho = { x: 0, y: 0, z: 0 };
+
+  const calangos = criarCalangos(rec, ctx.orcamento.calangos);
+  grupo.add(calangos.grupo);
 
   const cigarras = criarCigarras();
 
@@ -110,12 +113,8 @@ export function criarSeco(ctx: ContextoDoClima): EfeitoDeClima {
         }
         r.attr.needsUpdate = true;
       });
-      const { x, z } = ctx.camera.position;
-      for (const m of matinhos) {
-        m.rotation.y = Math.atan2(x - m.position.x, z - m.position.z);
-        // Balança de leve no vento seco.
-        m.rotation.z = Math.sin(t * 1.6 + (m.userData.fase as number)) * 0.05;
-      }
+      for (const m of matos) m.rotation.z = Math.sin(t * 1.6 + (m.userData.fase as number)) * 0.04;
+      calangos.atualizar(dt, t);
     },
     definirIntensidade(intensidade) {
       cigarras?.intensidade(intensidade);

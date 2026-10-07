@@ -262,7 +262,7 @@ export function ligarRede(io: Io, g: GerenciadorSalas, opcoes: { cronometro?: bo
         const q = quem(socket);
         if ('erro' in q) return responder({ ok: false, erro: q.erro });
         await g.executar(q.sala.codigo, () => {
-          const r = g.trocarPeao(q.sala.codigo, q.jogador.id, dados?.peao);
+          const r = g.trocarPeao(q.sala.codigo, q.jogador.id, dados?.peao, dados?.jogador);
           responder(r);
           if (r.ok) emitirSala(q.sala);
         });

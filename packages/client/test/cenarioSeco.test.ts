@@ -8,6 +8,8 @@ import { LADO_DA_AREA_ONDULADA, LARGURA_DA_FRENTE, VELOCIDADE_DA_ENCHENTE, altur
 import { origemDaEnchente, posicaoDaGota } from '../src/mesa/clima/escorrimento';
 import { espalhar } from '../src/mesa/clima/espalhar';
 import { centroDoRedemoinho, pontoDoRedemoinho } from '../src/mesa/clima/seco';
+import { caminhoLivre, criarCalangos, escolherDestino, pontoLivre } from '../src/mesa/clima/calangos';
+import { fabricaDeMatoSeco } from '../src/mesa/clima/matoSeco';
 
 describe('espalhar', () => {
   const pontos = espalhar(30, 6, 15, 0.9, 7, LADO / 2 + 0.7);
@@ -133,6 +135,54 @@ describe('cenário verde', () => {
     for (const m of grupo.children) expect(Math.max(Math.abs(m.position.x), Math.abs(m.position.z))).toBeGreaterThanOrEqual(LADO / 2);
     // Muitas cópias compartilham poucas geometrias: nada de uma geometria por árvore.
     expect(new Set(grupo.children.map((m) => (m as Mesh).geometry)).size).toBeLessThanOrEqual(8);
+    rec.dispose();
+  });
+});
+
+describe('calangos', () => {
+  it('só escolhem destino fora do tabuleiro, dentro da área e com caminho livre', () => {
+    let semente = 1;
+    const sorteio = () => ((semente = (semente * 16807) % 2147483647) / 2147483647);
+    const d = { x: 0, z: 0 };
+    for (let i = 0; i < 200; i++) {
+      const x = 8 + sorteio() * 2;
+      const z = (sorteio() - 0.5) * 10;
+      escolherDestino(x, z, 4, sorteio, d);
+      expect(pontoLivre(d.x, d.z) || (d.x === x && d.z === z)).toBe(true);
+      expect(caminhoLivre(x, z, d.x, d.z)).toBe(true);
+    }
+  });
+
+  it('o tabuleiro e o miolo bloqueiam o caminho', () => {
+    expect(pontoLivre(0, 0)).toBe(false);
+    expect(pontoLivre(LADO / 2, 0)).toBe(false);
+    expect(pontoLivre(9, 0)).toBe(true);
+    expect(caminhoLivre(9, 0, -9, 0)).toBe(false);
+  });
+
+  it('criam os calangos pedidos, todos em ponto livre, e se movem sem estourar', () => {
+    const rec = new Recursos();
+    const c = criarCalangos(rec, 4);
+    expect(c.grupo.children).toHaveLength(4);
+    for (const filho of c.grupo.children) expect(pontoLivre(filho.position.x, filho.position.z) || filho.position.x === 0).toBe(true);
+    for (let i = 0; i < 600; i++) c.atualizar(1 / 30, i / 30);
+    for (const filho of c.grupo.children) {
+      expect(Number.isFinite(filho.position.x)).toBe(true);
+      expect(Math.max(Math.abs(filho.position.x), Math.abs(filho.position.z))).toBeGreaterThanOrEqual(LADO / 2);
+    }
+    rec.dispose();
+  });
+});
+
+describe('mato seco', () => {
+  it('cada variante é uma malha com cor por vértice e as touceiras dividem geometria', () => {
+    const rec = new Recursos();
+    const novo = fabricaDeMatoSeco(rec);
+    const a = novo('capim', 0);
+    const b = novo('capim', 4);
+    expect(a.geometry).toBe(b.geometry);
+    expect(a.geometry.getAttribute('color').count).toBe(a.geometry.getAttribute('position').count);
+    expect(novo('arbusto', 1).geometry.getAttribute('position').count).toBeGreaterThan(0);
     rec.dispose();
   });
 });

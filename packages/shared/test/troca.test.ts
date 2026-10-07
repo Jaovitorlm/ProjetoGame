@@ -87,4 +87,19 @@ describe('negociação', () => {
     expect(eventosDo(r.ev, 'troca_recusada')).toHaveLength(1);
     expect(ok(s, { tipo: 'cancelar_troca', jogador: 'ana', id }).s.propostas).toHaveLength(0);
   });
+
+  it('contraproposta troca a original por uma nova de volta ao autor (só o destinatário faz)', () => {
+    const s = ok(base(), { tipo: 'propor_troca', jogador: 'ana', para: 'beto', oferece: oferta({ posses: [6] }), pede: oferta({ posses: [12] }) }).s;
+    const id = s.propostas[0].id;
+    const contra = { oferece: oferta({ posses: [12] }), pede: oferta({ posses: [6], dinheiro: 50 }) };
+    expect(erro(s, { tipo: 'contrapropor_troca', jogador: 'ana', id, ...contra })).toMatch(/Só quem recebeu/);
+    expect(erro(s, { tipo: 'contrapropor_troca', jogador: 'beto', id, oferece: oferta({}), pede: oferta({}) })).toMatch(/vazia/);
+
+    const r = ok(s, { tipo: 'contrapropor_troca', jogador: 'beto', id, ...contra });
+    expect(r.s.propostas).toHaveLength(1);
+    expect(r.s.propostas[0]).toMatchObject({ de: 'beto', para: 'ana', ...contra });
+    expect(r.s.propostas[0].id).not.toBe(id);
+    expect(eventosDo(r.ev, 'troca_proposta')).toHaveLength(1);
+    expect(eventosDo(r.ev, 'troca_recusada')[0].id).toBe(id);
+  });
 });

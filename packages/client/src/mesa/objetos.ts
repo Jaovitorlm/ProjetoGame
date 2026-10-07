@@ -104,17 +104,6 @@ const CONSTRUTORES: Record<Peao, (rec: Recursos, g: Group) => void> = {
     parte(g, rec.geo(new TorusGeometry(0.17, 0.025, 8, 20)), rec.material(0x2b2f36), 0, 0.68, 0, (m) => (m.rotation.x = Math.PI / 2));
     parte(g, rec.geo(new SphereGeometry(0.1, 14, 10)), rec.material(0xe4572e), 0, 0.1, 0.18, (m) => m.scale.set(1.4, 0.7, 1));
   },
-  grande_otelo(rec, g) {
-    boneco(rec, g, 0x3a3f4a, 0x6b4630);
-    const chapeu = rec.material(0x16161a);
-    parte(g, rec.geo(new CylinderGeometry(0.2, 0.2, 0.035, 20)), chapeu, 0, 0.84, 0);
-    parte(g, rec.geo(new CylinderGeometry(0.12, 0.13, 0.2, 20)), chapeu, 0, 0.95, 0);
-    parte(g, rec.geo(new CylinderGeometry(0.133, 0.133, 0.04, 20)), rec.material(0xe5484d), 0, 0.89, 0);
-  },
-  victor_leo(rec, g) {
-    boneco(rec, g, 0x2e86de, 0xd9a47a, -0.14, 0.78);
-    boneco(rec, g, 0xf08a24, 0xc08a62, 0.14, 0.78);
-  },
   viola(rec, g) {
     const madeira = rec.material(0xb5651d);
     const escura = rec.material(0x3b2412);
@@ -129,6 +118,8 @@ const CONSTRUTORES: Record<Peao, (rec: Recursos, g: Group) => void> = {
   amiga_esquerda(rec, g) { boneco(rec, g, 0xf4f4f4, 0xc99a74); },
   amigo_centro(rec, g) { boneco(rec, g, 0xf4f4f4, 0xcf9d78); },
   amigo_segundo(rec, g) { boneco(rec, g, 0x1b1b1f, 0xe3b08c); },
+  murillo(rec, g) { boneco(rec, g, 0x3a3f4a, 0xe3b08c); },
+  thais(rec, g) { boneco(rec, g, 0xe4572e, 0xe3b08c); },
 };
 
 /** Peão: base na cor do jogador e o personagem em papelão (a ilustração em pé); sem a imagem, um boneco provisório de formas simples. */

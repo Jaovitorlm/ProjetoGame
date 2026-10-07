@@ -26,8 +26,8 @@ export interface Figura {
 }
 
 /** Figuras de papelão do cenário das estações (o palco e o boi do Camaru). */
-export type PecaDoCenario = 'palco' | 'boi' | 'onibus' | 'estudante' | 'matinho' | 'passaro';
-const PECAS_DO_CENARIO: readonly PecaDoCenario[] = ['palco', 'boi', 'onibus', 'estudante', 'matinho', 'passaro'];
+export type PecaDoCenario = 'palco' | 'boi' | 'onibus' | 'estudante';
+const PECAS_DO_CENARIO: readonly PecaDoCenario[] = ['palco', 'boi', 'onibus', 'estudante'];
 
 export interface Modelos {
   figuras: Partial<Record<Peao, Figura>>;

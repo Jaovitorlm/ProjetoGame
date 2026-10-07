@@ -21,7 +21,7 @@ export function montarDemo(cenario: string): PacoteDemo {
   const c = cenario as CenarioDemo;
   const jogadores = [
     { id: 'j1', nome: 'João', peao: 'periquito' as const, cor: '#e4572e', dinheiro: 1240, pos: 6, naCadeia: false, tentativasCadeia: 0, perderVezes: 0, duplasSeguidas: 0, incorporadoraUsada: false, falido: false },
-    { id: 'j2', nome: 'Ana', peao: 'victor_leo' as const, cor: '#2e86de', dinheiro: 980, pos: 27, naCadeia: false, tentativasCadeia: 0, perderVezes: 0, duplasSeguidas: 0, incorporadoraUsada: false, falido: false },
+    { id: 'j2', nome: 'Ana', peao: 'thais' as const, cor: '#2e86de', dinheiro: 980, pos: 27, naCadeia: false, tentativasCadeia: 0, perderVezes: 0, duplasSeguidas: 0, incorporadoraUsada: false, falido: false },
   ];
   const posses: Record<number, Posse> = {};
   for (const casa of TABULEIRO) {
@@ -98,7 +98,7 @@ export function montarDemo(cenario: string): PacoteDemo {
     status: c === 'lobby' ? 'lobby' : c === 'fim' ? 'fim' : 'jogo',
     jogadores: [
       { id: 'j1', nome: 'João', peao: 'periquito', cor: '#e4572e', conectado: true, anfitriao: true },
-      { id: 'j2', nome: 'Ana', peao: 'victor_leo', cor: '#2e86de', conectado: c !== 'outro', anfitriao: false },
+      { id: 'j2', nome: 'Ana', peao: 'thais', cor: '#2e86de', conectado: c !== 'outro', anfitriao: false },
     ],
     regras: { ...REGRAS_PADRAO },
     telaPrincipalAtiva: c === 'controle',

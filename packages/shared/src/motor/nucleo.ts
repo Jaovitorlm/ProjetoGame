@@ -208,6 +208,8 @@ function despachar(x: Exec, acao: AcaoJogador | AcaoSistema): void | typeof SEM_
       return aceitarTroca(x, j, acao.id);
     case 'recusar_troca':
       return recusarTroca(x, j, acao.id);
+    case 'contrapropor_troca':
+      return contraproporTroca(x, j, acao.id, acao.oferece, acao.pede);
     case 'cancelar_troca':
       return cancelarTroca(x, j, acao.id);
     case 'encerrar_vez':
@@ -958,6 +960,16 @@ function recusarTroca(x: Exec, j: number, id: string): void {
   x.s.propostas = x.s.propostas.filter((q) => q.id !== id);
   x.ev.push({ tipo: 'troca_recusada', id });
   log(x, `${p.nome} recusou a proposta de ${nomeJogador(x.s, t.de)}.`);
+}
+
+/** Responde a uma proposta com outra: a original sai de cena e quem propôs recebe a contraproposta. */
+function contraproporTroca(x: Exec, j: number, id: string, oferece: OfertaTroca, pede: OfertaTroca): void {
+  const t = acharProposta(x, id);
+  const p = x.s.jogadores[j];
+  if (t.para !== p.id) falha('Só quem recebeu a proposta pode fazer uma contraproposta.');
+  proporTroca(x, j, t.de, oferece, pede);
+  x.s.propostas = x.s.propostas.filter((q) => q.id !== id);
+  x.ev.push({ tipo: 'troca_recusada', id });
 }
 
 function cancelarTroca(x: Exec, j: number, id: string): void {
