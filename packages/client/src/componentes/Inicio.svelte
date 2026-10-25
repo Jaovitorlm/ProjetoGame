@@ -99,16 +99,11 @@
       />
       <button class="btn verde" onclick={entrar} disabled={ocupado || !jogo.conectado || !codigoOk}>Entrar na sala</button>
     </div>
-    {#if codigoOk}
-      <a class="btn fantasma largo" href={`/tela?sala=${codigo.trim().toUpperCase()}`}>📺 Abrir a sala {codigo.trim().toUpperCase()} como tela principal</a>
-      <p class="fraco centro">Partida já começou? Retome pelo aparelho que jogou ou abra como tela principal.</p>
-    {/if}
     {#if !jogo.conectado}
       <p class="fraco centro">Conectando ao servidor...</p>
     {/if}
   </section>
 
-  <a class="btn fantasma largo tela" href="/tela">📺 Usar como tela principal</a>
   <button class="btn fantasma largo" onclick={() => (listaAberta = true)} disabled={!jogo.conectado}>📋 Partidas abertas</button>
 </main>
 
@@ -167,5 +162,4 @@
   }
   .linha .btn { flex: 1; }
   .centro { text-align: center; margin: 0; font-size: 14px; }
-  .tela { text-decoration: none; }
 </style>

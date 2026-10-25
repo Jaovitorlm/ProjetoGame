@@ -19,7 +19,6 @@
   const sala = $derived(jogo.sala!);
   const pub = $derived(jogo.publico);
   const endereco = $derived(sala.url);
-  const enderecoTela = $derived(`${location.origin}/tela?sala=${sala.codigo}`);
   const pedidos = $derived(pub?.encerrarPedidos ?? []);
   const euPedi = $derived(!!jogo.meuId && pedidos.includes(jogo.meuId));
   const ativos = $derived(pub?.jogadores.filter((j) => !j.falido).length ?? 0);
@@ -65,18 +64,6 @@
     <div class="linha">
       <button class="btn pequeno" onclick={() => copiar('codigo', sala.codigo)}>{copiado === 'codigo' ? '✓ Copiado' : '📋 Copiar código'}</button>
       <button class="btn pequeno" onclick={() => copiar('link', endereco)}>{copiado === 'link' ? '✓ Copiado' : '🔗 Copiar link'}</button>
-    </div>
-  </section>
-
-  <section class="bloco">
-    <h3>📺 Tela principal</h3>
-    <p class="explica">
-      Abra o endereço abaixo num PC, TV ou tablet: o tabuleiro fica grande lá e os celulares viram controle. Pode abrir e fechar quando quiser.
-    </p>
-    <p class="endereco">{enderecoTela}</p>
-    <div class="linha">
-      <a class="btn pequeno primario" href={enderecoTela} target="_blank" rel="noopener">Usar este aparelho como tela principal</a>
-      <button class="btn pequeno" onclick={() => copiar('tela', enderecoTela)}>{copiado === 'tela' ? '✓ Copiado' : '🔗 Copiar link da tela'}</button>
     </div>
   </section>
 
@@ -157,6 +144,5 @@
   .opcoes :global(.btn[aria-pressed='true']) { border-color: var(--sol); }
   .volume { display: grid; grid-template-columns: 6.5em 1fr; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; }
   .volume input { width: 100%; accent-color: var(--sol); min-height: 32px; }
-  .linha a { text-decoration: none; }
   .largo { width: 100%; }
 </style>
