@@ -6,7 +6,8 @@ services:
     runtime: node
     plan: free
     region: virginia
-    buildCommand: npm install -g pnpm@12.8.1 && pnpm install --frozen-lockfile && pnpm --filter @bi/client build
+    # O pnpm roda pelo npx: o Render não deixa instalar pacote global (sistema de arquivos só de leitura).
+    buildCommand: npx --yes pnpm@12.8.1 install --frozen-lockfile && npx --yes pnpm@12.8.1 --filter @bi/client build
     startCommand: cd packages/server && node --import tsx src/index.ts
     healthCheckPath: /api/saude
     envVars:
