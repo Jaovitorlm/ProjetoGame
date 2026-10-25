@@ -17,7 +17,8 @@ Este arquivo é a especificação do jogo: tudo que já foi decidido está aqui.
   - **Sem tela principal:** cada celular mostra ao mesmo tempo o tabuleiro (igual para todos) e o painel privado do jogador (dinheiro, propriedades, cartas guardadas, missões).
   - **Com tela principal:** um PC, notebook, TV com navegador ou tablet entra na sala como "Tela principal" e mostra o tabuleiro grande, com todas as animações. Aí os celulares viram só controle: mostram o painel privado e os botões de ação, sem o tabuleiro.
   - Se a tela principal desconectar ou for fechada no meio da partida, os celulares voltam a mostrar o tabuleiro automaticamente. Se ela voltar, os celulares voltam para o modo controle.
-- **Um servidor Node.js** roda no PC (Windows) da casa (o caso principal), ou no celular Android, ou na internet. Os celulares entram pelo navegador, no mesmo Wi-Fi, por um endereço tipo `http://192.168.x.x:3000` ou por QR code.
+- **Um servidor Node.js** roda no PC (Windows) da casa, ou no celular Android, ou na internet. Em casa, os celulares entram pelo navegador, no mesmo Wi-Fi, por um endereço tipo `http://192.168.x.x:3000` ou por QR code.
+- **Online, sem o PC (decidido em 25/10/2026):** o jogo também fica no ar em `https://uaipoly.onrender.com` (Render grátis, dorme depois de 15 min sem uso e leva ~1 min para acordar), com as partidas salvas no Upstash Redis grátis e entrada protegida por senha (`SENHA_DO_JOGO`). Tudo grátis por enquanto; se virar produto, dá para pagar o Render (sem espera) ou migrar para a Cloudflare (Durable Objects). Domínio próprio fica para depois (`uaipoly.com.br`, R$ 40 por ano). Passo a passo em `docs/ONLINE.md`.
 - **Aparelhos reais dos jogadores:**
   - Samsung Galaxy S26 Ultra (Android, Chrome). Também pode ser o servidor, via Termux, usando o roteador do próprio celular quando não houver Wi-Fi.
   - iPhone (Safari). Só joga, não é servidor.
@@ -32,7 +33,7 @@ Este arquivo é a especificação do jogo: tudo que já foi decidido está aqui.
 - **Sorteios no servidor:** dados, cartas e roleta das estações são sorteados no servidor com `crypto.randomInt`. As animações nos celulares só mostram o resultado já decidido, todas sincronizadas.
 - **Reconexão:** a identidade do jogador é um token próprio salvo no `localStorage`, não o `socket.id`. Ao voltar, o celular envia `resume { gameId, token }` e recebe o estado completo. Isso é obrigatório por causa do Safari, que derruba a conexão quando a tela bloqueia ou quando o app troca. A recuperação nativa do Socket.IO não basta (falha às vezes e não sobrevive a reinício do servidor).
 - **Tela principal (opcional):** é um terceiro tipo de cliente, além de jogador. Entra pelo endereço `/tela` (ou por um botão "Usar como tela principal" na página inicial), escolhe a sala e recebe só o estado público, nunca o privado de ninguém. O servidor mantém na sala um indicador `telaPrincipalAtiva` e avisa os celulares quando ele muda, para trocarem entre modo completo e modo controle. A tela principal não joga, não tem token de jogador e pode ser aberta ou fechada a qualquer momento sem afetar a partida. Pode haver mais de uma (por exemplo, TV da sala e notebook).
-- **Salvamento:** o estado da partida é salvo em JSON no disco a cada ação, e a partida pode ser retomada depois de um reinício.
+- **Salvamento:** o estado da partida é salvo em JSON a cada ação (no disco em casa; no Upstash quando online, porque o disco do Render grátis é apagado), e a partida pode ser retomada depois de um reinício.
 - **Salas:** código de 4 letras e QR code com `http://<IP-da-rede>:3000/?sala=ABCD`. O servidor escuta em `0.0.0.0`.
 - **Lógica separada da comunicação:** o motor de regras é uma função pura `aplicarAcao(estado, acao, ctx) -> { estado, eventos }` em TypeScript, sem rede e sem tela, testada isoladamente. Assim o mesmo jogo roda no PC, no Termux, na nuvem ou até num modo P2P futuro sem reescrever as regras.
 
@@ -340,7 +341,7 @@ Ordem obrigatória: primeiro um jogo completo e feio que o casal consegue jogar 
 8. **Arte final:** substituir a arte provisória pelos modelos do Tripo e pelas ilustrações de IA (prompts, compressão dos GLB, texturas WebP).
 9. **Som e acabamento:** sons, vibração no Android, aviso visual de vez, tutorial curto, PWA, desempenho.
 10. **Testes e balanceamento:** partidas reais, simulador, testar tela bloqueada no iPhone, Wi-Fi caindo, servidor reiniciando.
-11. **Distribuição:** PC (principal); S26 com Termux; online no Render (grátis desliga após 15 min sem uso e leva ~1 min para voltar; US$ 7/mês sempre ligado); lojas opcionais via Capacitor (Google Play US$ 25 uma vez; Apple US$ 99/ano).
+11. **Distribuição:** PC; online no Render grátis com Upstash (preparado em 25/10/2026, ver `docs/ONLINE.md`); S26 com Termux; lojas opcionais via Capacitor (Google Play US$ 25 uma vez; Apple US$ 99/ano).
 
 ## Formato de dados sugerido
 
@@ -365,7 +366,7 @@ Tipos de casa: `inicio`, `propriedade`, `transporte`, `servico`, `sorte_reves`, 
 - Arte 100% original.
 - Trocar marcas reais por paródias: CEMIG, Algar ("CTBÉ"), DMAE, Gasmig ("Gasmigão"), Praia Clube ("Clube da Praia sem Mar"), Uberlândia Esporte ("Verdão F.C.").
 - Pedir autorização de imagem das pessoas reais usadas como peões ou trocar por personagens inventados.
-- Hospedar com HTTPS.
+- Hospedar com HTTPS (o Render já dá HTTPS).
 
 ## Pendências de verificação
 

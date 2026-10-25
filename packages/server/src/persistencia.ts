@@ -1,5 +1,5 @@
-// Salvamento das salas em JSON no disco, com escrita atômica (arquivo temporário + rename).
-import { promises as fs, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+// Salvamento das salas em JSON: no disco (PC, Termux) ou no Upstash Redis (servidor online, cujo disco é apagado ao dormir).
+import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LISTA_PEOES, REGRAS_PADRAO, type Peao } from '@bi/shared';
@@ -12,7 +12,126 @@ export function pastaSavesPadrao(): string {
   return process.env.SAVES_DIR?.trim() || path.resolve(AQUI, '../../../saves');
 }
 
+/** Onde as salas ficam guardadas. Recebe só códigos já validados. */
+export interface Armazem {
+  /** Para mostrar no terminal ao subir o servidor. */
+  readonly descricao: string;
+  gravar(codigo: string, conteudo: string): Promise<void>;
+  apagar(codigo: string): Promise<void>;
+  lerTodas(): Promise<{ codigo: string; conteudo: string }[]>;
+}
+
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Um arquivo `<CODIGO>.json` por sala, com escrita atômica (arquivo temporário + rename). */
+export class ArmazemEmDisco implements Armazem {
+  constructor(readonly pasta: string = pastaSavesPadrao()) {}
+
+  get descricao(): string {
+    return this.pasta;
+  }
+
+  private arquivo(codigo: string): string {
+    return path.join(this.pasta, `${codigo}.json`);
+  }
+
+  async gravar(codigo: string, conteudo: string): Promise<void> {
+    const destino = this.arquivo(codigo);
+    await fs.mkdir(this.pasta, { recursive: true });
+    const temp = `${destino}.${process.pid}.tmp`;
+    await fs.writeFile(temp, conteudo, 'utf8');
+    // No Windows o rename pode falhar por alguns milissegundos se o antivírus estiver lendo o arquivo.
+    for (let tentativa = 0; ; tentativa++) {
+      try {
+        await fs.rename(temp, destino);
+        return;
+      } catch (e) {
+        const codigoErro = (e as NodeJS.ErrnoException).code;
+        if (tentativa < 5 && (codigoErro === 'EPERM' || codigoErro === 'EBUSY' || codigoErro === 'EACCES')) {
+          await espera(50 * (tentativa + 1));
+          continue;
+        }
+        await fs.rm(temp, { force: true }).catch(() => {});
+        throw e;
+      }
+    }
+  }
+
+  async apagar(codigo: string): Promise<void> {
+    await fs.rm(this.arquivo(codigo), { force: true });
+  }
+
+  async lerTodas(): Promise<{ codigo: string; conteudo: string }[]> {
+    await fs.mkdir(this.pasta, { recursive: true });
+    const lidas: { codigo: string; conteudo: string }[] = [];
+    for (const nome of await fs.readdir(this.pasta)) {
+      if (!nome.endsWith('.json')) continue;
+      const codigo = nome.slice(0, -'.json'.length);
+      if (!codigoValido(codigo)) continue;
+      lidas.push({ codigo, conteudo: await fs.readFile(path.join(this.pasta, nome), 'utf8') });
+    }
+    return lidas;
+  }
+}
+
+/** Todas as salas num único hash do Upstash Redis, pela API REST (sem pacote extra). */
+export class ArmazemUpstash implements Armazem {
+  static readonly CHAVE = 'bi:salas';
+
+  constructor(
+    private readonly url: string,
+    private readonly token: string,
+    private readonly buscar: typeof fetch = fetch,
+  ) {}
+
+  get descricao(): string {
+    return `Upstash (${new URL(this.url).hostname})`;
+  }
+
+  private async comando(...partes: string[]): Promise<unknown> {
+    const resposta = await this.buscar(this.url, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${this.token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(partes),
+    });
+    const corpo = (await resposta.json().catch(() => ({}))) as { result?: unknown; error?: string };
+    if (!resposta.ok || corpo.error) {
+      throw new Error(`Upstash respondeu ${resposta.status}: ${corpo.error ?? 'sem detalhe'}`);
+    }
+    return corpo.result;
+  }
+
+  async gravar(codigo: string, conteudo: string): Promise<void> {
+    await this.comando('HSET', ArmazemUpstash.CHAVE, codigo, conteudo);
+  }
+
+  async apagar(codigo: string): Promise<void> {
+    await this.comando('HDEL', ArmazemUpstash.CHAVE, codigo);
+  }
+
+  async lerTodas(): Promise<{ codigo: string; conteudo: string }[]> {
+    // HGETALL devolve uma lista achatada: [campo1, valor1, campo2, valor2, ...].
+    const lista = await this.comando('HGETALL', ArmazemUpstash.CHAVE);
+    if (!Array.isArray(lista)) return [];
+    const lidas: { codigo: string; conteudo: string }[] = [];
+    for (let i = 0; i + 1 < lista.length; i += 2) {
+      const codigo = lista[i];
+      const conteudo = lista[i + 1];
+      if (typeof codigo === 'string' && typeof conteudo === 'string' && codigoValido(codigo)) {
+        lidas.push({ codigo, conteudo });
+      }
+    }
+    return lidas;
+  }
+}
+
+/** Upstash quando as duas variáveis de ambiente existem (servidor online); senão, a pasta de saves. */
+export function armazemPadrao(): Armazem {
+  const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  if (url && token) return new ArmazemUpstash(url, token);
+  return new ArmazemEmDisco();
+}
 
 export class Persistencia {
   /** Uma fila por sala: as escritas da mesma sala nunca se sobrepõem. */
@@ -20,24 +139,23 @@ export class Persistencia {
   /** Último conteúdo pedido por sala (escritas em sequência só gravam o mais novo). */
   private pendentes = new Map<string, string | null>();
 
-  constructor(readonly pasta: string = pastaSavesPadrao()) {}
+  constructor(readonly armazem: Armazem = armazemPadrao()) {}
 
-  /** O código vira nome de arquivo: só 4 letras maiúsculas, para nunca escrever fora da pasta de saves. */
-  private arquivo(codigo: string): string {
+  /** O código vira nome de arquivo ou campo do Redis: só 4 letras maiúsculas, para nunca escrever fora do lugar. */
+  private conferir(codigo: string): void {
     if (!codigoValido(codigo)) throw new Error(`Código de sala inválido para salvar: ${JSON.stringify(codigo)}`);
-    return path.join(this.pasta, `${codigo}.json`);
   }
 
-  /** Agenda o salvamento. Devolve uma promessa que resolve quando o disco estiver atualizado. */
+  /** Agenda o salvamento. Devolve uma promessa que resolve quando o armazém estiver atualizado. */
   salvar(sala: SalaSalva): Promise<void> {
-    this.arquivo(sala.codigo);
+    this.conferir(sala.codigo);
     this.pendentes.set(sala.codigo, JSON.stringify(sala, null, 1));
     return this.enfileirar(sala.codigo);
   }
 
-  /** Agenda a remoção do arquivo da sala. */
+  /** Agenda a remoção da sala. */
   apagar(codigo: string): Promise<void> {
-    this.arquivo(codigo);
+    this.conferir(codigo);
     this.pendentes.set(codigo, null);
     return this.enfileirar(codigo);
   }
@@ -63,42 +181,16 @@ export class Persistencia {
     if (!this.pendentes.has(codigo)) return; // já gravado por uma escrita anterior da fila
     const conteudo = this.pendentes.get(codigo)!;
     this.pendentes.delete(codigo);
-    const destino = this.arquivo(codigo);
-    if (conteudo === null) {
-      await fs.rm(destino, { force: true });
-      return;
-    }
-    await fs.mkdir(this.pasta, { recursive: true });
-    const temp = `${destino}.${process.pid}.tmp`;
-    await fs.writeFile(temp, conteudo, 'utf8');
-    // No Windows o rename pode falhar por alguns milissegundos se o antivírus estiver lendo o arquivo.
-    for (let tentativa = 0; ; tentativa++) {
-      try {
-        await fs.rename(temp, destino);
-        return;
-      } catch (e) {
-        const codigoErro = (e as NodeJS.ErrnoException).code;
-        if (tentativa < 5 && (codigoErro === 'EPERM' || codigoErro === 'EBUSY' || codigoErro === 'EACCES')) {
-          await espera(50 * (tentativa + 1));
-          continue;
-        }
-        await fs.rm(temp, { force: true }).catch(() => {});
-        throw e;
-      }
-    }
+    if (conteudo === null) await this.armazem.apagar(codigo);
+    else await this.armazem.gravar(codigo, conteudo);
   }
 
-  /** Lê todas as salas salvas. Arquivos corrompidos são ignorados (com aviso no terminal). */
-  carregarTodas(): SalaSalva[] {
-    if (!existsSync(this.pasta)) {
-      mkdirSync(this.pasta, { recursive: true });
-      return [];
-    }
+  /** Lê todas as salas salvas. Salas corrompidas são ignoradas (com aviso no terminal). */
+  async carregarTodas(): Promise<SalaSalva[]> {
     const salas: SalaSalva[] = [];
-    for (const nome of readdirSync(this.pasta)) {
-      if (!nome.endsWith('.json') || !codigoValido(nome.slice(0, -'.json'.length))) continue;
+    for (const { codigo, conteudo } of await this.armazem.lerTodas()) {
       try {
-        const dados = JSON.parse(readFileSync(path.join(this.pasta, nome), 'utf8')) as SalaSalva;
+        const dados = JSON.parse(conteudo) as SalaSalva;
         if (!dados || typeof dados.codigo !== 'string' || !Array.isArray(dados.jogadores)) {
           throw new Error('formato inesperado');
         }
@@ -106,7 +198,7 @@ export class Persistencia {
         migrarRegras(dados);
         salas.push(dados);
       } catch (e) {
-        console.warn(`[salvamento] ignorando ${nome}: ${(e as Error).message}`);
+        console.warn(`[salvamento] ignorando a sala ${codigo}: ${(e as Error).message}`);
       }
     }
     return salas;

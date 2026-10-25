@@ -1,5 +1,7 @@
 // Ponto de entrada: sobe o servidor e mostra no terminal os endereços e o QR code para os celulares.
 import QRCode from 'qrcode';
+import { senhaDoJogo } from './acesso';
+import { urlPublica } from './enderecos';
 import { iniciarServidor } from './servidor';
 
 async function main() {
@@ -31,7 +33,7 @@ async function main() {
   console.log('  BANCO IMOBILIÁRIO UBERLÂNDIA: servidor no ar!');
   console.log(linha);
   console.log('');
-  console.log('  No celular (mesmo Wi-Fi), abra:');
+  console.log(urlPublica() ? '  No celular, abra:' : '  No celular (mesmo Wi-Fi), abra:');
   console.log('');
   console.log(`      >>>  ${principal}  <<<`);
   console.log('');
@@ -40,7 +42,7 @@ async function main() {
     for (const u of urls.slice(1)) console.log(`      ${u}`);
     console.log('');
   }
-  console.log(`  Neste PC: http://localhost:${servidor.porta}`);
+  if (!urlPublica()) console.log(`  Neste PC: http://localhost:${servidor.porta}`);
   console.log(`  Tela principal (TV, notebook): ${principal}tela`);
   console.log('');
   if (qr) {
@@ -50,8 +52,9 @@ async function main() {
   if (servidor.salasCarregadas > 0) {
     console.log(`  Partidas salvas recuperadas: ${servidor.salasCarregadas}`);
   }
-  console.log(`  Salvamentos em: ${servidor.persistencia.pasta}`);
-  console.log('  Celular não conecta? Veja docs/FIREWALL.md (liberar a porta no firewall).');
+  console.log(`  Salvamentos em: ${servidor.persistencia.armazem.descricao}`);
+  console.log(senhaDoJogo() ? '  Entrada protegida por senha (SENHA_DO_JOGO).' : '  Entrada sem senha (só para a rede de casa).');
+  if (!urlPublica()) console.log('  Celular não conecta? Veja docs/FIREWALL.md (liberar a porta no firewall).');
   console.log('  Para desligar: Ctrl+C');
   console.log(linha);
   console.log('');

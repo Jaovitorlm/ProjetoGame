@@ -1,0 +1,20 @@
+# Servidor online no Render (plano grátis). Passo a passo em docs/ONLINE.md.
+# As partidas ficam no Upstash, porque o disco do plano grátis é apagado quando o serviço dorme.
+services:
+  - type: web
+    name: uaipoly
+    runtime: node
+    plan: free
+    region: virginia
+    buildCommand: npm install -g pnpm@12.8.1 && pnpm install --frozen-lockfile && pnpm --filter @bi/client build
+    startCommand: cd packages/server && node --import tsx src/index.ts
+    healthCheckPath: /api/saude
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: SENHA_DO_JOGO
+        sync: false
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false

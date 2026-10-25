@@ -47,14 +47,25 @@ export function ipPrincipal(): string {
   return ipsLocais()[0] ?? 'localhost';
 }
 
-/** Endereços completos (http://ip:porta) para mostrar ao dono. O principal vem primeiro. */
+/**
+ * Endereço público do servidor online, sem barra no fim (ex.: https://uaipoly.onrender.com).
+ * O Render preenche RENDER_EXTERNAL_URL sozinho; URL_PUBLICA serve para outro serviço ou domínio próprio.
+ */
+export function urlPublica(): string | undefined {
+  const url = (process.env.URL_PUBLICA || process.env.RENDER_EXTERNAL_URL)?.trim();
+  return url ? url.replace(/\/+$/, '') : undefined;
+}
+
+/** Endereços completos para mostrar ao dono: o público quando online, senão http://ip:porta da rede local. */
 export function urlsLocais(porta: number): string[] {
+  const publica = urlPublica();
+  if (publica) return [publica];
   const principal = ipPrincipal();
   const ips = [principal, ...ipsLocais().filter((ip) => ip !== principal)];
   return ips.map((ip) => `http://${ip}:${porta}`);
 }
 
-/** Origem permitida no CORS: localhost, IPs privados, nomes .local ou o próprio HOST_PUBLICO. */
+/** Origem permitida no CORS: localhost, IPs privados, nomes .local, o próprio HOST_PUBLICO ou o endereço público. */
 export function origemDaRedeLocal(origem: string | undefined): boolean {
   if (!origem) return true;
   let host: string;
@@ -69,5 +80,7 @@ export function origemDaRedeLocal(origem: string | undefined): boolean {
   if (/^169\.254\./.test(host)) return true;
   const forcado = process.env.HOST_PUBLICO?.trim();
   if (forcado && host === forcado) return true;
+  const publica = urlPublica();
+  if (publica && host === new URL(publica).hostname) return true;
   return false;
 }

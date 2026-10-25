@@ -2,6 +2,12 @@
 
 Atualizado em 02/10/2026.
 
+## Jogo online, sem o PC (25/10/2026)
+
+O servidor ficou pronto para rodar no Render grátis em `https://uaipoly.onrender.com` (`render.yaml`, passo a passo em `docs/ONLINE.md`). Mudanças: (1) `persistencia.ts` ganhou a interface `Armazem` com `ArmazemEmDisco` (o de sempre) e `ArmazemUpstash` (hash `bi:salas` pela API REST, sem pacote), escolhido por `armazemPadrao()` quando existem `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN`; `carregarTodas` virou assíncrona e falha (em vez de subir vazio) se o Upstash recusar. (2) `acesso.ts`: com `SENHA_DO_JOGO`, toda página leva a `/entrar`, a senha certa grava um cookie HttpOnly de 1 ano (com o resumo da senha, não ela) e o Socket.IO só conecta com o cookie; ficam livres `/api/saude` (verificação do Render), o manifest e os ícones. (3) `enderecos.ts`: `urlPublica()` (`URL_PUBLICA` ou `RENDER_EXTERNAL_URL`) vai para o QR code, o menu e o CORS. (4) `tsx` passou para as dependências do servidor. Testes: `persistencia.test.ts` (disco e Upstash falso) e `acesso.test.ts` (pela rede); clone limpo instala e gera a interface. Sem `SENHA_DO_JOGO` e sem Upstash, o PC funciona exatamente como antes.
+
+**Falta (precisa do dono):** criar as contas grátis no Upstash e no Render e seguir `docs/ONLINE.md`. **Não verificado:** a montagem no Render (Linux) e o jogo de verdade pela internet no S26 e no iPhone.
+
 ## Camaru com 5 músicas (04/10/2026)
 
 As duas instrumentais do Don Carlos saíram; entraram as 5 de `assets/previas/Musica1..5.mp3`, copiadas para `public/musica/camaru-1..5.mp3`. A ordem é sorteada a cada vez que a estação entra (`embaralharFaixas`, testada) e a primeira nunca repete a anterior; as outras seguem em fade cruzado. Cair de novo no Camaru mantém tudo como está. O `ganho` continua 0,7: **volume ainda não ouvido, ajustar em `ARQUIVOS_DE_MUSICA`**. Para ouvir: `/teste-som.html` (botão "Camaru sorteado"). A `camaru-3` tem 11 MB, então a primeira carga é mais lenta. **Ordem igual em todos os aparelhos:** o servidor sorteia `sementeMusica` quando a roleta muda a estação (vai no evento `roleta` e fica no estado) e cada cliente embaralha com `sorteioComSemente`; antes cada celular sorteava sozinho e tocava uma música diferente.

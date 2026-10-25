@@ -8,8 +8,9 @@ import express from 'express';
 import QRCode from 'qrcode';
 import { Server } from 'socket.io';
 import { PORTA_PADRAO } from '@bi/shared';
-import { ipPrincipal, origemDaRedeLocal, urlsLocais } from './enderecos';
-import { Persistencia } from './persistencia';
+import { exigirSenha, senhaDoJogo } from './acesso';
+import { ipPrincipal, origemDaRedeLocal, urlPublica, urlsLocais } from './enderecos';
+import { ArmazemEmDisco, Persistencia, armazemPadrao } from './persistencia';
 import { ligarRede, type Io, type Rede } from './rede';
 import { GerenciadorSalas, codigoValido, normalizarCodigo, type Motor } from './salas';
 
@@ -19,8 +20,10 @@ export interface OpcoesServidor {
   /** 0 = porta aleatória (testes). Padrão: env PORT ou 3000. */
   porta?: number;
   host?: string;
-  /** Pasta dos saves. Padrão: `saves/` na raiz do projeto. */
+  /** Pasta dos saves. Padrão: Upstash se configurado (servidor online), senão `saves/` na raiz do projeto. */
   pastaSaves?: string;
+  /** Senha de entrada no site. Padrão: env SENHA_DO_JOGO; sem ela o site fica aberto (rede de casa). */
+  senha?: string;
   /** Pasta do build do cliente. Padrão: packages/client/dist. */
   pastaCliente?: string;
   motor?: Motor;
@@ -69,11 +72,12 @@ export async function iniciarServidor(opcoes: OpcoesServidor = {}): Promise<Serv
   const portaPedida = opcoes.porta ?? (Number(process.env.PORT) || PORTA_PADRAO);
   const host = opcoes.host ?? '0.0.0.0';
   const pastaCliente = opcoes.pastaCliente ?? pastaClientePadrao();
-  const persistencia = new Persistencia(opcoes.pastaSaves);
+  const persistencia = new Persistencia(opcoes.pastaSaves ? new ArmazemEmDisco(opcoes.pastaSaves) : armazemPadrao());
+  const senha = opcoes.senha ?? senhaDoJogo();
   let porta = portaPedida;
 
   const urlEntrada = (sala?: string) => {
-    const base = `http://${ipPrincipal()}:${porta}/`;
+    const base = `${urlPublica() ?? `http://${ipPrincipal()}:${porta}`}/`;
     const codigo = normalizarCodigo(sala);
     return codigoValido(codigo) ? `${base}?sala=${codigo}` : base;
   };
@@ -85,10 +89,11 @@ export async function iniciarServidor(opcoes: OpcoesServidor = {}): Promise<Serv
     apagar: (c) => void persistencia.apagar(c),
     urlSala: (c) => urlEntrada(c),
   });
-  const salasCarregadas = gerenciador.carregar(persistencia.carregarTodas());
+  const salasCarregadas = gerenciador.carregar(await persistencia.carregarTodas());
 
   const app = express();
   app.disable('x-powered-by');
+  const liberado = senha ? exigirSenha(app, senha) : () => true;
 
   app.get('/api/saude', (_req, res) => {
     res.json({ ok: true });
@@ -146,6 +151,7 @@ export async function iniciarServidor(opcoes: OpcoesServidor = {}): Promise<Serv
     pingInterval: 10_000,
     pingTimeout: 8_000,
   });
+  io.use((socket, next) => (liberado(socket.request.headers.cookie) ? next() : next(new Error('Senha do jogo necessária.'))));
   const rede = ligarRede(io, gerenciador, { cronometro: opcoes.cronometro, ritmoBot: opcoes.ritmoBot });
 
   await new Promise<void>((resolve, reject) => {
