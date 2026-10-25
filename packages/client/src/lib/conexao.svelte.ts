@@ -416,6 +416,8 @@ class Jogo {
     this.ultimaVersao = null;
     this.controleLivreEm = 0;
     this.destaques = [];
+    this.cartaAberta = null;
+    this.roleta = null;
   }
 
   /** Devolve true se disparou o aviso de "Sua vez!". */
@@ -436,7 +438,9 @@ class Jogo {
           const est = ESTACOES[ev.resultado];
           const continua = ev.resultado === ev.anterior ? ' (continua)' : '';
           this.aviso(`🎡 Roleta: ${est.emoji} ${est.nome}${continua}`, 'info');
-        } else {
+        } else if (!this.mesa3dAtiva) {
+          // Com a mesa 3D, a roleta gira no cartaz dela. Guardar a reserva 2D aqui fazia uma roleta antiga
+          // girar depois, quando a mesa saía da tela (ao sair da partida ou no fim).
           this.roleta = { resultado: ev.resultado, anterior: ev.anterior, jogador: ev.jogador, id: proximoId++ };
         }
         break;
@@ -514,8 +518,6 @@ class Jogo {
     this.privado = null;
     this.feed = [];
     this.limparAvisos();
-    this.cartaAberta = null;
-    this.roleta = null;
     // Conexão nova, sem sala: o servidor passa a ver este aparelho como desconectado do jogador.
     this.socket?.disconnect();
     this.socket?.connect();
