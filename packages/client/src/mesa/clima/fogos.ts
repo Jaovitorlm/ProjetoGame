@@ -1,8 +1,10 @@
 // Fogos de artifício: o foguete sobe deixando rastro, estoura numa nuvem de partículas coloridas e o brilho decai.
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Group, Points, PointsMaterial, Sprite, SpriteMaterial } from 'three';
+import { agoraNoServidor } from '../../lib/relogio';
 import { tocarEfeito } from '../../lib/som';
+import { calendarioDeFogos } from './calendario';
 import {
-  AgendaDeFogos, DURACAO_DA_EXPLOSAO, DURACAO_DA_SUBIDA, avancarExplosao, brilhoDoFogo, canaisDaCor, gravidadeDoFogo,
+  DURACAO_DA_EXPLOSAO, DURACAO_DA_SUBIDA, avancarExplosao, brilhoDoFogo, canaisDaCor, gravidadeDoFogo,
   progressoDaSubida, sortearFogo, sortearVelocidades, type KitDaFesta, type ParteDaFesta, type PlanoDeFogo,
 } from './festa';
 
@@ -54,7 +56,8 @@ export function criarFogos(kit: KitDaFesta, grupo: Group): ParteDaFesta {
       plano: { x: 0, y: 0, z: 0, tipo: 'esfera', cor: 0, corB: 0 }, corA: [1, 1, 1], corB: [1, 1, 1], idade: 0, ativo: false, estourou: false,
     });
   }
-  const agenda = new AgendaDeFogos(rng, lento);
+  // Os fogos sobem na hora do servidor: o estouro soa junto em todos os celulares da sala.
+  const agenda = calendarioDeFogos(lento);
 
   function soltar(f: Fogo): void {
     sortearFogo(rng, f.plano);
@@ -80,7 +83,6 @@ export function criarFogos(kit: KitDaFesta, grupo: Group): ParteDaFesta {
     f.brilho.position.set(x, y, z);
     f.brilho.visible = true;
     f.brilho.material.color.setHex(f.plano.cor);
-    tocarEfeito('fogos');
   }
 
   function subir(f: Fogo, p: number): void {
@@ -100,7 +102,11 @@ export function criarFogos(kit: KitDaFesta, grupo: Group): ParteDaFesta {
 
   return {
     atualizar(dt) {
-      if (agenda.avancar(dt)) {
+      const agora = agoraNoServidor() / 1000;
+      const lancamento = agenda.chegou(agora);
+      if (lancamento !== null) {
+        // O estouro soa no instante do calendário, não no quadro em que o foguete explode (e mesmo sem foguete livre).
+        tocarEfeito('fogos', lancamento + DURACAO_DA_SUBIDA - agora);
         const livre = fogos.find((f) => !f.ativo);
         if (livre) soltar(livre);
       }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { arcoDoPulo, caminhoDoMovimento, elasticoSaida, escalaDoPulo } from '../src/mesa/trajetoria';
+import { caminhoDoMovimento } from '@bi/shared';
+import { arcoDoPulo, elasticoSaida, escalaDoPulo } from '../src/mesa/trajetoria';
 
 describe('caminhoDoMovimento', () => {
   it('lista uma casa por pulo', () => {

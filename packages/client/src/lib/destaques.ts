@@ -1,6 +1,6 @@
 // Avisos dos acontecimentos: o que merece um cartão grande na tela, o que vira um aviso pequeno e o que fica só no histórico.
 // Puro (sem rede nem tela): o texto muda conforme quem está olhando (eu, outro jogador ou a tela principal).
-import { TABULEIRO, formatarReais, type Evento, type JogadorId } from '@bi/shared';
+import { TABULEIRO, cronogramaDoLote, formatarReais, type Evento, type JogadorId } from '@bi/shared';
 
 export type TomDoDestaque = 'bom' | 'ruim' | 'neutro';
 
@@ -150,28 +150,7 @@ export function avisoDoEvento(ev: Evento, q: QuemOlha): AvisoDoEvento | null {
   }
 }
 
-/** Quanto a mesa 3D leva para animar o evento (estimativa, para o aviso chegar na hora certa). */
+/** Quanto a mesa 3D leva para animar o evento, em ms (a linha do tempo oficial, para o aviso chegar na hora certa). */
 export function duracaoDaAnimacao(ev: Evento): number {
-  switch (ev.tipo) {
-    case 'dados':
-      return 1300;
-    case 'moveu':
-      return ev.direto ? 600 : Math.min(ev.passos, 12) * 250;
-    case 'roleta':
-      return 4950;
-    case 'carta':
-      return 1950;
-    case 'cadeia_entrou':
-      return 1000;
-    case 'pagou':
-    case 'recebeu':
-    case 'passou_inicio':
-    case 'comprou':
-      return 1600;
-    case 'incorporou':
-    case 'construiu':
-      return 600;
-    default:
-      return 0;
-  }
+  return Math.round(cronogramaDoLote([ev])[0]!.duracao * 1000);
 }

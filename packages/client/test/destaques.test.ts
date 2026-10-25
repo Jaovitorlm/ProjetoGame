@@ -75,10 +75,10 @@ describe('avisos dos acontecimentos', () => {
   });
 
   it('estima a duração da animação para o aviso esperar o peão chegar', () => {
-    expect(duracaoDaAnimacao({ tipo: 'dados', jogador: 'eu', dados: [3, 4], dupla: false })).toBe(1300);
-    expect(duracaoDaAnimacao({ tipo: 'moveu', jogador: 'eu', de: 0, para: 7, passos: 7 })).toBe(1750);
-    expect(duracaoDaAnimacao({ tipo: 'moveu', jogador: 'eu', de: 0, para: 30, passos: 30 })).toBe(3000);
-    expect(duracaoDaAnimacao({ tipo: 'moveu', jogador: 'eu', de: 20, para: 10, passos: 0, direto: true })).toBe(600);
+    expect(duracaoDaAnimacao({ tipo: 'dados', jogador: 'eu', dados: [3, 4], dupla: false })).toBe(1200);
+    expect(duracaoDaAnimacao({ tipo: 'moveu', jogador: 'eu', de: 0, para: 7, passos: 7 })).toBe(1840);
+    expect(duracaoDaAnimacao({ tipo: 'moveu', jogador: 'eu', de: 0, para: 30, passos: 30 })).toBe(7360);
+    expect(duracaoDaAnimacao({ tipo: 'moveu', jogador: 'eu', de: 20, para: 10, passos: 0, direto: true })).toBe(910);
     expect(duracaoDaAnimacao({ tipo: 'vez', jogador: 'eu' })).toBe(0);
   });
 });

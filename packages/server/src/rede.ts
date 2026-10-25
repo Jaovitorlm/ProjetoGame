@@ -1,6 +1,6 @@
 // Ligação entre o Socket.IO e a lógica das salas: identidade por token, salas, tela principal e cronômetro.
 import type { Server, Socket } from 'socket.io';
-import type { Ack, ClienteParaServidor, Evento, JogadorId, ServidorParaCliente } from '@bi/shared';
+import { duracaoDoLote, type Ack, type ClienteParaServidor, type Evento, type JogadorId, type ServidorParaCliente } from '@bi/shared';
 import {
   ERRO_INTERNO, GerenciadorSalas, SALA_NAO_ENCONTRADA, normalizarCodigo, temPessoaConectada, type JogadorInterno, type Sala,
 } from './salas';
@@ -21,15 +21,9 @@ export const FOLEGO_RECONEXAO_MS = 15_000;
 /** Pausa de um bot entre uma jogada e a seguinte, para dar tempo de ver o que aconteceu. */
 export const PAUSA_BOT_MS = 1400;
 
-/** Tempo extra até o bot agir de novo: as animações da mesa (dados, pulos, carta, roleta) levam um tempo. */
+/** Tempo extra até o bot agir de novo: o lote inteiro na mesa (dados, pulos, carta, roleta), pela linha do tempo oficial. */
 function pausaDosEventos(eventos: Evento[]): number {
-  let extra = 0;
-  for (const e of eventos) {
-    if (e.tipo === 'dados') extra += 1300;
-    else if (e.tipo === 'moveu') extra += e.direto ? 600 : Math.min(e.passos, 12) * 250;
-    else if (e.tipo === 'carta' || e.tipo === 'roleta') extra += 1800;
-  }
-  return Math.min(extra, 5000);
+  return Math.min(duracaoDoLote(eventos) * 1000, 14_000);
 }
 
 const salaRoom = (codigo: string) => `s:${codigo}`;
@@ -94,14 +88,15 @@ export function ligarRede(io: Io, g: GerenciadorSalas, opcoes: { cronometro?: bo
   /** Cada jogador recebe o público e só o próprio privado (e só os eventos que pode ver); as telas recebem só o público. */
   function emitirEstado(sala: Sala, eventos: Evento[]) {
     if (!sala.estado) return;
-    esperaBot.set(sala.codigo, { versao: sala.estado.versao, ate: g.agoraMs() + ritmoBot * (PAUSA_BOT_MS + pausaDosEventos(eventos)) });
+    const hora = g.agoraMs();
+    esperaBot.set(sala.codigo, { versao: sala.estado.versao, ate: hora + ritmoBot * (PAUSA_BOT_MS + pausaDosEventos(eventos)) });
     for (const j of sala.jogadores) {
       const sid = socketDoJogador.get(chave(sala.codigo, j.id));
       if (!sid) continue;
-      const pacote = g.pacote(sala, j.id, eventos);
+      const pacote = g.pacote(sala, j.id, eventos, hora);
       if (pacote) io.to(sid).emit('estado', pacote);
     }
-    const pacoteTela = g.pacote(sala, null, eventos);
+    const pacoteTela = g.pacote(sala, null, eventos, hora);
     if (pacoteTela) io.to(telaRoom(sala.codigo)).emit('estado', pacoteTela);
   }
 
@@ -377,6 +372,12 @@ export function ligarRede(io: Io, g: GerenciadorSalas, opcoes: { cronometro?: bo
           esperaBot.delete(codigo);
           responder({ ok: true });
         });
+      }),
+    );
+
+    socket.on('hora', (ack) =>
+      tratar('hora', ack, (responder) => {
+        responder({ ok: true, agora: g.agoraMs() });
       }),
     );
 

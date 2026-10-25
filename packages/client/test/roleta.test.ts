@@ -1,6 +1,8 @@
 import { LISTA_ESTACOES } from '@bi/shared';
 import { describe, expect, it } from 'vitest';
-import { ARCO_DO_SETOR, divisasCruzadas, estacaoSobOPonteiro, planoDaRoleta, progressoDaRoleta } from '../src/mesa/roleta';
+import {
+  ARCO_DO_SETOR, ORDEM_DOS_SETORES, divisasCruzadas, estacaoSobOPonteiro, giroDaRoleta, planoDaRoleta, progressoDaRoleta, tiquesDaRoleta,
+} from '../src/mesa/roleta';
 
 const PARES = LISTA_ESTACOES.flatMap((a) => LISTA_ESTACOES.map((r) => [a, r] as const));
 
@@ -43,5 +45,22 @@ describe('divisasCruzadas', () => {
   it('conta as divisas entre setores no caminho', () => {
     expect(divisasCruzadas(0, ARCO_DO_SETOR * 2)).toBe(2);
     expect(divisasCruzadas(0, ARCO_DO_SETOR * 0.3)).toBe(0);
+  });
+});
+
+describe('giro igual em todos os aparelhos', () => {
+  it('o mesmo par de estações dá o mesmo giro e para no setor certo', () => {
+    expect(giroDaRoleta('seco', 'camaru')).toEqual(giroDaRoleta('seco', 'camaru'));
+    for (const de of ORDEM_DOS_SETORES) {
+      for (const para of ORDEM_DOS_SETORES) expect(estacaoSobOPonteiro(giroDaRoleta(de, para).anguloFinal)).toBe(para);
+    }
+  });
+
+  it('os tiques ficam dentro do giro e cada vez mais espaçados no fim', () => {
+    const tiques = tiquesDaRoleta(giroDaRoleta('normal', 'aulas'), 3.2);
+    expect(tiques.length).toBeGreaterThan(10);
+    expect(Math.max(...tiques)).toBeLessThanOrEqual(3.2);
+    const ultimo = tiques.at(-1)! - tiques.at(-2)!;
+    expect(ultimo).toBeGreaterThan(tiques[1]! - tiques[0]!);
   });
 });

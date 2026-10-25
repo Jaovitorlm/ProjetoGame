@@ -204,12 +204,13 @@ export class GerenciadorSalas {
   }
 
   /** Pacote de estado para um jogador (com o privado dele) ou para a tela principal (sem `jogador`). */
-  pacote(sala: Sala, jogador: JogadorId | null, eventos: Evento[] = []): PacoteEstado | null {
+  pacote(sala: Sala, jogador: JogadorId | null, eventos: Evento[] = [], hora?: number): PacoteEstado | null {
     if (!sala.estado) return null;
     const publico = this.motor.visaoPublica(sala.estado);
     const visiveis = eventosVisiveis(eventos, jogador);
-    if (jogador === null) return { publico, eventos: visiveis };
-    return { publico, privado: this.motor.visaoPrivada(sala.estado, jogador), eventos: visiveis };
+    const comHora = hora === undefined ? {} : { hora };
+    if (jogador === null) return { publico, eventos: visiveis, ...comHora };
+    return { publico, privado: this.motor.visaoPrivada(sala.estado, jogador), eventos: visiveis, ...comHora };
   }
 
 

@@ -1,5 +1,9 @@
-// Qual som cada acontecimento do jogo faz, e para quem. Função pura: o cliente só toca o que ela devolve.
-import type { Evento, JogadorId } from '@bi/shared';
+// Qual som cada acontecimento do jogo faz, para quem e em que segundo da jogada. Funções puras: o cliente só toca o
+// que elas devolvem. Os segundos vêm da linha do tempo oficial (`cronogramaDoLote`), igual em todos os aparelhos.
+import {
+  SEGUNDOS_ATE_A_ESTACAO, SEGUNDOS_ATE_GIRAR, TEMPOS_DA_MESA, cronogramaDoLote, type Evento, type JogadorId,
+} from '@bi/shared';
+import { giroDaRoleta, tiquesDaRoleta } from '../../mesa/roleta';
 import { eventoEnvolve } from '../jogadores';
 import type { Efeito } from './efeitos';
 
@@ -9,8 +13,6 @@ export interface Ouvinte {
   tela: boolean;
   /** Há uma tela principal na sala: o celular é só controle e ouve só o que é dele (a tela faz o resto do barulho). */
   modoControle: boolean;
-  /** A mesa 3D desta tela já toca o som dos dados (ela anima a rolagem). */
-  mesaNestaTela: boolean;
 }
 
 export function efeitosDoEvento(ev: Evento, ouvinte: Ouvinte): Efeito[] {
@@ -27,7 +29,7 @@ export function efeitosDoEvento(ev: Evento, ouvinte: Ouvinte): Efeito[] {
 
   switch (ev.tipo) {
     case 'dados':
-      return ouvinte.mesaNestaTela ? [] : ['dados'];
+      return ['dados'];
     case 'carta':
       return ['carta'];
     case 'passou_inicio':
@@ -58,4 +60,36 @@ export function efeitosDoEvento(ev: Evento, ouvinte: Ouvinte): Efeito[] {
     default:
       return [];
   }
+}
+
+export interface SomAgendado {
+  efeito: Efeito;
+  /** Segundos desde a jogada (a hora do servidor que vem no pacote). */
+  aos: number;
+}
+
+/**
+ * Todos os sons de uma jogada, com o segundo de cada um. Os da mesa (pulos, carta saindo do monte, roleta, troca de
+ * estação) só tocam onde a mesa aparece: sem tela principal, ou na própria tela principal.
+ */
+export function sonsDoLote(eventos: Evento[], ouvinte: Ouvinte): SomAgendado[] {
+  const sons: SomAgendado[] = [];
+  const mesaAqui = ouvinte.tela || !ouvinte.modoControle;
+  const momentos = cronogramaDoLote(eventos);
+  eventos.forEach((ev, i) => {
+    const m = momentos[i]!;
+    // A carta e a roleta saem do monte antes de o acontecimento aparecer (é quando a fila da mesa chega no marco).
+    const sacou = ev.tipo === 'carta' || ev.tipo === 'roleta';
+    for (const efeito of efeitosDoEvento(ev, ouvinte)) sons.push({ efeito, aos: m.inicio + (sacou ? TEMPOS_DA_MESA.vooDaCarta : 0) });
+    if (!mesaAqui) return;
+    if (sacou) sons.push({ efeito: 'carta_voa', aos: m.inicio });
+    if (ev.tipo === 'moveu') for (const pouso of m.pousos ?? []) sons.push({ efeito: 'pulo', aos: pouso });
+    if (ev.tipo === 'roleta') {
+      const giro = m.inicio + SEGUNDOS_ATE_GIRAR;
+      for (const tique of tiquesDaRoleta(giroDaRoleta(ev.anterior, ev.resultado))) sons.push({ efeito: 'roleta_tique', aos: giro + tique });
+      sons.push({ efeito: 'roleta_fim', aos: giro + TEMPOS_DA_MESA.roleta.girando });
+      if (ev.resultado !== ev.anterior) sons.push({ efeito: 'estacao', aos: m.inicio + SEGUNDOS_ATE_A_ESTACAO });
+    }
+  });
+  return sons.sort((a, b) => a.aos - b.aos);
 }

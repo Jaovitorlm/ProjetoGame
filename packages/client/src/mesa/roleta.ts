@@ -1,6 +1,6 @@
 // Sequência da roleta das estações, sem WebGL. O servidor já sorteou o resultado: aqui só se calcula
 // o giro que termina com o setor certo sob o ponteiro.
-import type { Estacao } from '@bi/shared';
+import { TEMPOS_DA_MESA, type Estacao } from '@bi/shared';
 
 /**
  * Estações em cada setor da roda, a partir do ponteiro e no sentido horário. É a ordem da arte da roleta
@@ -43,4 +43,31 @@ export function progressoDaRoleta(t: number): number {
 /** Quantas divisas entre setores o ponteiro cruzou entre dois ângulos (para o "tique-tique"). */
 export function divisasCruzadas(de: number, ate: number): number {
   return Math.floor((ate + ARCO_DO_SETOR / 2) / ARCO_DO_SETOR) - Math.floor((de + ARCO_DO_SETOR / 2) / ARCO_DO_SETOR);
+}
+
+/** Giros completos antes de parar. */
+const VOLTAS = 3;
+
+/**
+ * O giro desta jogada. A folga sai do par de estações, não de um sorteio: todo aparelho gira igual e o tique-tique
+ * de cada divisa cai no mesmo instante em todos.
+ */
+export function giroDaRoleta(anterior: Estacao, resultado: Estacao): PlanoDaRoleta {
+  const chave = ORDEM_DOS_SETORES.indexOf(anterior) * QUANTIDADE + ORDEM_DOS_SETORES.indexOf(resultado);
+  const folga = ((chave * 7) % 11) / 10 * 0.7 - 0.35;
+  return planoDaRoleta(anterior, resultado, VOLTAS, folga);
+}
+
+/** Segundos, desde o começo do giro, em que o ponteiro cruza cada divisa (um tique cada). */
+export function tiquesDaRoleta(plano: PlanoDaRoleta, segundos: number = TEMPOS_DA_MESA.roleta.girando): number[] {
+  const QUADROS = 480;
+  const tiques: number[] = [];
+  let anterior = plano.anguloInicial;
+  for (let q = 1; q <= QUADROS; q++) {
+    const t = q / QUADROS;
+    const angulo = plano.anguloInicial + (plano.anguloFinal - plano.anguloInicial) * progressoDaRoleta(t);
+    if (divisasCruzadas(anterior, angulo) > 0) tiques.push(t * segundos);
+    anterior = angulo;
+  }
+  return tiques;
 }

@@ -125,24 +125,6 @@ export function alturaDoBalao(i: number, t: number): number {
   return 1.5 + (i % 3) * 0.4 + Math.sin(t * 0.9 + i * 1.7) * 0.08;
 }
 
-/** Quando soltar o próximo fogo: intervalos aleatórios, mais longos no modo reduzido. */
-export class AgendaDeFogos {
-  private espera = 0.5;
-
-  constructor(
-    private readonly rng: Rng,
-    private readonly lento: boolean,
-  ) {}
-
-  /** Verdadeiro quando é hora de soltar um fogo. */
-  avancar(dt: number): boolean {
-    this.espera -= dt;
-    if (this.espera > 0) return false;
-    this.espera = this.lento ? 2 + this.rng() * 2.5 : 0.7 + this.rng() * 1.6;
-    return true;
-  }
-}
-
 export type TipoDeExplosao = 'esfera' | 'anel' | 'palmeira';
 
 export interface PlanoDeFogo extends Ponto3 {

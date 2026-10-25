@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { MAXIMO_MOEDAS, moedasDoValor } from '../src/mesa/moedas';
+import { TEMPOS_DA_MESA, moedasDoValor } from '@bi/shared';
+
+const MAXIMO_MOEDAS = TEMPOS_DA_MESA.moedas.maximo;
 
 describe('moedas que voam', () => {
   it('quanto mais dinheiro, mais moedas, com mínimo e máximo', () => {

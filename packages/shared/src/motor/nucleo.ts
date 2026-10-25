@@ -4,6 +4,7 @@ import type { Estacao,
   AcaoJogador, AcaoSistema, Contexto, EstadoJogo, Evento, Fase, Jogador, JogadorId, JogadorInicial, OfertaTroca,
   Posse, Regras, Resultado,
 } from '../tipos';
+import { FOLGA_DA_JOGADA, SEGUNDOS_ATE_A_ESTACAO, cronogramaDoLote } from '../cronograma';
 import { ESTACOES, formatarReais as rs, GRUPOS, LISTA_ESTACOES } from '../meta';
 import {
   calcularAluguel, construcaoAposVenda, custoDeshipoteca, custoIncorporacao, erroConstruir, erroDeshipotecar,
@@ -457,14 +458,16 @@ function girarRoleta(x: Exec, j: number): void {
   const s = x.s;
   const anterior = s.estacao;
   const resultado = LISTA_ESTACOES[x.ctx.rng(LISTA_ESTACOES.length)];
-  const sementeMusica = x.ctx.rng(1_000_000);
-  x.ev.push({ tipo: 'roleta', jogador: s.jogadores[j].id, resultado, anterior, sementeMusica });
+  x.ev.push({ tipo: 'roleta', jogador: s.jogadores[j].id, resultado, anterior });
   if (resultado === anterior) {
     log(x, `A roleta parou em ${ESTACOES[resultado].nome}: a estação continua.`);
     return;
   }
+  // A música nova entra quando o cartaz da roleta sai, na linha do tempo desta jogada (igual em todos os aparelhos).
+  const momento = cronogramaDoLote(x.ev).at(-1)!;
   s.estacao = resultado;
-  s.sementeMusica = sementeMusica;
+  s.musicaDesde = Math.round(x.ctx.agora + (FOLGA_DA_JOGADA + momento.inicio + SEGUNDOS_ATE_A_ESTACAO) * 1000);
+  s.vezesDaEstacao = { ...s.vezesDaEstacao, [resultado]: (s.vezesDaEstacao?.[resultado] ?? 0) + 1 };
   x.ev.push({ tipo: 'estacao', estacao: resultado });
   log(x, `Mudou o tempo! Agora é ${ESTACOES[resultado].nome}. ${ESTACOES[resultado].efeito}`);
 }

@@ -1,5 +1,6 @@
 // Sons contínuos do clima (chuva e cigarras): nascem com o efeito da estação e o volume segue a intensidade dele,
 // que sobe e desce na transição gradual de clima.
+import { agoraNoServidor } from '../relogio';
 import { bufferDeRuido, contextoDoAmbiente, saidaDeEfeitos } from './motor';
 import { envelopeDaVolta, proximoInicioDoLoop } from './loopDeArquivo';
 
@@ -233,35 +234,56 @@ function montarPlateia(): Textura | null {
     let reserva: Textura | null = null;
     const fontes: AudioBufferSourceNode[] = [];
 
+    // As voltas seguem uma grade no relógio do servidor: a plateia grita e aplaude junto em todos os celulares da sala.
+    const voltaDaGrade = (periodo: number) => ctx.currentTime - ((agoraNoServidor() / 1000) % periodo);
+    const pararFontes = () => {
+      for (const f of fontes.splice(0)) {
+        try {
+          f.stop();
+        } catch {
+          /* já terminou */
+        }
+      }
+    };
     const agendar = (buffer: AudioBuffer) => {
       if (parada) return;
       const agora = ctx.currentTime;
-      if (proximoInicio < agora - 0.5) proximoInicio = agora + 0.05;
+      const periodo = proximoInicioDoLoop(0, buffer.duration);
+      // Tela bloqueada ou aba escondida tiram o AudioContext do relógio: volta para a grade.
+      const desvio = (((proximoInicio - voltaDaGrade(periodo)) % periodo) + periodo) % periodo;
+      if (Math.min(desvio, periodo - desvio) > 0.3) {
+        pararFontes();
+        proximoInicio = voltaDaGrade(periodo);
+      }
       while (proximoInicio < agora + 3) {
-        const inicio = proximoInicio;
+        const teorico = proximoInicio;
+        const inicio = Math.max(teorico, agora + 0.05);
+        const deslocamento = inicio - teorico;
+        proximoInicio = proximoInicioDoLoop(teorico, buffer.duration);
+        if (deslocamento > buffer.duration - 0.5) continue;
         const env = envelopeDaVolta(buffer.duration, primeira);
         const fonte = ctx.createBufferSource();
         const g = ctx.createGain();
         fonte.buffer = buffer;
-        g.gain.setValueAtTime(env.entrada > 0 ? 0.0001 : 1, inicio);
-        if (env.entrada > 0) g.gain.linearRampToValueAtTime(1, inicio + env.entrada);
-        if (env.saida > 0) {
-          g.gain.setValueAtTime(1, inicio + env.saidaEm);
-          g.gain.linearRampToValueAtTime(0.0001, inicio + buffer.duration);
+        const entrada = deslocamento > 0 ? 0.4 : env.entrada;
+        g.gain.setValueAtTime(entrada > 0 ? 0.0001 : 1, inicio);
+        if (entrada > 0) g.gain.linearRampToValueAtTime(1, inicio + entrada);
+        if (env.saida > 0 && teorico + env.saidaEm > inicio + entrada) {
+          g.gain.setValueAtTime(1, teorico + env.saidaEm);
+          g.gain.linearRampToValueAtTime(0.0001, teorico + buffer.duration);
         }
         fonte.connect(g).connect(nivel);
-        fonte.start(inicio);
+        fonte.start(inicio, deslocamento);
         fontes.push(fonte);
         if (fontes.length > 4) fontes.shift();
         primeira = false;
-        proximoInicio = proximoInicioDoLoop(inicio, buffer.duration);
       }
     };
 
     carregarPlateia(ctx).then(
       (buffer) => {
         if (parada) return;
-        proximoInicio = ctx.currentTime + 0.05;
+        proximoInicio = voltaDaGrade(proximoInicioDoLoop(0, buffer.duration));
         agendar(buffer);
         timer = setInterval(() => agendar(buffer), 1000);
       },

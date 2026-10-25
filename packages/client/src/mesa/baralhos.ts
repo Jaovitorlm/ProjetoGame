@@ -5,6 +5,7 @@ import {
   BoxGeometry, CanvasTexture, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, Quaternion,
   SRGBColorSpace, TextureLoader, Vector3, type Camera,
 } from 'three';
+import { TEMPOS_DA_MESA } from '@bi/shared';
 import type { Animador } from './animador';
 import { MONTES, TOPO } from './geometria';
 import type { Recursos } from './objetos';
@@ -23,7 +24,7 @@ const CARTAS_NO_MONTE = 9;
 const ESCALA_NA_TELA = 1.5;
 /** A que distância da câmera a carta para. */
 const DISTANCIA_DA_TELA = 4;
-const SEGUNDOS_DO_VOO = 1.1;
+const SEGUNDOS_DO_VOO = TEMPOS_DA_MESA.vooDaCarta;
 /** A carta vira para mostrar a frente entre estes dois momentos do voo (de 0 a 1). */
 const INICIO_DA_VIRADA = 0.5;
 const FIM_DA_VIRADA = 0.85;

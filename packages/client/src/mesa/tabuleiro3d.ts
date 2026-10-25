@@ -3,7 +3,7 @@ import {
   BoxGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, Sprite, SpriteMaterial,
   type Object3D,
 } from 'three';
-import { GRUPOS, TABULEIRO, type Grupo, type TomSelo } from '@bi/shared';
+import { GRUPOS, TABULEIRO, TEMPOS_DA_MESA, type Grupo, type TomSelo } from '@bi/shared';
 import type { Animador } from './animador';
 import { corDoTom } from './estacoes';
 import { CAMINHO_DA_ARTE_DO_CENTRO, FRACAO_FAIXA_DO_GRUPO, caminhoDaArteDaCasa } from './arteCasas';
@@ -159,7 +159,7 @@ export class Tabuleiro3D {
     marcador.scale.set(1, 1, 1);
     if (!animar || estavaVisivel) return Promise.resolve();
     marcador.scale.set(0.01, 0.01, 0.01);
-    return this.animador.tween(0.6 / this.velocidade(), (t) => marcador.scale.setScalar(Math.max(elasticoSaida(t), 0.01)));
+    return this.animador.tween(TEMPOS_DA_MESA.dono / this.velocidade(), (t) => marcador.scale.setScalar(Math.max(elasticoSaida(t), 0.01)));
   }
 
   /** Mostra `n` casinhas (1 a 4) ou o condomínio (5), brotando só as que são novas. */
@@ -243,7 +243,7 @@ export class Tabuleiro3D {
 
   private brotar(objeto: Group): Promise<void> {
     objeto.scale.setScalar(0.01);
-    return this.animador.tween(0.65 / this.velocidade(), (t) => objeto.scale.setScalar(Math.max(elasticoSaida(t), 0.01)));
+    return this.animador.tween(TEMPOS_DA_MESA.construir / this.velocidade(), (t) => objeto.scale.setScalar(Math.max(elasticoSaida(t), 0.01)));
   }
 
   private sumir(pai: Group, objeto: Group, animar: boolean): Promise<void> {
@@ -251,7 +251,7 @@ export class Tabuleiro3D {
       pai.remove(objeto);
       return Promise.resolve();
     }
-    return this.animador.tween(0.25 / this.velocidade(), (t) => {
+    return this.animador.tween(TEMPOS_DA_MESA.demolir / this.velocidade(), (t) => {
       objeto.scale.setScalar(Math.max(1 - t, 0.01));
       if (t >= 1) pai.remove(objeto);
     });

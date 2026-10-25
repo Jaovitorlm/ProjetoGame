@@ -46,7 +46,7 @@ function carregarGravacao(ctx: AudioContext, url: string): Promise<AudioBuffer> 
 }
 
 /** Toca a gravação do efeito; se ela não carregar, toca a receita sintetizada. */
-function tocarGravacao(ctx: AudioContext, efeito: Efeito, gravacao: { url: string; ganho: number }): void {
+function tocarGravacao(ctx: AudioContext, efeito: Efeito, gravacao: { url: string; ganho: number }, t: number): void {
   carregarGravacao(ctx, gravacao.url).then(
     (buffer) => {
       const destino = saidaDeEfeitos();
@@ -56,9 +56,11 @@ function tocarGravacao(ctx: AudioContext, efeito: Efeito, gravacao: { url: strin
       fonte.buffer = buffer;
       nivel.gain.value = gravacao.ganho;
       fonte.connect(nivel).connect(destino);
-      fonte.start();
+      // Se o arquivo chegou depois da hora, começa do ponto em que já estaria (junto com os outros aparelhos).
+      const agora = ctx.currentTime;
+      fonte.start(Math.max(t, agora), Math.max(0, agora - t));
     },
-    () => RECEITAS[efeito](ctx, ctx.currentTime),
+    () => RECEITAS[efeito](ctx, Math.max(t, ctx.currentTime)),
   );
 }
 
@@ -200,14 +202,22 @@ const RECEITAS: Record<Efeito, Receita> = {
   },
 };
 
-/** Toca um efeito agora. Sem áudio destravado ou com o som desligado, não faz nada. */
-export function tocarEfeito(efeito: Efeito): void {
+/** Som que já devia ter tocado há mais que isto (aparelho atrasado, aba que estava escondida) não toca mais. */
+const ATRASO_MAXIMO = 1.5;
+
+/**
+ * Toca um efeito agora ou daqui a `daquiA` segundos (os sons de uma jogada são agendados todos de uma vez, na linha do
+ * tempo do servidor). Sem áudio destravado ou com o som desligado, não faz nada.
+ */
+export function tocarEfeito(efeito: Efeito, daquiA = 0): void {
+  if (daquiA < -ATRASO_MAXIMO) return;
   try {
     const ctx = contextoAudivel();
     if (!ctx) return;
+    const t = ctx.currentTime + Math.max(0, daquiA);
     const gravacao = GRAVACOES[efeito];
-    if (gravacao) tocarGravacao(ctx, efeito, gravacao);
-    else RECEITAS[efeito](ctx, ctx.currentTime);
+    if (gravacao) tocarGravacao(ctx, efeito, gravacao, t);
+    else RECEITAS[efeito](ctx, t);
   } catch {
     /* som é enfeite: nunca derruba o jogo */
   }

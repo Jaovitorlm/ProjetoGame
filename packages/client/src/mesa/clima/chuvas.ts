@@ -3,7 +3,9 @@ import {
   BufferAttribute, BufferGeometry, CircleGeometry, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial,
   MeshPhongMaterial, RingGeometry,
 } from 'three';
+import { agoraNoServidor } from '../../lib/relogio';
 import { criarChuva, tocarEfeito } from '../../lib/som';
+import { calendarioDeRelampagos } from './calendario';
 import { LADO, PISO, TOPO, poseDaCasa } from '../geometria';
 import { Recursos } from '../objetos';
 import {
@@ -24,6 +26,8 @@ const VELOCIDADE_DA_GOTA = 16;
 const RAIO_PARA_COBRIR_TUDO = 36;
 /** A Rondon alagada é regra do jogo (não cobra aluguel): aparece logo no começo da chuva. */
 const SEGUNDOS_PARA_ALAGAR_A_RONDON = 3;
+/** O trovão vem um instante depois do clarão. */
+const ATRASO_DO_TROVAO = 0.3;
 const NIVEL_BAIXO = PISO - 0.4;
 /** Quase na altura do tabuleiro, sem cobrir a superfície dele. */
 const NIVEL_ALTO = TOPO - 0.09;
@@ -132,8 +136,8 @@ export function criarChuvas(ctx: ContextoDoClima): EfeitoDeClima {
   grupo.add(rondon.grupo, cemig.grupo);
 
   let local = 0;
-  let proximoRelampago = 3 + Math.random() * 3;
-  let trovaoEm = -1;
+  // O relâmpago cai na hora do servidor: o trovão soa junto em todos os celulares da sala.
+  const relampagos = calendarioDeRelampagos();
   const somDaChuva = criarChuva();
 
   return {
@@ -216,18 +220,16 @@ export function criarChuvas(ctx: ContextoDoClima): EfeitoDeClima {
       rondon.atualizar(dt, t, Math.min(1, local / SEGUNDOS_PARA_ALAGAR_A_RONDON));
       cemig.atualizar(dt, t);
 
-      if (local >= proximoRelampago) {
-        proximoRelampago = local + 5 + Math.random() * 5;
+      const agoraNoRelogio = agoraNoServidor() / 1000;
+      const relampago = relampagos.chegou(agoraNoRelogio);
+      if (relampago !== null) {
         if (ctx.orcamento.flashEClarao) {
           ctx.piscar(1);
           ctx.tremer(0.16);
         }
         cemig.relampago();
-        trovaoEm = local + 0.3;
-      }
-      if (trovaoEm >= 0 && local >= trovaoEm) {
-        trovaoEm = -1;
-        tocarEfeito('trovao');
+        // Pelo instante do calendário, não pelo quadro: o trovão cai junto mesmo num aparelho com quadros lentos.
+        tocarEfeito('trovao', relampago + ATRASO_DO_TROVAO - agoraNoRelogio);
       }
     },
     definirIntensidade(intensidade) {

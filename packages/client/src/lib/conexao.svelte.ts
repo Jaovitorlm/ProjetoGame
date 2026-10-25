@@ -2,7 +2,7 @@
 // O servidor decide tudo: aqui só enviamos intenções e guardamos o que ele manda.
 import { io, type Socket } from 'socket.io-client';
 import {
-  ESTACOES, LISTA_PEOES,
+  ESTACOES, FOLGA_DA_JOGADA, LISTA_PEOES,
   type Acao, type Ack, type Carta, type ClienteParaServidor, type Estacao, type EstadoPrivado, type EstadoPublico,
   type Evento, type JogadorId, type PacoteEstado, type Peao, type Regras, type ResumoSala, type SalaPublica,
   type ServidorParaCliente,
@@ -13,11 +13,13 @@ import { avisoDoEvento, duracaoDaAnimacao, type Destaque } from './destaques';
 import { eventoEnvolve, nomeJogador } from './jogadores';
 import type { Apresentacao } from '../mesa/fila';
 import { abafarMusica, tocarEfeito, vibrar } from './som';
-import { efeitosDoEvento } from './audio/eventosSom';
+import { sonsDoLote } from './audio/eventosSom';
+import { agoraNoServidor, definirDesvioDoRelogio, desvioDasAmostras, segundosAte, type AmostraDoRelogio } from './relogio';
 import { comDinheiroAdiantado, variacoesDeDinheiro } from './dinheiro';
 
 /** Quem anima o jogo recebe cada estado novo junto com os eventos que o produziram. */
-type OuvinteDeLote = (publico: EstadoPublico, eventos: Evento[], apresentacao?: Apresentacao) => void;
+/** `comeca`: hora do servidor (ms) em que a animação do lote começa, junto com o som, em todos os aparelhos. */
+type OuvinteDeLote = (publico: EstadoPublico, eventos: Evento[], apresentacao?: Apresentacao, comeca?: number) => void;
 
 type SocketJogo = Socket<ServidorParaCliente, ClienteParaServidor>;
 
@@ -41,6 +43,8 @@ export interface Toast {
 
 /** No modo controle, quanto o celular espera no máximo pela animação da tela principal antes de mostrar o estado novo. */
 const TETO_DA_ESPERA_NO_CONTROLE_MS = 6000;
+/** Pedidos de hora ao conectar: a resposta mais rápida dá o acerto do relógio. */
+const AMOSTRAS_DO_RELOGIO = 5;
 
 const CHAVES = {
   token: 'bi.token',
@@ -190,6 +194,7 @@ class Jogo {
       this.conectado = true;
       this.jaConectou = true;
       void this.reanexar();
+      void this.acertarRelogio();
     });
     s.on('disconnect', (motivo) => {
       this.conectado = false;
@@ -266,6 +271,26 @@ class Jogo {
     else this.socket?.connect();
   }
 
+  private agendarSons(eventos: Evento[], hora: number): void {
+    if (!eventos.length) return;
+    const ouvinte = { meuId: this.meuId, tela: this.tipo === 'tela', modoControle: this.modoControle };
+    const daqui = segundosAte(hora);
+    for (const som of sonsDoLote(eventos, ouvinte)) tocarEfeito(som.efeito, daqui + som.aos);
+  }
+
+  /** Mede algumas vezes a hora do servidor: os sons de cada jogada tocam por ela, juntos em todos os aparelhos. */
+  private async acertarRelogio(): Promise<void> {
+    const amostras: AmostraDoRelogio[] = [];
+    for (let i = 0; i < AMOSTRAS_DO_RELOGIO; i++) {
+      const enviado = Date.now();
+      const r = await this.pedir<{ agora: number }>('hora');
+      if (!r.ok) return;
+      amostras.push({ enviado, servidor: r.agora, recebido: Date.now() });
+    }
+    const desvio = desvioDasAmostras(amostras);
+    if (desvio !== null) definirDesvioDoRelogio(desvio);
+  }
+
   private async pedir<T = {}>(evento: keyof ClienteParaServidor, ...args: unknown[]): Promise<Ack<T>> {
     const s = this.socket;
     if (!s || !s.connected) return { ok: false, erro: SEM_RESPOSTA };
@@ -302,7 +327,12 @@ class Jogo {
     // Reconexão chega sem eventos: o resumo começa pelo fim do histórico.
     if (this.feed.length === 0 && !eventos.length) this.semearFeed(novo);
 
-    // Cada acontecimento aparece (histórico, aviso, som) quando a animação chega nele; o estado novo (dinheiro,
+    // O som não espera a animação deste aparelho: toca na hora do servidor, junto com os outros celulares da sala,
+    // mesmo se alguém pular ou acelerar.
+    const comeca = (pacote.hora ?? agoraNoServidor()) + FOLGA_DA_JOGADA * 1000;
+    this.agendarSons(eventos, comeca);
+
+    // Cada acontecimento aparece (histórico, aviso) quando a animação chega nele; o estado novo (dinheiro,
     // botões) só entra no fim. Sem animação nenhuma para seguir, tudo entra de uma vez.
     const lote = { envolveMe: false, alertou: false };
     const apresentacao = new ApresentacaoDeLote(
@@ -324,7 +354,7 @@ class Jogo {
     this.apresentacoesPendentes.add(apresentacao);
     this.apresentando = true;
     if (modo === 'mesa') {
-      for (const ouvinte of this.ouvintesDeLote) ouvinte(novo, eventos, apresentacao);
+      for (const ouvinte of this.ouvintesDeLote) ouvinte(novo, eventos, apresentacao, comeca);
     } else {
       this.agendarPorEstimativa(eventos, apresentacao);
     }
@@ -422,8 +452,6 @@ class Jogo {
 
   /** Devolve true se disparou o aviso de "Sua vez!". */
   private processarEvento(ev: Evento): boolean {
-    const ouvinte = { meuId: this.meuId, tela: this.tipo === 'tela', modoControle: this.modoControle, mesaNestaTela: this.mesa3dAtiva };
-    for (const efeito of efeitosDoEvento(ev, ouvinte)) tocarEfeito(efeito);
     switch (ev.tipo) {
       case 'dados':
         this.rolagem++;

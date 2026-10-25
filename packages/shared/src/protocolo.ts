@@ -47,6 +47,8 @@ export interface PacoteEstado {
   privado?: EstadoPrivado;
   /** Eventos da última ação (para animar/resumir). Vazio em reconexão. */
   eventos: Evento[];
+  /** Hora do servidor (ms) da jogada: a linha do tempo dos eventos (`cronogramaDoLote`) começa `FOLGA_DA_JOGADA` depois dela. */
+  hora?: number;
 }
 
 /** Eventos que o cliente envia. O último argumento é sempre o callback de ack. */
@@ -68,6 +70,8 @@ export interface ClienteParaServidor {
   listar_salas: (ack: (r: Ack<{ salas: ResumoSala[] }>) => void) => void;
   /** Apaga a sala (e a partida salva) e avisa quem estiver nela. Qualquer aparelho pode pedir: o jogo é de casa. */
   fechar_sala: (dados: { sala: string }, ack: (r: Ack) => void) => void;
+  /** Hora do servidor (ms), para o aparelho acertar o relógio e tocar os sons no mesmo instante que os outros. */
+  hora: (ack: (r: Ack<{ agora: number }>) => void) => void;
 }
 
 /** Eventos que o servidor envia. */

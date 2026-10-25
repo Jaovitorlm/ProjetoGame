@@ -55,8 +55,8 @@
     let encerrada = false;
     // Estados que chegam enquanto a cena ainda carrega ficam aqui, na ordem.
     const pendentes: Lote[] = [];
-    const cancelar = jogo.assinarLotes((publico, eventos, apresentacao) => {
-      if (cena) cena.atualizar(publico, eventos, apresentacao);
+    const cancelar = jogo.assinarLotes((publico, eventos, apresentacao, comeca) => {
+      if (cena) cena.atualizar(publico, eventos, apresentacao, comeca);
       else pendentes.push({ publico, eventos });
     });
 

@@ -1,10 +1,11 @@
 <script lang="ts">
   // Roleta das estações como cartaz animado que sobe na tela: a arte gira, desacelera, o ponteiro balança a cada
   // divisa e o resultado (já sorteado pelo servidor) aparece com o efeito da estação. Mesma lógica de setores da roda 3D.
-  import { ESTACOES, type Estacao } from '@bi/shared';
-  import { movimentoReduzido, tocarEfeito } from '../lib/som';
+  // O som (tique-tique e o fim) não sai daqui: é agendado com a jogada, na hora do servidor (`lib/audio/eventosSom.ts`).
+  import { ESTACOES, TEMPOS_DA_MESA, type Estacao } from '@bi/shared';
+  import { movimentoReduzido } from '../lib/som';
   import { URL_DA_ROLETA } from '../mesa/arteMesa';
-  import { divisasCruzadas, planoDaRoleta, progressoDaRoleta } from '../mesa/roleta';
+  import { divisasCruzadas, giroDaRoleta, progressoDaRoleta } from '../mesa/roleta';
 
   let {
     anterior,
@@ -21,11 +22,9 @@
     aoTerminar: () => void;
   } = $props();
 
-  const VOLTAS = 3;
-  const SEGUNDOS_ENTRANDO = 0.45;
-  const SEGUNDOS_GIRANDO = 3.2;
-  const SEGUNDOS_PARADA = 2.1;
-  const SEGUNDOS_SAINDO = 0.3;
+  const {
+    entrando: SEGUNDOS_ENTRANDO, girando: SEGUNDOS_GIRANDO, parada: SEGUNDOS_PARADA, saindo: SEGUNDOS_SAINDO,
+  } = TEMPOS_DA_MESA.roleta;
   /** A imagem (public/arte/mesa/roleta.webp) já vem girada 45 graus pelo script de conversão: o centro de cada setor fica em cima, à direita, embaixo e à esquerda. */
   const GIRO_DA_ARTE = 0;
 
@@ -42,7 +41,7 @@
   let saidaPedida = false;
 
   $effect(() => {
-    const plano = planoDaRoleta(anterior, resultado, VOLTAS, (Math.random() - 0.5) * 0.7);
+    const plano = giroDaRoleta(anterior, resultado);
     const paraGraus = (rad: number) => GIRO_DA_ARTE - (rad * 180) / Math.PI;
     const reduzido = movimentoReduzido();
     const v = Math.max(velocidade, 0.5);
@@ -74,16 +73,12 @@
         const t = s / (SEGUNDOS_GIRANDO / v);
         const angulo = plano.anguloInicial + (plano.anguloFinal - plano.anguloInicial) * progressoDaRoleta(t);
         graus = paraGraus(angulo);
-        if (divisasCruzadas(anguloAnterior, angulo) > 0) {
-          tocarEfeito('roleta_tique');
-          balanco = 1;
-        }
+        if (divisasCruzadas(anguloAnterior, angulo) > 0) balanco = 1;
         anguloAnterior = angulo;
         balanco *= 0.86;
         if (t >= 1) {
           graus = paraGraus(plano.anguloFinal);
           balanco = 0;
-          tocarEfeito('roleta_fim');
           fase = 'parada';
           inicio = agora;
         }

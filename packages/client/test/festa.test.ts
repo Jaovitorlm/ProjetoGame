@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { AMBIENTES, EXTRAS_DA_ESTACAO } from '../src/mesa/estacoes';
 import { LADO } from '../src/mesa/geometria';
 import {
-  AgendaDeFogos, BATIDAS_POR_SEGUNDO, CORES_NEON, POSTES, alturaDoBalao, ancoraDoBalao, avancarExplosao, avancarFlutuantes,
+  BATIDAS_POR_SEGUNDO, CORES_NEON, POSTES, alturaDoBalao, ancoraDoBalao, avancarExplosao, avancarFlutuantes,
   brilhoDaLampada, brilhoDoFogo, canaisDaCor, corDaLampada, inclinacaoDoFeixe, modulo, pontoDoVaral, posicaoDaLuz,
   progressoDaSubida, pulsoDaBatida, sortearFlutuante, sortearFogo, sortearVelocidades, type ConfigDeFlutuantes, type PlanoDeFogo, type Rng,
 } from '../src/mesa/clima/festa';
+import { calendarioDeFogos } from '../src/mesa/clima/calendario';
 import { orcamentoDeParticulas } from '../src/mesa/clima/orcamento';
 
 /** Gerador determinístico para os testes (LCG). */
@@ -104,15 +105,20 @@ describe('trajetórias', () => {
 });
 
 describe('fogos de artifício', () => {
-  it('a agenda solta fogos em intervalos aleatórios, mais espaçados no modo reduzido', () => {
-    const conta = (lento: boolean) => {
-      const agenda = new AgendaDeFogos(sementeFixa(7), lento);
-      let n = 0;
-      for (let t = 0; t < 60; t += 0.05) if (agenda.avancar(0.05)) n++;
-      return n;
+  it('os fogos sobem na hora do servidor: o modo reduzido solta menos, nos mesmos instantes dos outros', () => {
+    const instantes = (lento: boolean, comeco: number) => {
+      const agenda = calendarioDeFogos(lento);
+      const vistos: number[] = [];
+      for (let t = comeco; t < 1000 + 60; t += 0.05) { const instante = agenda.chegou(t); if (instante !== null && t >= 1000) vistos.push(Math.round(instante * 1000)); }
+      return vistos;
     };
-    expect(conta(false)).toBeGreaterThan(conta(true));
-    expect(conta(true)).toBeGreaterThan(5);
+    const normal = instantes(false, 1000);
+    const reduzido = instantes(true, 1000);
+    expect(normal.length).toBeGreaterThan(reduzido.length);
+    expect(reduzido.length).toBeGreaterThan(5);
+    expect(reduzido.every((t) => normal.includes(t))).toBe(true);
+    // Outro aparelho que abriu a mesa antes solta nos mesmos instantes.
+    expect(instantes(false, 990)).toEqual(normal);
   });
 
   it('o sorteio põe o fogo no alto, atrás da frente da mesa, com duas cores da paleta', () => {

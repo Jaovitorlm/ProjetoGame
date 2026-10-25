@@ -210,8 +210,13 @@ export interface EstadoJogo {
   vez: number;
   fase: Fase;
   estacao: Estacao;
-  /** Número fixado quando a estação muda; todos os aparelhos o usam para sortear a mesma ordem de músicas. Falta em saves antigos. */
-  sementeMusica?: number;
+  /**
+   * Hora do servidor (ms) em que a música da estação atual entra: o fim da roleta na linha do tempo oficial.
+   * Todos os aparelhos tocam a música a partir dela, no mesmo ponto. Falta antes da primeira troca (vale `inicio`).
+   */
+  musicaDesde?: number;
+  /** Quantas vezes cada estação já entrou na partida: com isso todos os aparelhos sorteiam a mesma ordem de músicas. */
+  vezesDaEstacao?: Partial<Record<Estacao, number>>;
   /** Chave = posição da casa comprável. */
   posses: Record<number, Posse>;
   ultimosDados: [number, number] | null;
@@ -280,7 +285,7 @@ export type Evento =
   | { tipo: 'recebeu'; jogador: JogadorId; valor: number; motivo: string }
   | { tipo: 'comprou'; jogador: JogadorId; pos: number; preco: number }
   | { tipo: 'carta'; jogador: JogadorId; carta: Carta }
-  | { tipo: 'roleta'; jogador: JogadorId; resultado: Estacao; anterior: Estacao; sementeMusica?: number }
+  | { tipo: 'roleta'; jogador: JogadorId; resultado: Estacao; anterior: Estacao }
   | { tipo: 'estacao'; estacao: Estacao }
   | { tipo: 'cadeia_entrou'; jogador: JogadorId }
   | { tipo: 'cadeia_saiu'; jogador: JogadorId; como: 'dupla' | 'fianca' | 'habeas_corpus' | 'terceira_tentativa' }

@@ -5,9 +5,11 @@ import {
   Vector2, Vector3, WebGLRenderer, type Object3D,
 } from 'three';
 import {
-  TABULEIRO, ehCompravel, seloEstacao, tomSeloEstacao, type Estacao, type EstadoPublico, type Evento, type JogadorId,
+  TABULEIRO, TEMPOS_DA_MESA, ehCompravel, seloEstacao, tomSeloEstacao, type Estacao, type EstadoPublico, type Evento, type JogadorId,
 } from '@bi/shared';
-import { pararMusica, tocarEfeito, tocarMusicaDaEstacao } from '../lib/som';
+// Os efeitos sonoros das jogadas não saem daqui: são agendados na hora do servidor (`lib/audio/eventosSom.ts`).
+import { segundosAte } from '../lib/relogio';
+import { pararMusica, tocarMusicaDaEstacao } from '../lib/som';
 import { Animador } from './animador';
 import type { LayoutMesa } from './camera';
 import { Ambiente } from './clima/ambiente';
@@ -84,7 +86,7 @@ const REPOUSO_DADOS: [number, number][] = [[-1.05, 0.5], [1.05, -0.3]];
 const LARGADA_DOS_DADOS = { x: 2.4, y: 3.2, z: 8.5 };
 const LOTES_PARA_PULAR = 4;
 const MAXIMO_POEIRA = 32;
-const SEGUNDOS_DA_ONDA = 1.8;
+const SEGUNDOS_DA_ONDA = TEMPOS_DA_MESA.onda;
 
 async function esperarFontes(): Promise<void> {
   try {
@@ -157,6 +159,11 @@ export class CenaMesa {
       executar: (passo, o) => this.executar(passo, o),
       aplicarFinal: (pub) => this.sincronizar(pub),
       aoPular: () => this.animador.completarTudo(),
+      // A animação começa na hora do servidor, junto com o som e com os outros aparelhos (no máximo um instante de espera).
+      esperarAte: (hora) => {
+        const segundos = Math.min(segundosAte(hora), 1);
+        return segundos > 0.01 ? this.animador.espera(segundos) : Promise.resolve();
+      },
       aoErro: opcoes.aoErro,
     });
     this.observador = new ResizeObserver(() => this.redimensionar());
@@ -222,15 +229,21 @@ export class CenaMesa {
    * Estado verdadeiro + eventos do passo: a fila anima os eventos e termina mostrando o estado.
    * Com `apresentacao`, a interface acompanha a fila: `marco(i)` quando a animação chega no evento i e `fim()` ao terminar.
    */
-  atualizar(publico: EstadoPublico, eventos: Evento[], apresentacao?: Apresentacao): void {
+  atualizar(publico: EstadoPublico, eventos: Evento[], apresentacao?: Apresentacao, comeca?: number): void {
     if (this.descartada) {
       apresentacao?.fim();
       return;
     }
+    // A música segue o estado mais novo, não o passo da animação: a troca de estação fica marcada na hora do servidor
+    // assim que a jogada chega, e um aparelho com a animação atrasada não segura a música antiga.
+    tocarMusicaDaEstacao(publico.estacao, {
+      desde: publico.musicaDesde ?? publico.inicio, partida: publico.id, vez: publico.vezesDaEstacao?.[publico.estacao] ?? 0,
+    });
     try {
       this.fila.enfileirar({
         passos: planejar(eventos, apresentacao && ((i) => apresentacao.marco(i))),
         publico,
+        comeca,
         aoTerminar: apresentacao && (() => apresentacao.fim()),
       });
     } catch (erro) {
@@ -332,7 +345,6 @@ export class CenaMesa {
     this.publico = pub;
     this.aplicarEstacao(pub.estacao, ambiente.estacaoAtual === null);
     clima.definir(pub.estacao);
-    tocarMusicaDaEstacao(pub.estacao, pub.sementeMusica);
     const lugares = distribuirPeoes(pub.jogadores);
     for (const j of pub.jogadores) {
       const peao = this.garantirPeao(j.id, j.peao, j.cor);
@@ -436,7 +448,6 @@ export class CenaMesa {
         return Promise.resolve();
       case 'roleta': return this.girarRoleta(passo);
       case 'sacar':
-        tocarEfeito('carta_voa');
         return this.partes.baralhos.sacar(passo.monte, passo.carta);
       case 'destaque': return this.animador.espera(passo.segundos / this.velocidade);
       // O marco é tratado em `executar`, antes de a fila pedir qualquer animação.
@@ -452,16 +463,13 @@ export class CenaMesa {
     else await this.animador.espera(0.3 / this.velocidade);
     this.opcoes.aoEstacao?.(passo);
     if (passo.resultado === passo.anterior) return;
-    tocarEfeito('estacao');
     ambiente.definir(passo.resultado);
     clima.definir(passo.resultado);
-    tocarMusicaDaEstacao(passo.resultado, passo.sementeMusica);
     await onda.passar(EXTRAS_DA_ESTACAO[passo.resultado].onda, SEGUNDOS_DA_ONDA / this.velocidade);
   }
 
   private async rolarDados(valores: [number, number]): Promise<void> {
-    tocarEfeito('dados');
-    const duracao = 1.2 / this.velocidade;
+    const duracao = TEMPOS_DA_MESA.dados / this.velocidade;
     await Promise.all(
       this.dados.map((dado, i) => {
         const [rx, rz] = REPOUSO_DADOS[i];
@@ -525,7 +533,7 @@ export class CenaMesa {
     peao.casa = pos;
     const destino = ultimo ? this.lugarNaCasa(this.idDoPeao(peao)) ?? poseDaCasa(pos) : poseDaCasa(pos);
     const altura = longo ? 1.4 : 0.5;
-    await this.animador.tween((longo ? 0.75 : 0.24) / this.velocidade, (t) => {
+    await this.animador.tween((longo ? TEMPOS_DA_MESA.puloLongo : TEMPOS_DA_MESA.pulo) / this.velocidade, (t) => {
       const e = suavizar(t);
       grupo.position.set(misturar(origem.x, destino.x, e), TOPO + arcoDoPulo(t, altura), misturar(origem.z, destino.z, e));
       const s = escalaDoPulo(t, 0);
@@ -533,9 +541,8 @@ export class CenaMesa {
     });
     grupo.position.y = TOPO;
     this.soltarPoeira(destino.x, destino.z);
-    tocarEfeito('pulo');
     const geracao = peao.geracao;
-    const achatar = this.animador.tween(0.16 / this.velocidade, (u) => {
+    const achatar = this.animador.tween(TEMPOS_DA_MESA.pouso / this.velocidade, (u) => {
       // Se o estado verdadeiro já foi aplicado (pulou a animação), o peão não pode mais ser mexido.
       if (peao.geracao !== geracao) return;
       const s = escalaDoPulo(1, u);

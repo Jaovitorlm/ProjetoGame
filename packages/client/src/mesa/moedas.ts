@@ -3,28 +3,20 @@
 import {
   CanvasTexture, CylinderGeometry, Mesh, MeshLambertMaterial, Sprite, SpriteMaterial, SRGBColorSpace, Vector3, type Camera, type Object3D,
 } from 'three';
-import { formatarReais } from '@bi/shared';
+import { TEMPOS_DA_MESA, formatarReais, moedasDoValor } from '@bi/shared';
 import type { Animador } from './animador';
 import type { Recursos } from './objetos';
 import { arcoDoPulo, elasticoSaida, misturar, suavizar } from './trajetoria';
 
-export const MAXIMO_MOEDAS = 18;
 const RAIO_DA_MOEDA = 0.2;
-const SEGUNDOS_DO_VOO = 0.8;
-const SEGUNDOS_DO_VALOR = 1.1;
-/** O jorro inteiro de moedas sai em, no máximo, este tempo. */
-const SEGUNDOS_DO_JORRO = 0.5;
+// Os tempos são os da linha do tempo oficial (`@bi/shared`), que o som segue em todos os aparelhos.
+const { voo: SEGUNDOS_DO_VOO, valor: SEGUNDOS_DO_VALOR, jorro: SEGUNDOS_DO_JORRO, saidaDoPagador, maximo: MAXIMO_MOEDAS } = TEMPOS_DA_MESA.moedas;
 const ALTURA_DO_ARCO = 1.8;
 const LARGURA_DO_VALOR = 3.3;
 const ALTURA_DO_VALOR = 1.03;
 const SOBE_O_VALOR = 1.2;
 /** Distância da câmera em que o valor tem o tamanho cheio; mais perto (o chip na tela) ele encolhe junto, para não tomar a tela. */
 const DISTANCIA_DE_REFERENCIA = 11;
-
-/** Quantas moedas representam o valor: pouco dinheiro, poucas moedas; muito dinheiro, chuva de moedas. */
-export function moedasDoValor(valor: number): number {
-  return Math.min(MAXIMO_MOEDAS, Math.max(4, Math.round(valor / 25)));
-}
 
 export interface VooDeMoedas {
   origem: Vector3;
@@ -106,7 +98,7 @@ export class Moedas {
     const texto = formatarReais(voo.valor);
     const trabalhos: Promise<void>[] = [];
     if (voo.pagador) trabalhos.push(this.mostrarValor(`-${texto}`, '#ff6b5e', voo.origem, 0, v, voo.valorAbaixo?.origem));
-    const inicio = voo.pagador ? 0.18 : 0;
+    const inicio = voo.pagador ? saidaDoPagador : 0;
     for (let i = 0; i < quantas; i++) {
       trabalhos.push(this.voarMoeda(voo, i, (inicio + i * intervalo) / v, v));
     }
