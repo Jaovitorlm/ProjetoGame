@@ -468,6 +468,12 @@ class Jogo {
     this.timerFaixa = setTimeout(() => (this.faixaSuaVez = false), 2600);
   }
 
+  esconderFaixaSuaVez(): void {
+    if (this.timerFaixa) clearTimeout(this.timerFaixa);
+    this.timerFaixa = null;
+    this.faixaSuaVez = false;
+  }
+
   aviso(texto: string, tipo: Toast['tipo'] = 'info'): void {
     const id = proximoId++;
     const todos = [...this.toasts, { id, texto, tipo }];
@@ -618,6 +624,8 @@ class Jogo {
 
   /** Envia uma intenção de jogo e marca `enviando` até a resposta. Devolve true se o servidor aceitou. */
   async acao(acao: Acao): Promise<boolean> {
+    // Quem já jogou viu que é a vez dele; a faixa sairia por cima dos dados.
+    this.esconderFaixaSuaVez();
     if (this.demo) {
       this.avisoDemo();
       return false;
