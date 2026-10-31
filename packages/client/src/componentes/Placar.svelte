@@ -1,9 +1,10 @@
 <script lang="ts">
   // Placar público: usado no painel Jogadores do celular e na tela principal.
-  import { PEOES, formatarReais, patrimonio } from '@bi/shared';
+  import { formatarReais, patrimonio } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
   import { possesDe } from '../lib/tabuleiro';
   import ChipPosse from './ChipPosse.svelte';
+  import { infoDoPeao } from '../lib/peoes.svelte';
 
   let { detalhado = false, aoTocarCasa }: { detalhado?: boolean; aoTocarCasa?: (pos: number) => void } = $props();
 
@@ -15,7 +16,7 @@
   {#each pub.jogadores as j, i (j.id)}
     <li style:--cor={j.cor} class:vez={i === pub.vez} class:falido={j.falido}>
       <div class="linha">
-        <span class="emoji">{PEOES[j.peao].emoji}</span>
+        <span class="emoji">{infoDoPeao(j.peao).emoji}</span>
         <span class="nome">
           <b>{j.nome}{j.id === jogo.meuId ? ' (você)' : ''}</b>
           <small>

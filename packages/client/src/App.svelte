@@ -9,11 +9,14 @@
   import Partida from './componentes/Partida.svelte';
   import Fim from './componentes/Fim.svelte';
   import Tela from './componentes/Tela.svelte';
+  import Admin from './componentes/Admin.svelte';
   import Avisos from './componentes/Avisos.svelte';
   import CartaoDestaque from './componentes/CartaoDestaque.svelte';
 
   const params = new URLSearchParams(location.search);
-  const ehTela = location.pathname.replace(/\/+$/, '') === '/tela';
+  const caminho = location.pathname.replace(/\/+$/, '');
+  const ehTela = caminho === '/tela';
+  const ehAdmin = caminho === '/admin';
   const salaUrl = (params.get('sala') ?? '').toUpperCase().slice(0, 4);
   const demo = params.get('demo');
   let confirmandoSaida = $state(false);
@@ -25,6 +28,7 @@
       jogo.adotarIdentidade(salaUrl, retomar);
       history.replaceState(null, '', `${location.pathname}?sala=${salaUrl}`);
     }
+    if (ehAdmin) return;
     if (demo) jogo.carregarDemo(demo === '1' ? 'rolar' : demo, ehTela ? 'tela' : 'jogador');
     else jogo.iniciar(ehTela ? 'tela' : 'jogador');
 
@@ -72,7 +76,9 @@
   const fim = $derived(emJogo && (jogo.publico?.fase === 'fim' || jogo.sala?.status === 'fim'));
 </script>
 
-{#if ehTela}
+{#if ehAdmin}
+  <Admin />
+{:else if ehTela}
   <Tela {salaUrl} />
 {:else if !jogo.sala}
   {#if jogo.retomando}

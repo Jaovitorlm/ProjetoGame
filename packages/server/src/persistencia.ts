@@ -1,8 +1,8 @@
-// Salvamento das salas em JSON: no disco (PC, Termux) ou no Upstash Redis (servidor online, cujo disco é apagado ao dormir).
+// Salvamento das salas (e dos pedidos de peão) em JSON: no disco (PC, Termux) ou no Upstash Redis (servidor online, cujo disco é apagado ao dormir).
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LISTA_PEOES, REGRAS_PADRAO, type Peao } from '@bi/shared';
+import { LISTA_PEOES, REGRAS_PADRAO, ehPeaoExtra, ehPeaoFixo, type Peao } from '@bi/shared';
 import { codigoValido, type SalaSalva } from './salas';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
@@ -11,6 +11,9 @@ const AQUI = path.dirname(fileURLToPath(import.meta.url));
 export function pastaSavesPadrao(): string {
   return process.env.SAVES_DIR?.trim() || path.resolve(AQUI, '../../../saves');
 }
+
+/** Diz se a chave pode virar nome de arquivo ou campo do Redis (as lidas fora do padrão são ignoradas). */
+export type ChaveValida = (chave: string) => boolean;
 
 /** Onde as salas ficam guardadas. Recebe só códigos já validados. */
 export interface Armazem {
@@ -25,7 +28,10 @@ const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Um arquivo `<CODIGO>.json` por sala, com escrita atômica (arquivo temporário + rename). */
 export class ArmazemEmDisco implements Armazem {
-  constructor(readonly pasta: string = pastaSavesPadrao()) {}
+  constructor(
+    readonly pasta: string = pastaSavesPadrao(),
+    private readonly valida: ChaveValida = codigoValido,
+  ) {}
 
   get descricao(): string {
     return this.pasta;
@@ -67,7 +73,7 @@ export class ArmazemEmDisco implements Armazem {
     for (const nome of await fs.readdir(this.pasta)) {
       if (!nome.endsWith('.json')) continue;
       const codigo = nome.slice(0, -'.json'.length);
-      if (!codigoValido(codigo)) continue;
+      if (!this.valida(codigo)) continue;
       lidas.push({ codigo, conteudo: await fs.readFile(path.join(this.pasta, nome), 'utf8') });
     }
     return lidas;
@@ -82,6 +88,8 @@ export class ArmazemUpstash implements Armazem {
     private readonly url: string,
     private readonly token: string,
     private readonly buscar: typeof fetch = fetch,
+    private readonly hash: string = ArmazemUpstash.CHAVE,
+    private readonly valida: ChaveValida = codigoValido,
   ) {}
 
   get descricao(): string {
@@ -102,22 +110,22 @@ export class ArmazemUpstash implements Armazem {
   }
 
   async gravar(codigo: string, conteudo: string): Promise<void> {
-    await this.comando('HSET', ArmazemUpstash.CHAVE, codigo, conteudo);
+    await this.comando('HSET', this.hash, codigo, conteudo);
   }
 
   async apagar(codigo: string): Promise<void> {
-    await this.comando('HDEL', ArmazemUpstash.CHAVE, codigo);
+    await this.comando('HDEL', this.hash, codigo);
   }
 
   async lerTodas(): Promise<{ codigo: string; conteudo: string }[]> {
     // HGETALL devolve uma lista achatada: [campo1, valor1, campo2, valor2, ...].
-    const lista = await this.comando('HGETALL', ArmazemUpstash.CHAVE);
+    const lista = await this.comando('HGETALL', this.hash);
     if (!Array.isArray(lista)) return [];
     const lidas: { codigo: string; conteudo: string }[] = [];
     for (let i = 0; i + 1 < lista.length; i += 2) {
       const codigo = lista[i];
       const conteudo = lista[i + 1];
-      if (typeof codigo === 'string' && typeof conteudo === 'string' && codigoValido(codigo)) {
+      if (typeof codigo === 'string' && typeof conteudo === 'string' && this.valida(codigo)) {
         lidas.push({ codigo, conteudo });
       }
     }
@@ -131,6 +139,14 @@ export function armazemPadrao(): Armazem {
   const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
   if (url && token) return new ArmazemUpstash(url, token);
   return new ArmazemEmDisco();
+}
+
+/** Pedidos de peão: hash `bi:peoes` no Upstash, ou `saves/peoes/` no disco. */
+export function armazemDePeoes(pastaSaves?: string): Armazem {
+  const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  if (!pastaSaves && url && token) return new ArmazemUpstash(url, token, fetch, 'bi:peoes', ehPeaoExtra);
+  return new ArmazemEmDisco(path.join(pastaSaves ?? pastaSavesPadrao(), 'peoes'), ehPeaoExtra);
 }
 
 export class Persistencia {
@@ -205,13 +221,15 @@ export class Persistencia {
   }
 }
 
-/** Saves antigos podem ter um peão que saiu do jogo (o Sabiá, em 03/10/2026): troca por um peão livre da sala. */
+/**
+ * Saves antigos podem ter um peão fixo que saiu do jogo (o Sabiá, em 03/10/2026): troca por um peão livre da sala.
+ * Peão extra fica como está, mesmo se o admin tirar ele depois: a mesa mostra um boneco simples no lugar.
+ */
 function migrarPeoesRemovidos(sala: SalaSalva): void {
-  const validos = LISTA_PEOES as readonly string[];
   const usados = new Set(sala.jogadores.map((j) => j.peao as string));
   const trocas = new Map<string, Peao>();
   for (const j of sala.jogadores) {
-    if (validos.includes(j.peao)) continue;
+    if (ehPeaoFixo(j.peao) || ehPeaoExtra(j.peao)) continue;
     const livre = LISTA_PEOES.find((p) => !usados.has(p)) ?? LISTA_PEOES[0]!;
     usados.add(livre);
     trocas.set(j.id, livre);

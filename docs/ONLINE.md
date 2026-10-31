@@ -42,6 +42,13 @@ O PC continua funcionando como antes (`iniciar.bat`), com as partidas na pasta `
 
 No Render: serviço `uaipoly`, aba **Environment**, edite `SENHA_DO_JOGO` e salve. O servidor reinicia e todos os aparelhos precisam digitar a senha nova.
 
+## Peões criados por foto (admin)
+
+1. No Render, aba **Environment**, crie `SENHA_DO_ADMIN` com uma senha só sua (diferente da senha do jogo) e salve.
+2. No celular, abra `https://uaipoly.onrender.com/admin` e digite essa senha. Depois disso, a tela inicial desse aparelho mostra o botão **Admin** com quantos peões esperam aprovação.
+3. No PC, dê dois cliques em `gerar-peoes.bat`. Na primeira vez ele pergunta o endereço (Enter aceita o do Render) e a senha do admin, e guarda em `gerar-peoes.config.json` (fora do git). Ele precisa do Codex instalado e logado na conta do ChatGPT (`codex login`).
+4. Com ele aberto, cada foto que chegar vira um peão de papelão em uns 40 segundos a 5 minutos, e aparece em `/admin` para aprovar, gerar de novo ou recusar. Com o PC desligado, os pedidos esperam na fila.
+
 ## Domínio próprio (opcional, depois)
 
 Um `.com.br` custa R$ 40 por ano no <https://registro.br> (pede CPF), por exemplo `uaipoly.com.br`. Ele funciona no plano grátis do Render: aba **Settings**, depois **Custom Domains**; o Render mostra o registro de DNS que precisa ser criado no Registro.br. Depois de criar o domínio, adicione no **Environment** a variável `URL_PUBLICA=https://uaipoly.com.br`, para o QR code das salas usar o endereço novo.

@@ -6,6 +6,7 @@ import {
   REGRAS_PADRAO,
   aplicarAcao as aplicarAcaoMotor,
   criarPartida as criarPartidaMotor,
+  ehPeaoFixo,
   eventosVisiveis,
   jogadaDoBot,
   visaoPrivada as visaoPrivadaMotor,
@@ -116,6 +117,8 @@ export interface OpcoesGerenciador {
   apagar?: (codigo: string) => void;
   /** Endereço de entrada da sala (para o QR code). */
   urlSala?: (codigo: string) => string;
+  /** Peões criados por foto que o admin aprovou (os fixos valem sempre). */
+  peaoExtraValido?: (peao: string) => boolean;
 }
 
 const erro = (texto: string): { ok: false; erro: string } => ({ ok: false, erro: texto });
@@ -129,6 +132,7 @@ export class GerenciadorSalas {
   private readonly salvarFn: (sala: SalaSalva) => void;
   private readonly apagarFn: (codigo: string) => void;
   private readonly urlSala: (codigo: string) => string;
+  private readonly peaoExtraValido: (peao: string) => boolean;
   /** Fila de operações por sala (as ações nunca correm em paralelo dentro da mesma sala). */
   private filas = new Map<string, Promise<unknown>>();
 
@@ -139,6 +143,11 @@ export class GerenciadorSalas {
     this.salvarFn = opcoes.salvar ?? (() => {});
     this.apagarFn = opcoes.apagar ?? (() => {});
     this.urlSala = opcoes.urlSala ?? ((codigo) => `/?sala=${codigo}`);
+    this.peaoExtraValido = opcoes.peaoExtraValido ?? (() => false);
+  }
+
+  private peaoValido(peao: unknown): peao is Peao {
+    return typeof peao === 'string' && (ehPeaoFixo(peao) || this.peaoExtraValido(peao));
   }
 
   /** Contexto do motor: sorteio com crypto.randomInt e relógio real. */
@@ -217,7 +226,7 @@ export class GerenciadorSalas {
   criarSala(nome: unknown, peao: unknown): Ack<{ sala: Sala; jogador: JogadorInterno }> {
     const nomeOk = validarNome(nome);
     if (!nomeOk.ok) return nomeOk;
-    if (!peaoValido(peao)) return erro('Peão inválido.');
+    if (!this.peaoValido(peao)) return erro('Peão inválido.');
     const codigo = this.novoCodigo();
     const agora = this.agora();
     const sala: Sala = {
@@ -248,7 +257,7 @@ export class GerenciadorSalas {
     if (sala.jogadores.length >= MAX_JOGADORES) return erro(`A sala está cheia (máximo de ${MAX_JOGADORES} jogadores).`);
     const nomeOk = validarNome(nome);
     if (!nomeOk.ok) return nomeOk;
-    if (!peaoValido(peao)) return erro('Peão inválido.');
+    if (!this.peaoValido(peao)) return erro('Peão inválido.');
     const dono = sala.jogadores.find((j) => j.peao === peao);
     if (dono) return erro(`Esse peão já foi escolhido por ${dono.nome}. Escolha outro.`);
     const jogador = this.novoJogador(sala, nomeOk.nome, peao, !sala.jogadores.some((j) => j.anfitriao));
@@ -271,7 +280,7 @@ export class GerenciadorSalas {
       jogador = bot;
     }
     if (sala.status !== 'lobby') return erro('Só dá para trocar de peão antes de a partida começar.');
-    if (!peaoValido(peao)) return erro('Peão inválido.');
+    if (!this.peaoValido(peao)) return erro('Peão inválido.');
     const dono = sala.jogadores.find((j) => j.peao === peao && j.id !== jogador.id);
     if (dono) return erro(`Esse peão já foi escolhido por ${dono.nome}. Escolha outro.`);
     jogador.peao = peao;
@@ -650,10 +659,6 @@ export function normalizarCodigo(codigo: unknown): string {
 /** Código de sala bem formado (4 letras maiúsculas). Também protege o nome do arquivo de salvamento. */
 export function codigoValido(codigo: string): boolean {
   return /^[A-Z]{4}$/.test(codigo);
-}
-
-function peaoValido(peao: unknown): peao is Peao {
-  return typeof peao === 'string' && (LISTA_PEOES as string[]).includes(peao);
 }
 
 function validarNome(nome: unknown): Ack<{ nome: string }> {

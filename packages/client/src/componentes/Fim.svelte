@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { PEOES, formatarReais, patrimonio } from '@bi/shared';
+  import { formatarReais, patrimonio } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
+  import { infoDoPeao } from '../lib/peoes.svelte';
 
   const pub = $derived(jogo.publico!);
   const ranking = $derived(
@@ -29,7 +30,7 @@
   {#if vencedor}
     <h1>{venci ? 'Você venceu, sô!' : `${vencedor.nome} venceu!`}</h1>
     <!-- O nome é o que o jogador escolheu, não o do peão. Quem não venceu já tem o nome no título. -->
-    <p class="peao">{PEOES[vencedor.peao].emoji}{venci ? ` ${vencedor.nome}` : ''}</p>
+    <p class="peao">{infoDoPeao(vencedor.peao).emoji}{venci ? ` ${vencedor.nome}` : ''}</p>
   {:else}
     <h1>Fim de jogo</h1>
   {/if}
@@ -38,7 +39,7 @@
     {#each ranking as j, i (j.id)}
       <li style:--cor={j.cor} class:primeiro={i === 0}>
         <span class="pos">{i + 1}º</span>
-        <span class="emoji">{PEOES[j.peao].emoji}</span>
+        <span class="emoji">{infoDoPeao(j.peao).emoji}</span>
         <span class="nome">{j.nome}{j.falido ? ' (faliu)' : ''}</span>
         <span class="dinheiro">{formatarReais(j.total)}</span>
       </li>

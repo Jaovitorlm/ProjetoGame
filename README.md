@@ -14,6 +14,8 @@ Jogo de tabuleiro estilo Banco Imobiliário, ambientado em Uberlândia, para jog
 2. Se ninguém jogou nos últimos 15 minutos, o servidor está dormindo e leva cerca de 1 minuto para acordar.
 3. Um celular cria a sala; os outros entram pelo código de 4 letras ou pelo QR code. Para jogar contra bots, crie a sala e toque em "Adicionar bot" no lobby.
 
+**Peão com a sua cara:** na tela inicial, "Criar meu peão com uma foto". O desenho é feito no PC do admin pelo `gerar-peoes.bat` (usa o Codex da conta do ChatGPT) e o peão só aparece no jogo depois da aprovação em `/admin` (senha `SENHA_DO_ADMIN`).
+
 As partidas online ficam salvas no Upstash e são separadas das do PC. Cada `git push` na `main` atualiza o site sozinho. Como foi montado: `docs/ONLINE.md`.
 
 ## Jogar no PC de casa

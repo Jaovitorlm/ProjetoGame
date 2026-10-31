@@ -4,7 +4,7 @@
 import { Box3, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, TextureLoader, Vector3, type Material, type Object3D, type Texture } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { LISTA_PEOES, type Peao } from '@bi/shared';
+import { LISTA_PEOES, enderecoDaFiguraExtra, type Peao, type PeaoExtra } from '@bi/shared';
 import type { Recursos } from './objetos';
 
 const PASTA_DOS_MODELOS = '/modelos';
@@ -89,9 +89,9 @@ async function carregarModelo(carregador: GLTFLoader, arquivo: string, rec: Recu
   }
 }
 
-async function carregarFigura(pasta: string, nome: string, rec: Recursos): Promise<Figura | null> {
+async function carregarFigura(endereco: string, rec: Recursos): Promise<Figura | null> {
   try {
-    const textura = await new TextureLoader().loadAsync(`${pasta}/${nome}.webp`);
+    const textura = await new TextureLoader().loadAsync(endereco);
     if (rec.liberado) {
       textura.dispose();
       return null;
@@ -114,8 +114,8 @@ export async function carregarModelos(rec: Recursos): Promise<Modelos> {
     // A ordem importa: casa, condomínio, peões e depois as peças do cenário.
     carregarModelo(carregador, ARQUIVO_DA_CASA, rec, LARGURA_DA_CASINHA),
     carregarModelo(carregador, ARQUIVO_DO_CONDOMINIO, rec, LARGURA_DO_CONDOMINIO),
-    ...LISTA_PEOES.map((peao) => carregarFigura(PASTA_DOS_PEOES, peao, rec)),
-    ...PECAS_DO_CENARIO.map((peca) => carregarFigura(PASTA_DO_CENARIO, peca, rec)),
+    ...LISTA_PEOES.map((peao) => carregarFigura(`${PASTA_DOS_PEOES}/${peao}.webp`, rec)),
+    ...PECAS_DO_CENARIO.map((peca) => carregarFigura(`${PASTA_DO_CENARIO}/${peca}.webp`, rec)),
   ]);
   const resultado: Modelos = { figuras: {}, cenario: {}, casa, condominio };
   LISTA_PEOES.forEach((peao, i) => {
@@ -127,4 +127,9 @@ export async function carregarModelos(rec: Recursos): Promise<Modelos> {
     if (figura) resultado.cenario[peca] = figura;
   });
   return resultado;
+}
+
+/** Peão criado por foto: a figura vem do servidor só quando o peão entra na mesa. */
+export function carregarFiguraExtra(rec: Recursos, peao: PeaoExtra): Promise<Figura | null> {
+  return carregarFigura(enderecoDaFiguraExtra(peao), rec);
 }

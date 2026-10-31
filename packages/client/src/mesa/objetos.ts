@@ -5,10 +5,10 @@ import {
   type BufferGeometry, type Material, type Object3D, type Texture,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import type { Peao } from '@bi/shared';
+import { ehPeaoExtra, type Peao, type PeaoFixo } from '@bi/shared';
 import { aplicarArteDosDados } from './arteMesa';
 import { texturaDaFace } from './texturas';
-import { ALTURA_DO_PEAO, SEM_MODELOS, criarPapelao, type Modelos } from './modelos';
+import { ALTURA_DO_PEAO, SEM_MODELOS, criarPapelao, type Figura, type Modelos } from './modelos';
 
 /** Guarda tudo que usa memória da placa de vídeo para liberar de uma vez ao sair da partida. */
 export class Recursos {
@@ -85,7 +85,7 @@ function boneco(rec: Recursos, grupo: Group, roupa: number, pele: number, x = 0,
   return g;
 }
 
-const CONSTRUTORES: Record<Peao, (rec: Recursos, g: Group) => void> = {
+const CONSTRUTORES: Record<PeaoFixo, (rec: Recursos, g: Group) => void> = {
   periquito(rec, g) {
     const verde = rec.material(0x3fae49);
     parte(g, rec.geo(new SphereGeometry(0.22, 20, 16)), verde, 0, 0.36, 0, (m) => m.scale.set(1, 1.2, 0.95));
@@ -128,14 +128,26 @@ export function criarPeao(rec: Recursos, tipo: Peao, cor: number, modelos: Model
   base(rec, g, cor);
   const figura = modelos.figuras[tipo];
   if (figura) {
-    const papelao = criarPapelao(rec, figura, ALTURA_DO_PEAO);
-    papelao.position.y = 0.09;
-    g.add(papelao);
-    g.userData.papelao = papelao;
+    vestirPapelao(rec, g, figura);
   } else {
-    CONSTRUTORES[tipo](rec, g);
+    const provisorio = new Group();
+    if (ehPeaoExtra(tipo)) boneco(rec, provisorio, 0x5b6c8f, 0xe3b08c);
+    else CONSTRUTORES[tipo](rec, provisorio);
+    g.add(provisorio);
+    g.userData.provisorio = provisorio;
   }
   return g;
+}
+
+/** Põe o papelão no peão, no lugar do boneco provisório (a figura de um peão criado por foto chega depois). */
+export function vestirPapelao(rec: Recursos, peao: Group, figura: Figura): void {
+  const provisorio = peao.userData.provisorio as Object3D | undefined;
+  if (provisorio) peao.remove(provisorio);
+  delete peao.userData.provisorio;
+  const papelao = criarPapelao(rec, figura, ALTURA_DO_PEAO);
+  papelao.position.y = 0.09;
+  peao.add(papelao);
+  peao.userData.papelao = papelao;
 }
 
 /** Geometrias e materiais das construções e das moedas: criados uma vez e só referenciados a cada uso. */

@@ -1,6 +1,6 @@
 <script lang="ts">
   // Tela principal (PC, notebook, TV): só estado público, sem botões de jogo.
-  import { ESTACOES, PEOES, type ResumoSala } from '@bi/shared';
+  import { ESTACOES, type ResumoSala } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
   import { casaEmDestaque } from '../lib/tabuleiro';
   import Centro from './Centro.svelte';
@@ -10,6 +10,7 @@
   import { guarda } from '../lib/navegacao';
   import Placar from './Placar.svelte';
   import Tabuleiro from './Tabuleiro.svelte';
+  import { infoDoPeao } from '../lib/peoes.svelte';
 
   let { salaUrl }: { salaUrl: string } = $props();
 
@@ -88,7 +89,7 @@
       <p class="fraco">{sala.url}</p>
       <ul class="jogadores">
         {#each sala.jogadores as j (j.id)}
-          <li style:--cor={j.cor}><span>{PEOES[j.peao].emoji}</span> {j.nome}</li>
+          <li style:--cor={j.cor}><span>{infoDoPeao(j.peao).emoji}</span> {j.nome}</li>
         {:else}
           <li class="fraco">Ninguém ainda...</li>
         {/each}

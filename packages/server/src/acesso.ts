@@ -13,12 +13,13 @@ export function senhaDoJogo(): string | undefined {
   return process.env.SENHA_DO_JOGO?.trim() || undefined;
 }
 
-/** O cookie guarda um resumo da senha, nunca a senha em si. */
-function resumo(senha: string): Buffer {
-  return createHash('sha256').update(`bi-acesso:${senha}`).digest();
+/** O cookie guarda um resumo da senha, nunca a senha em si. O uso separa senhas iguais em lugares diferentes. */
+export function resumoDaSenha(senha: string, uso: 'acesso' | 'admin' = 'acesso'): Buffer {
+  return createHash('sha256').update(`bi-${uso}:${senha}`).digest();
 }
 
-function iguais(a: Buffer, b: Buffer): boolean {
+/** Comparação em tempo constante: não entrega pela demora quantos bytes acertou. */
+export function iguais(a: Buffer, b: Buffer): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
@@ -69,7 +70,7 @@ ${erro ? '<p class="erro">Senha errada. Tente de novo.</p>' : ''}
  * que recebe o mesmo cookie no pedido de conexão.
  */
 export function exigirSenha(app: Express, senha: string): (cabecalhoCookie: string | undefined) => boolean {
-  const esperado = resumo(senha);
+  const esperado = resumoDaSenha(senha);
   const liberado = (cabecalhoCookie: string | undefined) => {
     const valor = lerCookie(cabecalhoCookie, COOKIE);
     return valor !== undefined && /^[0-9a-f]{64}$/.test(valor) && iguais(Buffer.from(valor, 'hex'), esperado);
@@ -85,7 +86,7 @@ export function exigirSenha(app: Express, senha: string): (cabecalhoCookie: stri
   app.post('/entrar', express.urlencoded({ extended: false, limit: '2kb' }), (req, res) => {
     const corpo = (req.body ?? {}) as { senha?: unknown; volta?: unknown };
     const volta = destinoSeguro(corpo.volta);
-    if (typeof corpo.senha === 'string' && iguais(resumo(corpo.senha), esperado)) {
+    if (typeof corpo.senha === 'string' && iguais(resumoDaSenha(corpo.senha), esperado)) {
       res.cookie(COOKIE, esperado.toString('hex'), {
         httpOnly: true,
         sameSite: 'lax',

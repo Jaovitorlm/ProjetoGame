@@ -15,6 +15,9 @@ services:
         value: "24"
       - key: SENHA_DO_JOGO
         sync: false
+      # Senha do painel /admin e do gerador de peões do PC (gerar-peoes.bat).
+      - key: SENHA_DO_ADMIN
+        sync: false
       - key: UPSTASH_REDIS_REST_URL
         sync: false
       - key: UPSTASH_REDIS_REST_TOKEN

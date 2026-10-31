@@ -3,13 +3,14 @@
   // A carta nasce escura, com texto claro, e a moldura, a faixa e o dourado são imagens SVG (lib/moldura.ts): o
   // "Escurecer sites" do Chrome inverte texto escuro e escurece cores de fundo e de borda de CSS, mas não mexe nisso.
   import { MediaQuery } from 'svelte/reactivity';
-  import { PEOES, TABULEIRO, calcularAluguel, colegasDaCasa, ehCompravel, formatarReais, seloEstacao, somaDados } from '@bi/shared';
+  import { TABULEIRO, calcularAluguel, colegasDaCasa, ehCompravel, formatarReais, seloEstacao, somaDados } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
   import { COR_SEM_GRUPO, rotuloDaFaixa, subtituloDaCasa } from '../lib/cartaCasa';
   import { corDaCasa, iconeCasa, nomeCurto, textoConstrucoes, NIVEIS_CONSTRUCAO } from '../lib/tabuleiro';
   import { anguloAoSoltar, grausDoArrasto, mostraOVerso } from '../lib/virada';
   import { MOLDURA_DA_CARTA, MOLDURA_DA_FOTO, SELO_DO_PRECO, fundoDeCor, fundoDePonto } from '../lib/moldura';
   import { caminhoDaArteDaCasa } from '../mesa/arteCasas';
+  import { infoDoPeao } from '../lib/peoes.svelte';
 
   let { pos }: { pos: number } = $props();
 
@@ -145,7 +146,7 @@
         <div class="rodape">
           {#if posse?.hipotecada}<span class="etiqueta hipo">Hipotecada</span>{/if}
           {#if dono}
-            <span class="etiqueta dono">{PEOES[dono.peao].emoji} Dono: {dono.nome}</span>
+            <span class="etiqueta dono">{infoDoPeao(dono.peao).emoji} Dono: {dono.nome}</span>
           {:else if compravel}
             <span class="etiqueta livre">Sem dono</span>
           {/if}
@@ -155,7 +156,7 @@
             {#each colegas as k (k.pos)}
               <span class="colega" class:livre={!k.dono} title={k.dono ? `${k.nome}: ${k.dono.nome}` : `${k.nome}: sem dono`}>
                 <span class="c-nome">{k.nome}</span>
-                <span class="c-dono" aria-hidden="true">{k.dono ? PEOES[k.dono.peao].emoji : '·'}</span>
+                <span class="c-dono" aria-hidden="true">{k.dono ? infoDoPeao(k.dono.peao).emoji : '·'}</span>
               </span>
             {/each}
           </div>
@@ -211,14 +212,14 @@
             {#each colegas as k (k.pos)}
               <span class="colega" class:livre={!k.dono}>
                 <span class="c-nome">{k.nome}</span>
-                <span class="c-dono">{k.dono ? `${PEOES[k.dono.peao].emoji} ${k.dono.nome}` : 'sem dono'}{k.construcoes ? ` ${textoConstrucoes(k.construcoes, true)}` : ''}</span>
+                <span class="c-dono">{k.dono ? `${infoDoPeao(k.dono.peao).emoji} ${k.dono.nome}` : 'sem dono'}{k.construcoes ? ` ${textoConstrucoes(k.construcoes, true)}` : ''}</span>
               </span>
             {/each}
           </div>
         {/if}
         {#if selo}<p class="estacao">Estação: <b>{selo}</b></p>{/if}
         {#if quemEsta.length}
-          <p class="quem">Aqui: {quemEsta.map((j) => `${PEOES[j.peao].emoji} ${j.nome}`).join(', ')}</p>
+          <p class="quem">Aqui: {quemEsta.map((j) => `${infoDoPeao(j.peao).emoji} ${j.nome}`).join(', ')}</p>
         {/if}
       </div>
     </div>

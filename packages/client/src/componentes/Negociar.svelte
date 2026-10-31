@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { PEOES, formatarReais, type JogadorId, type OfertaTroca, type PropostaTroca } from '@bi/shared';
+  import { formatarReais, type JogadorId, type OfertaTroca, type PropostaTroca } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
   import { nomeJogador } from '../lib/jogadores';
   import { nomeCurto, possesDe } from '../lib/tabuleiro';
   import ChipPosse from './ChipPosse.svelte';
   import Painel from './Painel.svelte';
+  import { infoDoPeao } from '../lib/peoes.svelte';
 
   let { aoFechar }: { aoFechar: () => void } = $props();
 
@@ -129,7 +130,7 @@
     <div class="jogadores">
       {#each propostaContra ? outros.filter((j) => j.id === para) : outros as j (j.id)}
         <button class="btn pequeno" class:escolhido={para === j.id} style:--cor={j.cor} onclick={() => escolher(j.id)}>
-          {PEOES[j.peao].emoji} {j.nome}
+          {infoDoPeao(j.peao).emoji} {j.nome}
         </button>
       {:else}
         <p class="fraco">Não há com quem negociar.</p>

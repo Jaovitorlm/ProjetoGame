@@ -1,6 +1,9 @@
 <script lang="ts">
-  import { LISTA_PEOES, PEOES, type Peao } from '@bi/shared';
+  import { pedidoDecidido, type EstadoPedidoPeao, type Peao, type ResumoAdmin } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
+  import { infoDoPeao, listaDePeoes, meusPedidos } from '../lib/peoes.svelte';
+  import { pedirAoAdmin, senhaDoAdminSalva } from '../lib/admin';
+  import CriarPeao from './CriarPeao.svelte';
   import PartidasAbertas from './PartidasAbertas.svelte';
 
   let { salaUrl }: { salaUrl: string } = $props();
@@ -13,6 +16,29 @@
   /** Partida guardada neste aparelho (a identidade fica salva mesmo depois de sair da partida). */
   let salva = $state(jogo.token ? jogo.salaSalva : null);
   let listaAberta = $state(false);
+  let criandoPeao = $state(false);
+  /** Só no aparelho do admin (com a senha guardada): quantos peões esperam a decisão dele. */
+  let paraAprovar = $state<number | null>(null);
+
+  const SITUACAO: Record<EstadoPedidoPeao, string> = {
+    na_fila: 'esperando a avaliação do admin',
+    gerando: 'esperando a avaliação do admin',
+    para_aprovar: 'esperando a avaliação do admin',
+    aprovado: 'aprovado! Já está na lista de peões.',
+    recusado: 'não foi aprovado.',
+  };
+
+  $effect(() => {
+    const atualizar = () => {
+      void meusPedidos.atualizar();
+      if (senhaDoAdminSalva()) {
+        void pedirAoAdmin<ResumoAdmin>('/resumo').then((r) => (paraAprovar = r.ok ? r.paraAprovar : null));
+      }
+    };
+    atualizar();
+    const id = setInterval(atualizar, 30_000);
+    return () => clearInterval(id);
+  });
   // Se a partida guardada foi fechada (aqui ou em outro aparelho), some o cartão de retomar.
   $effect(() => {
     if (!jogo.salaSalva) salva = null;
@@ -21,8 +47,16 @@
   const nomeOk = $derived(nome.trim().length > 0);
   const codigoOk = $derived(/^[A-Za-z]{4}$/.test(codigo.trim()));
 
+  /** Peão guardado no aparelho que o admin tirou do jogo: avisa em vez do "Peão inválido" do servidor. */
+  function peaoSaiu(): boolean {
+    if (listaDePeoes().includes(peao)) return false;
+    jogo.aviso('Esse peão saiu do jogo. Escolha outro.', 'erro');
+    return true;
+  }
+
   async function criar() {
     if (!nomeOk) return jogo.aviso('Digite seu nome primeiro, uai.', 'erro');
+    if (peaoSaiu()) return;
     ocupado = true;
     await jogo.criarSala(nome.trim(), peao);
     ocupado = false;
@@ -36,6 +70,7 @@
   async function entrar() {
     if (!nomeOk) return jogo.aviso('Digite seu nome primeiro, uai.', 'erro');
     if (!codigoOk) return jogo.aviso('O código da sala tem 4 letras.', 'erro');
+    if (peaoSaiu()) return;
     // Código da partida em andamento que este aparelho já joga: é retomar, não entrar de novo.
     if (salva && codigo.trim().toUpperCase() === salva) return jogo.retomarSalva();
     ocupado = true;
@@ -66,19 +101,28 @@
 
     <span class="rotulo topo">Escolha seu peão</span>
     <div class="peoes">
-      {#each LISTA_PEOES as p (p)}
+      {#each listaDePeoes() as p (p)}
         <button
           class="peao"
           class:escolhido={peao === p}
           onclick={() => (peao = p)}
           aria-pressed={peao === p}
         >
-          <span class="emoji">{PEOES[p].emoji}</span>
-          <span class="nome-peao">{PEOES[p].nome}</span>
+          <span class="emoji">{infoDoPeao(p).emoji}</span>
+          <span class="nome-peao">{infoDoPeao(p).nome}</span>
         </button>
       {/each}
     </div>
-    <p class="descricao fraco">{PEOES[peao].descricao}</p>
+    <p class="descricao fraco">{infoDoPeao(peao).descricao}</p>
+    <button class="btn fantasma largo criar" onclick={() => (criandoPeao = true)} disabled={!jogo.conectado}>📸 Criar meu peão com uma foto</button>
+    {#each meusPedidos.lista as pedido (pedido.id)}
+      <div class="pedido" class:aprovado={pedido.estado === 'aprovado'}>
+        <span>Seu peão <strong>{pedido.nome}</strong>: {SITUACAO[pedido.estado]}</span>
+        {#if pedidoDecidido(pedido.estado)}
+          <button class="btn pequeno fantasma" onclick={() => meusPedidos.dispensar(pedido.id)}>OK</button>
+        {/if}
+      </div>
+    {/each}
   </section>
 
   <section class="cartao acoes">
@@ -105,10 +149,16 @@
   </section>
 
   <button class="btn fantasma largo" onclick={() => (listaAberta = true)} disabled={!jogo.conectado}>📋 Partidas abertas</button>
+  {#if paraAprovar !== null}
+    <a class="btn fantasma largo" href="/admin">🛡️ Admin{paraAprovar ? `: ${paraAprovar} ${paraAprovar === 1 ? 'peão' : 'peões'} para aprovar` : ''}</a>
+  {/if}
 </main>
 
 {#if listaAberta}
   <PartidasAbertas aoFechar={() => (listaAberta = false)} />
+{/if}
+{#if criandoPeao}
+  <CriarPeao nomeInicial={nome} aoFechar={() => (criandoPeao = false)} />
 {/if}
 
 <style>
@@ -147,6 +197,11 @@
   .emoji { font-size: 28px; line-height: 1; }
   .nome-peao { font-size: 10.5px; line-height: 1.1; font-weight: 600; text-align: center; color: var(--texto-suave); }
   .descricao { margin: 8px 0 0; font-size: 14px; min-height: 2.6em; }
+  .criar { margin-top: 10px; }
+  .pedido { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #2a3146; font-size: 14px; line-height: 1.35; }
+  .pedido span { flex: 1; }
+  .pedido.aprovado { background: #1f3a2c; }
+  a.btn { text-decoration: none; text-align: center; }
   .acoes { display: flex; flex-direction: column; gap: 10px; }
   .largo { width: 100%; }
   .ou { text-align: center; font-size: 14px; }

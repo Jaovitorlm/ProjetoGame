@@ -5,7 +5,7 @@ import {
   Vector2, Vector3, WebGLRenderer, type Object3D,
 } from 'three';
 import {
-  TABULEIRO, TEMPOS_DA_MESA, ehCompravel, seloEstacao, tomSeloEstacao, type Estacao, type EstadoPublico, type Evento, type JogadorId,
+  TABULEIRO, TEMPOS_DA_MESA, ehCompravel, ehPeaoExtra, seloEstacao, tomSeloEstacao, type Estacao, type EstadoPublico, type Evento, type JogadorId,
 } from '@bi/shared';
 // Os efeitos sonoros das jogadas não saem daqui: são agendados na hora do servidor (`lib/audio/eventosSom.ts`).
 import { segundosAte } from '../lib/relogio';
@@ -23,11 +23,11 @@ import { EXTRAS_DA_ESTACAO } from './estacoes';
 import { FilaAnimacoes, planejar, type Apresentacao, type OpcoesDoPasso, type Passo } from './fila';
 import { TOPO, distribuirPeoes, poseDaCasa, posicaoDoPeao } from './geometria';
 import {
-  LADO_DADO, Recursos, criarDado, criarPeao, geometriaDoDado, materiaisDoDado,
+  LADO_DADO, Recursos, criarDado, criarPeao, geometriaDoDado, materiaisDoDado, vestirPapelao,
 } from './objetos';
 import { Baralhos } from './baralhos';
 import { Moedas } from './moedas';
-import { SEM_MODELOS, carregarModelos, type Modelos } from './modelos';
+import { SEM_MODELOS, carregarFiguraExtra, carregarModelos, type Modelos } from './modelos';
 import { Tabuleiro3D } from './tabuleiro3d';
 import { arcoDoPulo, escalaDoPulo, misturar, suavizar } from './trajetoria';
 
@@ -378,6 +378,11 @@ export class CenaMesa {
     if (existente) return existente;
     const grupo = criarPeao(this.rec, tipo, new Color(cor).getHex(), this.modelos);
     this.raiz.add(grupo);
+    if (ehPeaoExtra(tipo)) {
+      void carregarFiguraExtra(this.rec, tipo).then((figura) => {
+        if (figura && !this.rec.liberado) vestirPapelao(this.rec, grupo, figura);
+      });
+    }
     const peao = { grupo, geracao: 0, casa: null };
     this.peoes.set(id, peao);
     return peao;

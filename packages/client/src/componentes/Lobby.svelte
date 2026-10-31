@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { LISTA_PEOES, PEOES, formatarReais, type Regras } from '@bi/shared';
+  import { formatarReais, type Regras } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
+  import { infoDoPeao, listaDePeoes } from '../lib/peoes.svelte';
 
   type ChaveLiga = 'propriedadesIniciais' | 'construcaoPorIgual' | 'aluguelDobroGrupoCompleto'
     | 'condominioCom3Casas' | 'incorporadora' | 'fimNaPrimeiraFalencia';
@@ -60,10 +61,10 @@
     <ul class="jogadores">
       {#each sala.jogadores as j (j.id)}
         <li style:--cor={j.cor}>
-          <span class="emoji">{PEOES[j.peao].emoji}</span>
+          <span class="emoji">{infoDoPeao(j.peao).emoji}</span>
           <span class="nome">
             {j.nome}{#if j.id === jogo.meuId} <small>(você)</small>{/if}
-            <small class="fraco">{PEOES[j.peao].nome}{j.anfitriao ? ' · anfitrião' : ''}</small>
+            <small class="fraco">{infoDoPeao(j.peao).nome}{j.anfitriao ? ' · anfitrião' : ''}</small>
           </span>
           {#if j.bot}
             <span class="status on">🤖 bot</span>
@@ -85,15 +86,15 @@
     {#if escolhendoPeao && alvoDoPeao}
       {#if escolhendoPara}<p class="fraco">Peão de {alvoDoPeao.nome}:</p>{/if}
         <div class="peoes">
-          {#each LISTA_PEOES as p (p)}
+          {#each listaDePeoes() as p (p)}
             <button
               class="peao"
               class:escolhido={alvoDoPeao.peao === p}
               disabled={peoesUsados.has(p)}
               onclick={() => { void jogo.trocarPeao(p, escolhendoPara ?? undefined); escolhendoPeao = false; escolhendoPara = null; }}
             >
-              <span>{PEOES[p].emoji}</span>
-              <small>{PEOES[p].nome}</small>
+              <span>{infoDoPeao(p).emoji}</span>
+              <small>{infoDoPeao(p).nome}</small>
             </button>
           {/each}
         </div>

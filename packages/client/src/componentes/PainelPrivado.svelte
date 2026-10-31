@@ -1,10 +1,11 @@
 <script lang="ts">
   // Painel privado: o que só eu vejo (dinheiro, posses por cor, cartas guardadas).
-  import { GRUPOS, PEOES, TABULEIRO, formatarReais, patrimonio } from '@bi/shared';
+  import { GRUPOS, TABULEIRO, formatarReais, patrimonio } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
   import { possesDe } from '../lib/tabuleiro';
   import { decomporEmNotas } from '../lib/notas';
   import ChipPosse from './ChipPosse.svelte';
+  import { infoDoPeao } from '../lib/peoes.svelte';
 
   let { aoTocarCasa }: { aoTocarCasa: (pos: number) => void } = $props();
 
@@ -31,7 +32,7 @@
 {#if eu}
   <section class="privado" style:--cor={eu.cor}>
     <div class="topo">
-      <span class="emoji">{PEOES[eu.peao].emoji}</span>
+      <span class="emoji">{infoDoPeao(eu.peao).emoji}</span>
       <div class="quem">
         <b>{eu.nome}</b>
         <small class="fraco">patrimônio {formatarReais(patrimonio(pub, eu.id))}</small>

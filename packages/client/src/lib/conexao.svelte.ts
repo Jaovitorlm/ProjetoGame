@@ -2,9 +2,9 @@
 // O servidor decide tudo: aqui só enviamos intenções e guardamos o que ele manda.
 import { io, type Socket } from 'socket.io-client';
 import {
-  ESTACOES, FOLGA_DA_JOGADA, LISTA_PEOES,
+  ESTACOES, FOLGA_DA_JOGADA, ehPeaoExtra, ehPeaoFixo,
   type Acao, type Ack, type Carta, type ClienteParaServidor, type Estacao, type EstadoPrivado, type EstadoPublico,
-  type Evento, type JogadorId, type PacoteEstado, type Peao, type Regras, type ResumoSala, type SalaPublica,
+  type Evento, type JogadorId, type PacoteEstado, type Peao, type PeaoExtraPublico, type Regras, type ResumoSala, type SalaPublica,
   type ServidorParaCliente,
 } from '@bi/shared';
 import { montarDemo } from './demo';
@@ -101,6 +101,8 @@ class Jogo {
     return this.enviandoAcao || this.apresentando;
   }
 
+  /** Peões criados por foto que o admin aprovou (o servidor manda ao conectar e quando a lista muda). */
+  peoesExtras = $state.raw<PeaoExtraPublico[]>([]);
   sala = $state.raw<SalaPublica | null>(null);
   publico = $state.raw<EstadoPublico | null>(null);
   privado = $state.raw<EstadoPrivado | null>(null);
@@ -157,7 +159,8 @@ class Jogo {
 
   get peaoSalvo(): Peao | null {
     const salvo = lerLocal(CHAVES.peao);
-    return LISTA_PEOES.includes(salvo as Peao) ? (salvo as Peao) : null;
+    if (!salvo) return null;
+    return ehPeaoFixo(salvo) || ehPeaoExtra(salvo) ? salvo : null;
   }
 
   get eu() {
@@ -206,6 +209,7 @@ class Jogo {
     s.on('estado', (pacote) => this.receberEstado(pacote));
     s.on('aviso', (texto) => this.aviso(texto, 'info'));
     s.on('sala_fechada', (codigo) => this.aoFecharSala(codigo));
+    s.on('peoes', (lista) => (this.peoesExtras = lista));
 
     if (tipo === 'jogador' && this.token && this.salaSalva && !this.suspenso) this.retomando = true;
 

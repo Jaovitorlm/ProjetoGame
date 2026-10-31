@@ -6,3 +6,6 @@ saves/
 *.log
 .DS_Store
 .svelte-check/
+
+gerar-peoes.config.json
+__pycache__/

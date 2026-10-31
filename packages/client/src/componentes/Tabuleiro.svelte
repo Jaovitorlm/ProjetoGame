@@ -1,8 +1,9 @@
 <script lang="ts">
   // Tabuleiro em grade 11x11: o mesmo componente serve o celular (compacto) e a tela principal (grande).
   import type { Snippet } from 'svelte';
-  import { PEOES, TABULEIRO, ehCompravel, formatarReais, seloEstacao, type EstadoPublico } from '@bi/shared';
+  import { TABULEIRO, ehCompravel, formatarReais, seloEstacao, type EstadoPublico } from '@bi/shared';
   import { corDaCasa, iconeCasa, nomeCurto, posicaoNaGrade, textoConstrucoes } from '../lib/tabuleiro';
+  import { infoDoPeao } from '../lib/peoes.svelte';
 
   let {
     publico,
@@ -30,7 +31,7 @@
     publico.jogadores.forEach((j, i) => {
       if (j.falido) return;
       const lista = mapa.get(j.pos) ?? [];
-      lista.push({ emoji: PEOES[j.peao].emoji, cor: j.cor, vez: i === publico.vez });
+      lista.push({ emoji: infoDoPeao(j.peao).emoji, cor: j.cor, vez: i === publico.vez });
       mapa.set(j.pos, lista);
     });
     return mapa;

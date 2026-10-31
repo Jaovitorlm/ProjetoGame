@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ESTACOES, PEOES, TABULEIRO, formatarReais } from '@bi/shared';
+  import { ESTACOES, TABULEIRO, formatarReais } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
   import { guarda } from '../lib/navegacao';
   import { casaEmDestaque, corDaCasa, iconeCasa } from '../lib/tabuleiro';
@@ -19,6 +19,7 @@
   import PainelPrivado from './PainelPrivado.svelte';
   import Placar from './Placar.svelte';
   import Tabuleiro from './Tabuleiro.svelte';
+  import { infoDoPeao } from '../lib/peoes.svelte';
 
   type Aberto = 'casa' | 'negociar' | 'jogadores' | 'historico' | 'estacoes' | 'carteira' | 'menu';
   type Automatico = 'divida';
@@ -153,7 +154,7 @@
   <header class="topo">
     <button class="menu-botao" onclick={() => (aberto = 'menu')} aria-label="Menu da partida">☰</button>
     <div class="vez" style:--cor={daVez?.cor}>
-      <span class="emoji">{daVez ? PEOES[daVez.peao].emoji : ''}</span>
+      <span class="emoji">{daVez ? infoDoPeao(daVez.peao).emoji : ''}</span>
       <span class="vez-texto">
         <small>{jogo.minhaVez ? 'Agora é' : 'Vez de'}</small>
         <b>{jogo.minhaVez ? 'Sua vez!' : daVez?.nome}</b>

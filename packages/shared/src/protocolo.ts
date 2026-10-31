@@ -1,5 +1,5 @@
 // Protocolo Socket.IO entre servidor e clientes (celulares e tela principal).
-import type { Acao, EstadoPrivado, EstadoPublico, Evento, JogadorId, Peao, Regras } from './tipos';
+import type { Acao, EstadoPrivado, EstadoPublico, Evento, InfoPeao, JogadorId, Peao, PeaoExtra, Regras } from './tipos';
 
 export type Ack<T = {}> = ({ ok: true } & T) | { ok: false; erro: string };
 
@@ -51,6 +51,67 @@ export interface PacoteEstado {
   hora?: number;
 }
 
+/** Peão extra aprovado, como todo aparelho vê. */
+export interface PeaoExtraPublico extends InfoPeao {
+  id: PeaoExtra;
+}
+
+/** Endereço da figura de papelão de um peão extra aprovado. */
+export function enderecoDaFiguraExtra(id: PeaoExtra): string {
+  return `/api/peoes/${id}.webp`;
+}
+
+/**
+ * Caminho do pedido de peão: na fila, gerando (o PC do admin está desenhando), para aprovar,
+ * e no fim aprovado ou recusado.
+ */
+export type EstadoPedidoPeao = 'na_fila' | 'gerando' | 'para_aprovar' | 'aprovado' | 'recusado';
+
+/** Aprovado ou recusado: o admin já decidiu e não há mais nada a fazer com o pedido. */
+export function pedidoDecidido(estado: EstadoPedidoPeao): boolean {
+  return estado === 'aprovado' || estado === 'recusado';
+}
+
+/** O que quem mandou a foto acompanha pelo aparelho. */
+export interface SituacaoPedidoPeao {
+  id: PeaoExtra;
+  nome: string;
+  estado: EstadoPedidoPeao;
+}
+
+/** Pedido completo, só para o admin. Foto e figura vão como data URL; a foto some depois da decisão. */
+export interface PedidoPeaoAdmin extends SituacaoPedidoPeao, InfoPeao {
+  criadoEm: number;
+  atualizadoEm: number;
+  foto?: string;
+  figura?: string;
+  /** Pedido do admin ao desenhista para a próxima tentativa (ex.: "mais sorridente"). */
+  ajuste?: string;
+  /** Por que a última geração falhou. */
+  erro?: string;
+}
+
+/** Resposta de POST /api/peoes/situacao. */
+export interface RespostaSituacao {
+  pedidos: SituacaoPedidoPeao[];
+}
+
+/** Resposta de GET /api/admin/resumo (o atalho do admin na tela inicial). */
+export interface ResumoAdmin {
+  paraAprovar: number;
+}
+
+/** O que o gerador do PC recebe de POST /api/admin/fila (null: fila vazia). */
+export interface RespostaFila {
+  pedido: { id: PeaoExtra; nome: string; foto: string; ajuste?: string } | null;
+}
+
+export interface PainelAdmin {
+  pedidos: PedidoPeaoAdmin[];
+  /** Há quantos segundos o gerador do PC pediu trabalho pela última vez (null: nunca, desde que o servidor subiu). */
+  geradorVistoHa: number | null;
+}
+
 /** Eventos que o cliente envia. O último argumento é sempre o callback de ack. */
 export interface ClienteParaServidor {
   criar_sala: (dados: { nome: string; peao: Peao }, ack: (r: Ack<{ sala: string; token: string; jogador: JogadorId }>) => void) => void;
@@ -82,6 +143,8 @@ export interface ServidorParaCliente {
   aviso: (texto: string) => void;
   /** A sala foi fechada por alguém: quem estava nela volta para a tela inicial. */
   sala_fechada: (codigo: string) => void;
+  /** Peões extras aprovados: chega ao conectar e sempre que o admin aprova ou remove um. */
+  peoes: (lista: PeaoExtraPublico[]) => void;
 }
 
 export const PORTA_PADRAO = 3000;

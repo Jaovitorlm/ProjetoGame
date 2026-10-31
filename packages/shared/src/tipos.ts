@@ -115,7 +115,7 @@ export const REGRAS_PADRAO: Regras = {
 
 // Peões
 
-export type Peao =
+export type PeaoFixo =
   | 'periquito'
   | 'alexandre_pires'
   | 'viola'
@@ -126,6 +126,17 @@ export type Peao =
   | 'amigo_segundo'
   | 'murillo'
   | 'thais';
+
+/** Peão criado a partir da foto de um jogador e aprovado pelo admin. O id é sorteado pelo servidor. */
+export type PeaoExtra = `extra_${string}`;
+
+export type Peao = PeaoFixo | PeaoExtra;
+
+export interface InfoPeao {
+  nome: string;
+  emoji: string;
+  descricao: string;
+}
 
 // Estado
 

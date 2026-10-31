@@ -10,8 +10,10 @@ import { Server } from 'socket.io';
 import { PORTA_PADRAO } from '@bi/shared';
 import { exigirSenha, senhaDoJogo } from './acesso';
 import { ipPrincipal, origemDaRedeLocal, urlPublica, urlsLocais } from './enderecos';
-import { ArmazemEmDisco, Persistencia, armazemPadrao } from './persistencia';
+import { CatalogoPeoes } from './peoes';
+import { ArmazemEmDisco, Persistencia, armazemDePeoes, armazemPadrao } from './persistencia';
 import { ligarRede, type Io, type Rede } from './rede';
+import { ligarRotasDoAdmin, ligarRotasDoJogo, senhaDoAdmin } from './rotasPeoes';
 import { GerenciadorSalas, codigoValido, normalizarCodigo, type Motor } from './salas';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
@@ -24,6 +26,8 @@ export interface OpcoesServidor {
   pastaSaves?: string;
   /** Senha de entrada no site. Padrão: env SENHA_DO_JOGO; sem ela o site fica aberto (rede de casa). */
   senha?: string;
+  /** Senha do painel de admin e do gerador de peões. Padrão: env SENHA_DO_ADMIN; sem ela o admin fica desligado. */
+  senhaAdmin?: string;
   /** Pasta do build do cliente. Padrão: packages/client/dist. */
   pastaCliente?: string;
   motor?: Motor;
@@ -41,6 +45,7 @@ export interface ServidorRodando {
   io: Io;
   gerenciador: GerenciadorSalas;
   persistencia: Persistencia;
+  catalogo: CatalogoPeoes;
   rede: Rede;
   /** Endereços da rede local (o principal primeiro). */
   urls(): string[];
@@ -82,7 +87,16 @@ export async function iniciarServidor(opcoes: OpcoesServidor = {}): Promise<Serv
     return codigoValido(codigo) ? `${base}?sala=${codigo}` : base;
   };
 
+  const catalogo = new CatalogoPeoes({
+    armazem: armazemDePeoes(opcoes.pastaSaves),
+    agora: opcoes.agora,
+    // Só é chamado depois que o servidor sobe (o admin aprova pela rede), quando o io já existe.
+    aoMudarAprovados: (lista) => io.emit('peoes', lista),
+  });
+  await catalogo.carregar();
+
   const gerenciador = new GerenciadorSalas({
+    peaoExtraValido: (peao) => catalogo.ehAprovado(peao),
     motor: opcoes.motor,
     agora: opcoes.agora,
     salvar: (s) => void persistencia.salvar(s),
@@ -93,7 +107,9 @@ export async function iniciarServidor(opcoes: OpcoesServidor = {}): Promise<Serv
 
   const app = express();
   app.disable('x-powered-by');
+  ligarRotasDoAdmin(app, catalogo, opcoes.senhaAdmin ?? senhaDoAdmin());
   const liberado = senha ? exigirSenha(app, senha) : () => true;
+  ligarRotasDoJogo(app, catalogo);
 
   app.get('/api/saude', (_req, res) => {
     res.json({ ok: true });
@@ -152,6 +168,7 @@ export async function iniciarServidor(opcoes: OpcoesServidor = {}): Promise<Serv
     pingTimeout: 8_000,
   });
   io.use((socket, next) => (liberado(socket.request.headers.cookie) ? next() : next(new Error('Senha do jogo necessária.'))));
+  io.on('connection', (socket) => socket.emit('peoes', catalogo.aprovados()));
   const rede = ligarRede(io, gerenciador, { cronometro: opcoes.cronometro, ritmoBot: opcoes.ritmoBot });
 
   await new Promise<void>((resolve, reject) => {
@@ -172,6 +189,7 @@ export async function iniciarServidor(opcoes: OpcoesServidor = {}): Promise<Serv
     io,
     gerenciador,
     persistencia,
+    catalogo,
     rede,
     urls: () => urlsLocais(porta),
     urlEntrada,
@@ -181,6 +199,7 @@ export async function iniciarServidor(opcoes: OpcoesServidor = {}): Promise<Serv
       await new Promise<void>((resolve) => io.close(() => resolve()));
       if (http.listening) await new Promise<void>((resolve) => http.close(() => resolve()));
       await persistencia.esperarTudo();
+      await catalogo.esperarGravacoes();
     },
   };
 }

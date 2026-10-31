@@ -39,18 +39,30 @@ CENARIO = {
 LADO_DE_TRABALHO = 700
 ALTURA_FINAL = 512
 TOLERANCIA_DO_FUNDO = 26
+TOLERANCIA_DOS_BURACOS = 6
 TOLERANCIA_POR_PEAO: dict[str, int] = {}
 CONTORNO = 7
 MARCA = (255, 0, 255)
 
 
 def recortar(origem: Path, arquivo: str, tolerancia: int) -> Image.Image:
-    img = Image.open(origem / arquivo).convert('RGB')
+    return recortar_imagem(Image.open(origem / arquivo), tolerancia)
+
+
+def recortar_imagem(img: Image.Image, tolerancia: int, buracos: bool = False) -> Image.Image:
+    """Recorta a figura de um fundo cinza liso. Com `buracos`, tira tambem o fundo preso dentro da figura
+    (entre o braco e o corpo, entre o rabo e a perna), usado pelo gerador de peoes por foto."""
+    img = img.convert('RGB')
     img.thumbnail((LADO_DE_TRABALHO, LADO_DE_TRABALHO), Image.LANCZOS)
     w, h = img.size
+    cor_do_fundo = img.getpixel((2, 2))
     # O fundo e cinza liso: pinta de magenta tudo que e parecido com ele e liga a borda da imagem.
     sementes = [(x, 0) for x in range(0, w, 20)] + [(x, h - 1) for x in range(0, w, 20)]
     sementes += [(0, y) for y in range(0, h, 20)] + [(w - 1, y) for y in range(0, h, 20)]
+    if buracos:
+        # Tolerancia mais justa por dentro: so o cinza do fundo, nao uma roupa cinza parecida.
+        sementes += [(x, y) for y in range(0, h, 6) for x in range(0, w, 6)
+                     if max(abs(c - f) for c, f in zip(img.getpixel((x, y)), cor_do_fundo)) <= TOLERANCIA_DOS_BURACOS]
     for ponto in sementes:
         if img.getpixel(ponto) != MARCA:
             ImageDraw.floodfill(img, ponto, MARCA, thresh=tolerancia)

@@ -1,7 +1,8 @@
 // Metadados de apresentação: nomes de peões, estações e grupos, usados pelo cliente e pelo histórico.
-import type { Estacao, Grupo, Peao } from './tipos';
+import type { PeaoExtraPublico } from './protocolo';
+import type { Estacao, Grupo, InfoPeao, Peao, PeaoExtra, PeaoFixo } from './tipos';
 
-export const PEOES: Record<Peao, { nome: string; emoji: string; descricao: string }> = {
+export const PEOES: Record<PeaoFixo, InfoPeao> = {
   periquito: { nome: 'Periquito', emoji: '🦜', descricao: 'Mascote do Uberlândia Esporte Clube.' },
   alexandre_pires: { nome: 'Alexandre Pires', emoji: '🎤', descricao: 'Nasceu na cidade em 1976.' },
   viola: { nome: 'Viola caipira', emoji: '🪕', descricao: 'Recorde de 674 violeiros na Arena Sabiazinho (2017).' },
@@ -14,7 +15,24 @@ export const PEOES: Record<Peao, { nome: string; emoji: string; descricao: strin
   thais: { nome: 'Thais', emoji: '😊', descricao: 'Amiga da turma.' },
 };
 
-export const LISTA_PEOES = Object.keys(PEOES) as Peao[];
+export const LISTA_PEOES = Object.keys(PEOES) as PeaoFixo[];
+
+export function ehPeaoFixo(peao: string): peao is PeaoFixo {
+  return (LISTA_PEOES as string[]).includes(peao);
+}
+
+export function ehPeaoExtra(peao: string): peao is PeaoExtra {
+  return /^extra_[a-z0-9]{8}$/.test(peao);
+}
+
+/** Peão extra que saiu do jogo (ou ainda não chegou ao aparelho): a mesa mostra um boneco simples. */
+const PEAO_DESCONHECIDO: InfoPeao = { nome: 'Peão', emoji: '🙂', descricao: '' };
+
+/** Nome, emoji e descrição de qualquer peão: os fixos daqui e os extras aprovados que o servidor mandou. */
+export function infoPeao(peao: Peao, extras: readonly PeaoExtraPublico[] = []): InfoPeao {
+  if (!ehPeaoExtra(peao)) return PEOES[peao];
+  return extras.find((e) => e.id === peao) ?? PEAO_DESCONHECIDO;
+}
 
 export const CORES_JOGADORES = ['#e4572e', '#2e86de', '#17b978', '#f4a83a', '#9b5de5', '#f15bb5'];
 
