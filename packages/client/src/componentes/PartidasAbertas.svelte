@@ -18,6 +18,8 @@
   let confirmando = $state<string | null>(null);
   let ocupado = $state(false);
 
+  /** No aparelho do admin cada partida ganha o botão de assistir. */
+  const souAdmin = !!senhaDoAdminSalva();
   const semUso = $derived(salas.filter((s) => s.podeFechar && s.conectados === 0 && !s.telaPrincipal));
 
   async function atualizar() {
@@ -66,6 +68,9 @@
         <p class="detalhe fraco">
           {s.conectados > 0 ? `${s.conectados} ${s.conectados === 1 ? 'pessoa conectada' : 'pessoas conectadas'}` : 'ninguém conectado'}{s.telaPrincipal ? ' · tela principal ligada' : ''} · {haQuanto(s.paradaHa)}
         </p>
+        {#if souAdmin}
+          <a class="btn fantasma assistir" href={`/tela?sala=${s.codigo}&assistir=1`}>👀 Assistir</a>
+        {/if}
         {#if confirmando === s.codigo}
           <div class="confirma">
             <span>Fechar a partida {s.codigo} de vez?</span>
@@ -115,7 +120,8 @@
   .status.fim { background: #4a3036; }
   .nomes { margin: 0; color: #f4f1e8; font-weight: 600; overflow-wrap: anywhere; }
   .detalhe { margin: 0; font-size: 13px; }
-  .fechar { margin-top: 6px; }
+  .fechar, .assistir { margin-top: 6px; }
+  .assistir { text-align: center; text-decoration: none; }
   .confirma { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; color: #f4f1e8; }
   .confirma span { flex: 1 1 100%; font-weight: 700; }
   .confirma .btn { flex: 1; }

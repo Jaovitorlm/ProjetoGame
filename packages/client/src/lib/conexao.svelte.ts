@@ -126,6 +126,11 @@ class Jogo {
 
   private socket: SocketJogo | null = null;
   private telaSala: string | null = null;
+  /**
+   * Em /tela?assistir=1: a senha do admin, para assistir a partida sem virar tela principal
+   * (os celulares continuam com a mesa). A sala assistida não fica guardada no aparelho.
+   */
+  assistirComo = $state<string | null>(null);
   /** O servidor já reconhece esta conexão (resume, criar/entrar ou tela_entrar aceitos). */
   private anexado = false;
   /** O próximo estado é o primeiro depois de um resume: avisar "Sua vez!" se for a vez (ex.: após recarregar). */
@@ -676,13 +681,14 @@ class Jogo {
 
   async entrarComoTela(codigo: string): Promise<boolean> {
     const sala = codigo.trim().toUpperCase();
+    const assistir = this.assistirComo ? { assistir: true, admin: this.assistirComo } : {};
     this.telaSala = sala;
-    gravarLocal(CHAVES.telaSala, sala);
-    const r = await this.pedir('tela_entrar', { sala });
+    if (!this.assistirComo) gravarLocal(CHAVES.telaSala, sala);
+    const r = await this.pedir('tela_entrar', { sala, ...assistir });
     if (!r.ok) {
       if (r.erro !== SEM_RESPOSTA) {
         this.telaSala = null;
-        gravarLocal(CHAVES.telaSala, null);
+        if (!this.assistirComo) gravarLocal(CHAVES.telaSala, null);
         this.aviso(r.erro, 'erro');
       }
       return false;
@@ -694,7 +700,7 @@ class Jogo {
   sairDaTela(): void {
     this.anexado = false;
     this.telaSala = null;
-    gravarLocal(CHAVES.telaSala, null);
+    if (!this.assistirComo) gravarLocal(CHAVES.telaSala, null);
     this.sala = null;
     this.publico = null;
     this.feed = [];

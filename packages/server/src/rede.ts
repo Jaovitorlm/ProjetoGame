@@ -10,6 +10,8 @@ interface DadosSocket {
   sala?: string;
   jogador?: JogadorId;
   tela?: boolean;
+  /** Tela do admin assistindo: recebe o mesmo que a tela principal, mas não conta como uma (os celulares não viram controle). */
+  espectador?: boolean;
 }
 
 export type Io = Server<ClienteParaServidor, ServidorParaCliente, Record<string, never>, DadosSocket>;
@@ -129,7 +131,9 @@ export function ligarRede(
    * Desfaz só o vínculo do socket com a sala (rooms, mapa de jogadores e dados do socket), sem mexer na sala.
    * Devolve o que o socket era, com `atual` = era o socket vigente do jogador.
    */
-  function desvincular(socket: Sock): { codigo: string; jogador?: JogadorId; tela: boolean; atual: boolean } | null {
+  function desvincular(
+    socket: Sock,
+  ): { codigo: string; jogador?: JogadorId; tela: boolean; espectador: boolean; atual: boolean } | null {
     const d = socket.data;
     socket.data = {};
     if (!d.sala) return null;
@@ -141,7 +145,7 @@ export function ligarRede(
       atual = socketDoJogador.get(k) === socket.id;
       if (atual) socketDoJogador.delete(k);
     }
-    return { codigo: d.sala, jogador: d.jogador, tela: d.tela === true, atual };
+    return { codigo: d.sala, jogador: d.jogador, tela: d.tela === true, espectador: d.espectador === true, atual };
   }
 
   /** Desvincula o socket e marca a saída na sala: jogador desconectado ou uma tela a menos. */
@@ -155,7 +159,7 @@ export function ligarRede(
         if (j) avisar(sala, `${j.nome} desconectou.`, j.id);
         emitirSala(sala);
       }
-    } else if (v.tela) {
+    } else if (v.tela && !v.espectador) {
       if (g.mudarTelas(sala, -1)) emitirSala(sala);
     }
   }
@@ -347,17 +351,21 @@ export function ligarRede(
     socket.on('tela_entrar', (dados, ack) =>
       tratar('tela_entrar', ack, async (responder) => {
         const codigo = normalizarCodigo(dados?.sala);
+        const espectador = dados?.assistir === true;
+        if (espectador && !(await ehAdmin(dados?.admin))) {
+          return responder({ ok: false, erro: 'Só o admin pode assistir a partida. Entre no /admin com a senha neste aparelho.' });
+        }
         await g.executar(codigo, () => {
           const sala = g.obter(codigo);
           if (!sala) return responder({ ok: false, erro: SALA_NAO_ENCONTRADA });
-          const jaEra = socket.data.tela === true && socket.data.sala === sala.codigo;
+          const jaEra = socket.data.tela === true && socket.data.sala === sala.codigo && (socket.data.espectador === true) === espectador;
           if (!jaEra) {
             soltar(socket);
-            socket.data = { sala: sala.codigo, tela: true };
+            socket.data = { sala: sala.codigo, tela: true, ...(espectador ? { espectador } : {}) };
             socket.join(salaRoom(sala.codigo));
             socket.join(telaRoom(sala.codigo));
           }
-          const mudou = !jaEra && g.mudarTelas(sala, 1);
+          const mudou = !jaEra && !espectador && g.mudarTelas(sala, 1);
           responder({ ok: true });
           if (mudou) emitirSala(sala);
           else socket.emit('sala', g.publica(sala));

@@ -3,6 +3,7 @@
   import { jogo } from './lib/conexao.svelte';
   import { audioDestravado, destravarAudio } from './lib/som';
   import { guarda } from './lib/navegacao';
+  import { senhaDoAdminSalva } from './lib/admin';
   import ConfirmarSaida from './componentes/ConfirmarSaida.svelte';
   import Inicio from './componentes/Inicio.svelte';
   import Lobby from './componentes/Lobby.svelte';
@@ -19,6 +20,9 @@
   const ehAdmin = caminho === '/admin';
   const salaUrl = (params.get('sala') ?? '').toUpperCase().slice(0, 4);
   const demo = params.get('demo');
+  // /tela?assistir=1: o admin assiste a partida sem virar tela principal.
+  const assistir = ehTela && params.get('assistir') === '1';
+  if (assistir) jogo.assistirComo = senhaDoAdminSalva();
   let confirmandoSaida = $state(false);
 
   onMount(() => {
@@ -79,7 +83,7 @@
 {#if ehAdmin}
   <Admin />
 {:else if ehTela}
-  <Tela {salaUrl} />
+  <Tela {salaUrl} {assistir} />
 {:else if !jogo.sala}
   {#if jogo.retomando}
     <div class="carregando">Voltando para a partida, sô...</div>

@@ -182,6 +182,19 @@ describe('salas pela rede', () => {
     expect(inexistente.ok).toBe(false);
   });
 
+  it('o admin assiste sem virar tela principal; sem a senha não assiste', async () => {
+    const s = await subir({ senhaAdmin: 'chefe' });
+    const { codigo } = await salaCom2(s);
+    const espiao = await cliente(s);
+    expect((await espiao.emitWithAck('tela_entrar', { sala: codigo, assistir: true, admin: 'errada' })).ok).toBe(false);
+    const admin = await cliente(s);
+    const recebeu = proximaSala(admin);
+    expect((await admin.emitWithAck('tela_entrar', { sala: codigo, assistir: true, admin: 'chefe' })).ok).toBe(true);
+    expect((await recebeu).telaPrincipalAtiva).toBe(false);
+    const lista = await admin.emitWithAck('listar_salas', {});
+    expect(lista.ok && lista.salas.find((x) => x.codigo === codigo)?.telaPrincipal).toBe(false);
+  });
+
   it('resume com token depois de desconectar; token errado é recusado', async () => {
     const s = await subir();
     const { a, b, codigo, tokenB, idB } = await salaCom2(s);

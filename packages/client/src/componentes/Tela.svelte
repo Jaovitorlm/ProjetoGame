@@ -1,5 +1,6 @@
 <script lang="ts">
   // Tela principal (PC, notebook, TV): só estado público, sem botões de jogo.
+  // Com `assistir`, é o admin assistindo: a mesma tela, mas sem virar tela principal (os celulares continuam com a mesa).
   import { ESTACOES, type ResumoSala } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
   import { casaEmDestaque } from '../lib/tabuleiro';
@@ -12,7 +13,9 @@
   import Tabuleiro from './Tabuleiro.svelte';
   import { infoDoPeao } from '../lib/peoes.svelte';
 
-  let { salaUrl }: { salaUrl: string } = $props();
+  let { salaUrl, assistir = false }: { salaUrl: string; assistir?: boolean } = $props();
+  /** Pediu para assistir, mas este aparelho não tem a senha do admin guardada. */
+  const semSenhaDoAdmin = $derived(assistir && !jogo.assistirComo);
 
   let salas = $state<ResumoSala[]>([]);
   // svelte-ignore state_referenced_locally
@@ -28,8 +31,8 @@
   let tentouInicial = false;
   // A lista de salas só é consultada enquanto aparece (conectado e sem sala escolhida).
   $effect(() => {
-    if (jogo.demo || !jogo.conectado || jogo.sala) return;
-    const inicial = salaUrl || jogo.telaSalaSalva;
+    if (jogo.demo || !jogo.conectado || jogo.sala || semSenhaDoAdmin) return;
+    const inicial = salaUrl || (assistir ? null : jogo.telaSalaSalva);
     if (inicial && !tentouInicial) {
       tentouInicial = true;
       void jogo.entrarComoTela(inicial);
@@ -46,10 +49,22 @@
   let menuAberto = $state(false);
 </script>
 
-{#if !sala}
+{#if semSenhaDoAdmin}
   <main class="escolher">
-    <h1>📺 Tela principal</h1>
-    <p class="suave">Escolha a sala para mostrar o tabuleiro grande. Os celulares viram controle.</p>
+    <h1>👀 Assistir partida</h1>
+    <p class="suave">Só o admin assiste. Entre primeiro no painel do admin com a senha, neste aparelho.</p>
+    <a class="btn primario" href="/admin">Abrir o admin</a>
+    <a class="btn fantasma" href="/">Voltar</a>
+  </main>
+{:else if !sala}
+  <main class="escolher">
+    {#if assistir}
+      <h1>👀 Assistir partida</h1>
+      <p class="suave">Escolha a sala. Você assiste como admin, e os celulares continuam com a mesa.</p>
+    {:else}
+      <h1>📺 Tela principal</h1>
+      <p class="suave">Escolha a sala para mostrar o tabuleiro grande. Os celulares viram controle.</p>
+    {/if}
     <div class="linha">
       <input
         class="campo codigo"

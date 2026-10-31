@@ -137,7 +137,7 @@ export interface ClienteParaServidor {
   remover_bot: (dados: { jogador: JogadorId }, ack: (r: Ack) => void) => void;
   acao: (acao: Acao, ack: (r: Ack) => void) => void;
   /** Tela principal: só recebe estado público. */
-  tela_entrar: (dados: { sala: string }, ack: (r: Ack) => void) => void;
+  tela_entrar: (dados: { sala: string; assistir?: boolean; admin?: string }, ack: (r: Ack) => void) => void;
   listar_salas: (dados: CredencialSala, ack: (r: Ack<{ salas: ResumoSala[] }>) => void) => void;
   /** Apaga a sala (e a partida salva) e avisa quem estiver nela. Só o anfitrião (pelo token) ou o admin. */
   fechar_sala: (dados: CredencialSala & { sala: string }, ack: (r: Ack) => void) => void;
