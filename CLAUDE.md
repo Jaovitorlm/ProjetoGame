@@ -186,6 +186,7 @@ Cada jogador escolhe um no início. O jogo mostra uma ilustração ou caricatura
 | Viola caipira | objeto | recorde mundial de 674 violeiros juntos na Arena Sabiazinho (2017) |
 | João | pessoa (turma) | caricatura do dono, camisa azul (adicionado em 03/10/2026) |
 | Fernanda | pessoa (turma) | caricatura da esposa do dono |
+| Raposão | mascote | mascote do Cruzeiro na versão brava de 2026, gerado pelo Codex (adicionado em 31/10/2026) |
 | Amaday, Zé, Sandoval, Murillo, Thais | pessoas (turma) | caricaturas de amigos (ids `amiga_esquerda`, `amigo_centro`, `amigo_segundo`, `murillo`, `thais`) |
 
 **Peão criado por foto (decidido em 31/10/2026):** qualquer jogador pode mandar uma foto pela tela inicial ("Criar meu peão com uma foto"). O pedido fica salvo no servidor (Upstash online, `saves/peoes/` no PC) e quem mandou vê o aviso de que vai passar pela avaliação do admin. No PC do dono, o `gerar-peoes.bat` (`assets/ferramentas/gerar-peoes.py`) pega os pedidos da fila, desenha a caricatura pelo Codex logado na assinatura do ChatGPT do dono (sem API paga), recorta o papelão com `converter-figuras.py` e devolve ao servidor. O dono decide em `/admin` (senha `SENHA_DO_ADMIN`): aprovar (podendo mudar nome, emoji e descrição), gerar de novo com um pedido de ajuste ou recusar; também pode tirar do jogo um peão já aprovado. Aprovado, o peão (id `extra_xxxxxxxx`) aparece para todo mundo na escolha de peão. A foto é apagada do servidor depois da decisão, e o gerador apaga do PC o desenho que o Codex guardou. Com o PC desligado, os pedidos esperam na fila. Para abrir `/admin` o aparelho precisa da senha do jogo e da senha do admin.
@@ -367,7 +368,7 @@ Tipos de casa: `inicio`, `propriedade`, `transporte`, `servico`, `sorte_reves`, 
 
 - Trocar o nome "Banco Imobiliário" (marca da Hasbro desde decisão de 2021). Sugestões: "Uberpoly", "UDI Investidor", "Imobiliária do Triângulo".
 - Arte 100% original.
-- Trocar marcas reais por paródias: CEMIG, Algar ("CTBÉ"), DMAE, Gasmig ("Gasmigão"), Praia Clube ("Clube da Praia sem Mar"), Uberlândia Esporte ("Verdão F.C.").
+- Trocar marcas reais por paródias: CEMIG, Algar ("CTBÉ"), DMAE, Gasmig ("Gasmigão"), Praia Clube ("Clube da Praia sem Mar"), Uberlândia Esporte ("Verdão F.C."), Cruzeiro (o Raposão).
 - Pedir autorização de imagem das pessoas reais usadas como peões ou trocar por personagens inventados.
 - Hospedar com HTTPS (o Render já dá HTTPS).
 

@@ -120,6 +120,7 @@ const CONSTRUTORES: Record<PeaoFixo, (rec: Recursos, g: Group) => void> = {
   amigo_segundo(rec, g) { boneco(rec, g, 0x1b1b1f, 0xe3b08c); },
   murillo(rec, g) { boneco(rec, g, 0x3a3f4a, 0xe3b08c); },
   thais(rec, g) { boneco(rec, g, 0xe4572e, 0xe3b08c); },
+  raposao(rec, g) { boneco(rec, g, 0x1f4fd8, 0xe8772e); },
 };
 
 /** Peão: base na cor do jogador e o personagem em papelão (a ilustração em pé); sem a imagem, um boneco provisório de formas simples. */

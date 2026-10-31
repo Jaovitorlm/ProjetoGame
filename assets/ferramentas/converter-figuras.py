@@ -17,6 +17,7 @@ ARQUIVOS = {
     'periquito': 'periquito-referencia-v2.png',
     'alexandre_pires': 'alexandre-pires-referencia.png',
     'viola': 'viola-caipira-referencia.png',
+    'raposao': 'raposao-referencia.png',
 }
 # Caricaturas ja recortadas (PNG com transparencia, vindas do ChatGPT): usam o canal alfa em vez do fundo cinza.
 ARQUIVOS_RECORTADOS = {
@@ -41,12 +42,10 @@ ALTURA_FINAL = 512
 TOLERANCIA_DO_FUNDO = 26
 TOLERANCIA_DOS_BURACOS = 6
 TOLERANCIA_POR_PEAO: dict[str, int] = {}
+# Figuras com fundo preso por dentro (o rabo do Raposao encosta na perna e fecha um buraco cinza).
+COM_BURACOS = {'raposao'}
 CONTORNO = 7
 MARCA = (255, 0, 255)
-
-
-def recortar(origem: Path, arquivo: str, tolerancia: int) -> Image.Image:
-    return recortar_imagem(Image.open(origem / arquivo), tolerancia)
 
 
 def recortar_imagem(img: Image.Image, tolerancia: int, buracos: bool = False) -> Image.Image:
@@ -103,7 +102,7 @@ def converter(itens: dict[str, str], origem: Path, saida: Path) -> None:
         if arquivo in ARQUIVOS_RECORTADOS.values():
             figura = recortar_com_alfa(origem, arquivo)
         else:
-            figura = recortar(origem, arquivo, TOLERANCIA_POR_PEAO.get(nome, TOLERANCIA_DO_FUNDO))
+            figura = recortar_imagem(Image.open(origem / arquivo), TOLERANCIA_POR_PEAO.get(nome, TOLERANCIA_DO_FUNDO), nome in COM_BURACOS)
         w, h = figura.size
         figura = figura.resize((round(w * ALTURA_FINAL / h), ALTURA_FINAL), Image.LANCZOS)
         destino = saida / f'{nome}.webp'

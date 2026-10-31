@@ -13,6 +13,7 @@ export const PEOES: Record<PeaoFixo, InfoPeao> = {
   amigo_segundo: { nome: 'Sandoval', emoji: '🙂', descricao: 'Amigo da turma.' },
   murillo: { nome: 'Murillo', emoji: '😁', descricao: 'Amigo da turma.' },
   thais: { nome: 'Thais', emoji: '😊', descricao: 'Amiga da turma.' },
+  raposao: { nome: 'Raposão', emoji: '🦊', descricao: 'Mascote do Cruzeiro, na versão brava de 2026.' },
 };
 
 export const LISTA_PEOES = Object.keys(PEOES) as PeaoFixo[];

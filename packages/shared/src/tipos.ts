@@ -125,7 +125,8 @@ export type PeaoFixo =
   | 'amigo_centro'
   | 'amigo_segundo'
   | 'murillo'
-  | 'thais';
+  | 'thais'
+  | 'raposao';
 
 /** Peão criado a partir da foto de um jogador e aprovado pelo admin. O id é sorteado pelo servidor. */
 export type PeaoExtra = `extra_${string}`;
