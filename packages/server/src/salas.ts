@@ -123,6 +123,10 @@ export interface OpcoesGerenciador {
 
 const erro = (texto: string): { ok: false; erro: string } => ({ ok: false, erro: texto });
 
+function ehAnfitriao(sala: Sala, token: unknown): boolean {
+  return typeof token === 'string' && token !== '' && sala.jogadores.some((j) => j.anfitriao && j.token === token);
+}
+
 
 export class GerenciadorSalas {
   readonly salas = new Map<string, Sala>();
@@ -189,7 +193,8 @@ export class GerenciadorSalas {
     };
   }
 
-  listar(): ResumoSala[] {
+  /** `token` é o do aparelho que pergunta; `admin` diz se ele mandou a senha do admin certa (decide se pode fechar). */
+  listar(token?: unknown, admin = false): ResumoSala[] {
     const agora = this.agora();
     return [...this.salas.values()]
       .sort((a, b) => b.ultimaAtividade - a.ultimaAtividade)
@@ -198,16 +203,19 @@ export class GerenciadorSalas {
         status: s.status,
         jogadores: s.jogadores.length,
         nomes: s.jogadores.map((j) => j.nome),
+        anfitriao: s.jogadores.find((j) => j.anfitriao)?.nome ?? null,
         conectados: s.jogadores.filter((j) => !j.bot && j.conectado).length,
         telaPrincipal: s.telas > 0,
         paradaHa: Math.max(0, Math.round((agora - s.ultimaAtividade) / 1000)),
+        podeFechar: admin || ehAnfitriao(s, token),
       }));
   }
 
-  /** Fecha a sala de vez: some da lista e o arquivo salvo é apagado. */
-  fecharSala(codigo: unknown): Ack<{ sala: Sala }> {
+  /** Fecha a sala de vez: some da lista e o arquivo salvo é apagado. Só o anfitrião (pelo token) ou o admin. */
+  fecharSala(codigo: unknown, token: unknown, admin = false): Ack<{ sala: Sala }> {
     const sala = this.obter(codigo);
     if (!sala) return erro(SALA_NAO_ENCONTRADA);
+    if (!admin && !ehAnfitriao(sala, token)) return erro('Só quem criou a partida (ou o admin) pode fechar ela.');
     this.apagarSala(sala.codigo);
     return { ok: true, sala };
   }

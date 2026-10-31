@@ -1,6 +1,8 @@
 <script lang="ts">
   // Lista das partidas abertas no servidor, com o botão de fechar cada uma (ou todas as que ninguém está usando).
+  // Só fecha quem criou a partida ou o admin (no aparelho com a senha do admin guardada).
   import type { ResumoSala } from '@bi/shared';
+  import { senhaDoAdminSalva } from '../lib/admin';
   import { jogo } from '../lib/conexao.svelte';
   import { haQuanto } from '../lib/tempo';
   import Painel from './Painel.svelte';
@@ -16,10 +18,10 @@
   let confirmando = $state<string | null>(null);
   let ocupado = $state(false);
 
-  const semUso = $derived(salas.filter((s) => s.conectados === 0 && !s.telaPrincipal));
+  const semUso = $derived(salas.filter((s) => s.podeFechar && s.conectados === 0 && !s.telaPrincipal));
 
   async function atualizar() {
-    salas = await jogo.listarSalas();
+    salas = await jogo.listarSalas(senhaDoAdminSalva());
     carregou = true;
   }
 
@@ -31,7 +33,7 @@
 
   async function fechar(codigo: string) {
     ocupado = true;
-    await jogo.fecharSala(codigo);
+    await jogo.fecharSala(codigo, senhaDoAdminSalva());
     confirmando = null;
     await atualizar();
     ocupado = false;
@@ -39,7 +41,7 @@
 
   async function fecharTodas() {
     ocupado = true;
-    for (const s of semUso) await jogo.fecharSala(s.codigo);
+    for (const s of semUso) await jogo.fecharSala(s.codigo, senhaDoAdminSalva());
     confirmando = null;
     await atualizar();
     ocupado = false;
@@ -70,8 +72,10 @@
             <button class="btn perigo" disabled={ocupado} onclick={() => fechar(s.codigo)}>Sim, fechar</button>
             <button class="btn fantasma" disabled={ocupado} onclick={() => (confirmando = null)}>Não</button>
           </div>
-        {:else}
+        {:else if s.podeFechar}
           <button class="btn perigo fechar" disabled={ocupado} onclick={() => (confirmando = s.codigo)}>🗑️ Fechar esta partida</button>
+        {:else}
+          <p class="detalhe fraco">Só {s.anfitriao ?? 'quem criou a partida'} pode fechar.</p>
         {/if}
       </article>
     {/each}

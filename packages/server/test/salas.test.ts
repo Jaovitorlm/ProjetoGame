@@ -35,11 +35,22 @@ describe('partidas abertas', () => {
   });
 
   it('fechar a sala apaga da lista e do disco; código inexistente dá erro', () => {
-    const { g, sala, apagados } = salaCom2();
-    expect(g.fecharSala(sala.codigo.toLowerCase()).ok).toBe(true);
+    const { g, sala, anfitriao, apagados } = salaCom2();
+    expect(g.fecharSala(sala.codigo.toLowerCase(), anfitriao.token).ok).toBe(true);
     expect(g.listar()).toEqual([]);
     expect(apagados).toContain(sala.codigo);
-    expect(g.fecharSala(sala.codigo).ok).toBe(false);
+    expect(g.fecharSala(sala.codigo, anfitriao.token).ok).toBe(false);
+  });
+
+  it('só o anfitrião ou o admin fecham a sala, e a lista diz quem pode', () => {
+    const { g, sala, anfitriao, segundo } = salaCom2();
+    expect(g.listar(segundo.token)[0]).toMatchObject({ anfitriao: 'João', podeFechar: false });
+    expect(g.listar(anfitriao.token)[0].podeFechar).toBe(true);
+    expect(g.listar(undefined, true)[0].podeFechar).toBe(true);
+    expect(g.fecharSala(sala.codigo, segundo.token).ok).toBe(false);
+    expect(g.fecharSala(sala.codigo, undefined).ok).toBe(false);
+    expect(g.listar()).toHaveLength(1);
+    expect(g.fecharSala(sala.codigo, undefined, true).ok).toBe(true);
   });
 });
 

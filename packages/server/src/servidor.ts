@@ -107,7 +107,8 @@ export async function iniciarServidor(opcoes: OpcoesServidor = {}): Promise<Serv
 
   const app = express();
   app.disable('x-powered-by');
-  ligarRotasDoAdmin(app, catalogo, opcoes.senhaAdmin ?? senhaDoAdmin());
+  const senhaAdmin = opcoes.senhaAdmin ?? senhaDoAdmin();
+  ligarRotasDoAdmin(app, catalogo, senhaAdmin);
   const liberado = senha ? exigirSenha(app, senha) : () => true;
   ligarRotasDoJogo(app, catalogo);
 
@@ -169,7 +170,7 @@ export async function iniciarServidor(opcoes: OpcoesServidor = {}): Promise<Serv
   });
   io.use((socket, next) => (liberado(socket.request.headers.cookie) ? next() : next(new Error('Senha do jogo necessária.'))));
   io.on('connection', (socket) => socket.emit('peoes', catalogo.aprovados()));
-  const rede = ligarRede(io, gerenciador, { cronometro: opcoes.cronometro, ritmoBot: opcoes.ritmoBot });
+  const rede = ligarRede(io, gerenciador, { cronometro: opcoes.cronometro, ritmoBot: opcoes.ritmoBot, senhaAdmin });
 
   await new Promise<void>((resolve, reject) => {
     const aoErro = (e: Error) => reject(e);

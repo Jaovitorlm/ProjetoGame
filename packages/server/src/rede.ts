@@ -4,6 +4,7 @@ import { duracaoDoLote, type Ack, type ClienteParaServidor, type Evento, type Jo
 import {
   ERRO_INTERNO, GerenciadorSalas, SALA_NAO_ENCONTRADA, normalizarCodigo, temPessoaConectada, type JogadorInterno, type Sala,
 } from './salas';
+import { iguais, resumoDaSenha } from './acesso';
 
 interface DadosSocket {
   sala?: string;
@@ -20,6 +21,7 @@ export const TOLERANCIA_DESCONEXAO_MS = 60_000;
 export const FOLEGO_RECONEXAO_MS = 15_000;
 /** Pausa de um bot entre uma jogada e a seguinte, para dar tempo de ver o que aconteceu. */
 export const PAUSA_BOT_MS = 1400;
+const ESPERA_SENHA_ERRADA_MS = 800;
 
 /** Tempo extra até o bot agir de novo: o lote inteiro na mesa (dados, pulos, carta, roleta), pela linha do tempo oficial. */
 function pausaDosEventos(eventos: Evento[]): number {
@@ -62,9 +64,22 @@ function tratar<T extends object>(
     });
 }
 
-export function ligarRede(io: Io, g: GerenciadorSalas, opcoes: { cronometro?: boolean; ritmoBot?: number } = {}): Rede {
+export function ligarRede(
+  io: Io,
+  g: GerenciadorSalas,
+  opcoes: { cronometro?: boolean; ritmoBot?: number; senhaAdmin?: string } = {},
+): Rede {
   /** Multiplica todas as esperas dos bots (os testes usam 0 para não esperar). */
   const ritmoBot = opcoes.ritmoBot ?? 1;
+  const resumoDoAdmin = opcoes.senhaAdmin ? resumoDaSenha(opcoes.senhaAdmin, 'admin') : null;
+
+  /** Confere a senha do admin mandada pelo aparelho. Senha errada espera um pouco, como em /api/admin, para o chute ficar lento. */
+  async function ehAdmin(enviada: unknown): Promise<boolean> {
+    if (typeof enviada !== 'string' || !enviada) return false;
+    if (resumoDoAdmin && iguais(resumoDaSenha(enviada, 'admin'), resumoDoAdmin)) return true;
+    await new Promise((resolver) => setTimeout(resolver, ESPERA_SENHA_ERRADA_MS));
+    return false;
+  }
   /** Quando cada sala pode receber a próxima jogada de bot (depende da versão do estado em que a pausa começou). */
   const esperaBot = new Map<string, { versao: number; ate: number }>();
   /** "CODIGO:jogadorId" -> socket.id atual do jogador. */
@@ -351,17 +366,18 @@ export function ligarRede(io: Io, g: GerenciadorSalas, opcoes: { cronometro?: bo
       }),
     );
 
-    socket.on('listar_salas', (ack) =>
-      tratar('listar_salas', ack, (responder) => {
-        responder({ ok: true, salas: g.listar() });
+    socket.on('listar_salas', (dados, ack) =>
+      tratar('listar_salas', ack, async (responder) => {
+        responder({ ok: true, salas: g.listar(dados?.token, await ehAdmin(dados?.admin)) });
       }),
     );
 
     socket.on('fechar_sala', (dados, ack) =>
       tratar('fechar_sala', ack, async (responder) => {
         const codigo = normalizarCodigo(dados?.sala);
+        const admin = await ehAdmin(dados?.admin);
         await g.executar(codigo, () => {
-          const r = g.fecharSala(codigo);
+          const r = g.fecharSala(codigo, dados?.token, admin);
           if (!r.ok) return responder(r);
           // Quem estava na sala (jogadores e telas) volta para a tela inicial.
           for (const outro of io.sockets.sockets.values()) {

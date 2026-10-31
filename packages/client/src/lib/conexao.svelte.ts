@@ -4,7 +4,7 @@ import { io, type Socket } from 'socket.io-client';
 import {
   ESTACOES, FOLGA_DA_JOGADA, ehPeaoExtra, ehPeaoFixo,
   type Acao, type Ack, type Carta, type ClienteParaServidor, type Estacao, type EstadoPrivado, type EstadoPublico,
-  type Evento, type JogadorId, type PacoteEstado, type Peao, type PeaoExtraPublico, type Regras, type ResumoSala, type SalaPublica,
+  type CredencialSala, type Evento, type JogadorId, type PacoteEstado, type Peao, type PeaoExtraPublico, type Regras, type ResumoSala, type SalaPublica,
   type ServidorParaCliente,
 } from '@bi/shared';
 import { montarDemo } from './demo';
@@ -717,9 +717,14 @@ class Jogo {
     this.aviso(`A partida ${codigo} foi fechada.`, 'info');
   }
 
+  /** Credencial para fechar salas: o token deste aparelho (anfitrião) e, no aparelho do admin, a senha dele. */
+  private credencialSala(admin: string | null): CredencialSala {
+    return { ...(this.token ? { token: this.token } : {}), ...(admin ? { admin } : {}) };
+  }
+
   /** Fecha a sala `codigo` no servidor (apaga a partida salva). Devolve true se fechou. */
-  async fecharSala(codigo: string): Promise<boolean> {
-    const r = await this.pedir('fechar_sala', { sala: codigo });
+  async fecharSala(codigo: string, admin: string | null = null): Promise<boolean> {
+    const r = await this.pedir('fechar_sala', { sala: codigo, ...this.credencialSala(admin) });
     if (!r.ok) {
       this.aviso(r.erro, 'erro');
       return false;
@@ -729,8 +734,8 @@ class Jogo {
     return true;
   }
 
-  async listarSalas(): Promise<ResumoSala[]> {
-    const r = await this.pedir<{ salas: ResumoSala[] }>('listar_salas');
+  async listarSalas(admin: string | null = null): Promise<ResumoSala[]> {
+    const r = await this.pedir<{ salas: ResumoSala[] }>('listar_salas', this.credencialSala(admin));
     return r.ok ? r.salas : [];
   }
 

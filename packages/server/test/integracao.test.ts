@@ -138,20 +138,33 @@ describe('salas pela rede', () => {
     expect(sala.jogadores[0].anfitriao).toBe(true);
     expect(JSON.stringify(sala)).not.toContain(criada.token);
 
-    const lista = await b.emitWithAck('listar_salas');
+    const lista = await b.emitWithAck('listar_salas', {});
     expect(lista.ok && lista.salas.some((x) => x.codigo === criada.sala && x.jogadores === 2)).toBe(true);
   });
 
   it('fechar a sala avisa quem estava nela e some da lista', async () => {
     const s = await subir();
-    const { a, b, codigo } = await salaCom2(s);
-    const aviso = new Promise<string>((resolver) => a.once('sala_fechada', resolver));
-    const r = await b.emitWithAck('fechar_sala', { sala: codigo });
+    const { a, b, codigo, tokenA, tokenB } = await salaCom2(s);
+    expect((await b.emitWithAck('fechar_sala', { sala: codigo, token: tokenB })).ok).toBe(false);
+    const aviso = new Promise<string>((resolver) => b.once('sala_fechada', resolver));
+    const r = await a.emitWithAck('fechar_sala', { sala: codigo, token: tokenA });
     expect(r.ok).toBe(true);
     expect(await aviso).toBe(codigo);
-    const lista = await b.emitWithAck('listar_salas');
+    const lista = await b.emitWithAck('listar_salas', {});
     expect(lista.ok && lista.salas.some((x) => x.codigo === codigo)).toBe(false);
-    expect((await b.emitWithAck('fechar_sala', { sala: codigo })).ok).toBe(false);
+    expect((await a.emitWithAck('fechar_sala', { sala: codigo, token: tokenA })).ok).toBe(false);
+  });
+
+  it('o admin fecha a sala de qualquer um; senha errada não fecha', async () => {
+    const s = await subir({ senhaAdmin: 'chefe' });
+    const { b, codigo } = await salaCom2(s);
+    const outro = await cliente(s);
+    expect((await outro.emitWithAck('fechar_sala', { sala: codigo, admin: 'errada' })).ok).toBe(false);
+    const lista = await outro.emitWithAck('listar_salas', { admin: 'chefe' });
+    expect(lista.ok && lista.salas.find((x) => x.codigo === codigo)?.podeFechar).toBe(true);
+    const aviso = new Promise<string>((resolver) => b.once('sala_fechada', resolver));
+    expect((await outro.emitWithAck('fechar_sala', { sala: codigo, admin: 'chefe' })).ok).toBe(true);
+    expect(await aviso).toBe(codigo);
   });
 
   it('tela principal liga telaPrincipalAtiva e desliga quando desconecta', async () => {

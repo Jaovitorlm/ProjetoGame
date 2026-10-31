@@ -34,11 +34,21 @@ export interface ResumoSala {
   jogadores: number;
   /** Nomes de quem está na sala (pessoas e bots), na ordem de entrada. */
   nomes: string[];
+  /** Nome de quem criou a sala (ou herdou, se o criador saiu do lobby). */
+  anfitriao: string | null;
   /** Quantas pessoas estão conectadas agora (bots não contam) e se há tela principal. */
   conectados: number;
   telaPrincipal: boolean;
   /** Há quantos segundos aconteceu a última coisa na sala. */
   paradaHa: number;
+  /** Este aparelho pode fechar a sala: é o anfitrião dela ou mandou a senha do admin. */
+  podeFechar: boolean;
+}
+
+/** Quem pede a lista ou o fechamento de salas: o token do aparelho e, no aparelho do admin, a senha dele. */
+export interface CredencialSala {
+  token?: string;
+  admin?: string;
 }
 
 export interface PacoteEstado {
@@ -128,9 +138,9 @@ export interface ClienteParaServidor {
   acao: (acao: Acao, ack: (r: Ack) => void) => void;
   /** Tela principal: só recebe estado público. */
   tela_entrar: (dados: { sala: string }, ack: (r: Ack) => void) => void;
-  listar_salas: (ack: (r: Ack<{ salas: ResumoSala[] }>) => void) => void;
-  /** Apaga a sala (e a partida salva) e avisa quem estiver nela. Qualquer aparelho pode pedir: o jogo é de casa. */
-  fechar_sala: (dados: { sala: string }, ack: (r: Ack) => void) => void;
+  listar_salas: (dados: CredencialSala, ack: (r: Ack<{ salas: ResumoSala[] }>) => void) => void;
+  /** Apaga a sala (e a partida salva) e avisa quem estiver nela. Só o anfitrião (pelo token) ou o admin. */
+  fechar_sala: (dados: CredencialSala & { sala: string }, ack: (r: Ack) => void) => void;
   /** Hora do servidor (ms), para o aparelho acertar o relógio e tocar os sons no mesmo instante que os outros. */
   hora: (ack: (r: Ack<{ agora: number }>) => void) => void;
 }
