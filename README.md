@@ -12,7 +12,7 @@ Jogo de tabuleiro estilo Banco Imobiliário, ambientado em Uberlândia, para jog
 
 1. Abra <https://uaipoly.onrender.com> e digite a senha do jogo.
 2. Se ninguém jogou nos últimos 15 minutos, o servidor está dormindo e leva cerca de 1 minuto para acordar.
-3. Um celular cria a sala; os outros entram pelo código de 4 letras ou pelo QR code. Para jogar sozinho, use "Jogar sozinho" (contra bots).
+3. Um celular cria a sala; os outros entram pelo código de 4 letras ou pelo QR code. Para jogar contra bots, crie a sala e toque em "Adicionar bot" no lobby.
 
 As partidas online ficam salvas no Upstash e são separadas das do PC. Cada `git push` na `main` atualiza o site sozinho. Como foi montado: `docs/ONLINE.md`.
 

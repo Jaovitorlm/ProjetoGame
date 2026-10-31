@@ -34,7 +34,7 @@ export function iconeCasa(c: Casa): string {
   return c.icone ?? '';
 }
 
-/** Casa que está em jogo agora (compra pendente ou leilão), para destacar no tabuleiro. */
+/** Casa que está em jogo agora (compra pendente), para destacar no tabuleiro. */
 export function casaEmDestaque(pub: EstadoPublico | null): number | null {
   return pub?.compraPendente?.pos ?? null;
 }

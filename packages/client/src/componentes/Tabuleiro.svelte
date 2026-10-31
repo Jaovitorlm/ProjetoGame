@@ -13,7 +13,7 @@
   }: {
     publico: EstadoPublico;
     grande?: boolean;
-    /** Casa em evidência (compra pendente, leilão). */
+    /** Casa em evidência (compra pendente). */
     destaque?: number | null;
     aoTocar?: (pos: number) => void;
     centro?: Snippet;

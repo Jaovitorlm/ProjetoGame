@@ -11,7 +11,7 @@
     children,
   }: {
     titulo: string;
-    /** Sem `aoFechar`, o painel não fecha tocando fora (ex.: leilão). */
+    /** Sem `aoFechar`, o painel não fecha tocando fora. */
     aoFechar?: () => void;
     cor?: string;
     rotuloFechar?: string;

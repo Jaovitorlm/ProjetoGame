@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  /** Painéis que a barra pede para abrir ('automatico' = voltar ao leilão, à votação ou à dívida minimizados). */
+  /** Painéis que a barra pede para abrir ('automatico' = voltar à dívida minimizada). */
   export type Atalho = 'negociar' | 'jogadores' | 'historico' | 'automatico';
 </script>
 

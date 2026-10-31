@@ -402,7 +402,7 @@ function sairCadeia(x: Exec, j: number, como: 'dupla' | 'fianca' | 'habeas_corpu
   log(x, `${p.nome} ${texto}.`);
 }
 
-/** Resolve a casa onde o jogador parou. Devolve true se abriu uma fase pendente (compra, leilão, votação, dívida). */
+/** Resolve a casa onde o jogador parou. Devolve true se abriu uma fase pendente (compra, dívida). */
 function resolverCasa(x: Exec, j: number, desconto = 0): boolean {
   const s = x.s;
   const p = s.jogadores[j];
@@ -627,7 +627,7 @@ function retirarPedidoDeEncerramento(x: Exec, j: number): void | typeof SEM_MUDA
   log(x, `${s.jogadores[j].nome} desistiu de encerrar a partida.`);
 }
 
-// Compra e leilão
+// Compra
 
 function comprar(x: Exec, j: number): void {
   exigirVez(x, j, ['decisao_compra']);

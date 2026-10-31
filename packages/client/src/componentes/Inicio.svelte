@@ -48,7 +48,7 @@
   <header>
     <img class="logo" src="/arte/logo/logo.webp" alt="" width="640" height="399" fetchpriority="high" />
     <h1 class="so-leitor">Banco Imobiliário Uberlândia</h1>
-    <p class="suave">Bão demais da conta: junte a turma no mesmo Wi-Fi.</p>
+    <p class="suave">Bão demais da conta: chame a turma, cada um no seu celular.</p>
   </header>
 
   {#if salva}
