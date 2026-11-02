@@ -69,7 +69,12 @@ ${erro ? '<p class="erro">Senha errada. Tente de novo.</p>' : ''}
  * Liga a senha no Express (antes das outras rotas) e devolve a verificação para o Socket.IO,
  * que recebe o mesmo cookie no pedido de conexão.
  */
-export function exigirSenha(app: Express, senha: string): (cabecalhoCookie: string | undefined) => boolean {
+export function exigirSenha(
+  app: Express,
+  senha: string,
+  /** Chamado a cada senha certa: um aparelho novo entrando (métricas). */
+  aoEntrar: (userAgent: string | undefined) => void = () => {},
+): (cabecalhoCookie: string | undefined) => boolean {
   const esperado = resumoDaSenha(senha);
   const liberado = (cabecalhoCookie: string | undefined) => {
     const valor = lerCookie(cabecalhoCookie, COOKIE);
@@ -87,6 +92,7 @@ export function exigirSenha(app: Express, senha: string): (cabecalhoCookie: stri
     const corpo = (req.body ?? {}) as { senha?: unknown; volta?: unknown };
     const volta = destinoSeguro(corpo.volta);
     if (typeof corpo.senha === 'string' && iguais(resumoDaSenha(corpo.senha), esperado)) {
+      aoEntrar(req.headers['user-agent']);
       res.cookie(COOKIE, esperado.toString('hex'), {
         httpOnly: true,
         sameSite: 'lax',

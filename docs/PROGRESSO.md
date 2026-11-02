@@ -1,6 +1,11 @@
 # Progresso do desenvolvimento
 
-Atualizado em 02/10/2026.
+Atualizado em 01/11/2026.
+
+## Métricas de uso e tutorial "Como jogar" (01/11/2026)
+
+- **Métricas** (`packages/server/src/metricas.ts`): cada sala ganha uma ficha de uso (`FichaDaPartida` em `protocolo.ts`: jogadores e bots, quando foi criada, iniciada e terminada, minutos jogados sem as pausas, número de ações, vencedor, motivo do fim e como sumiu), guardada à parte do salvamento (hash `bi:metricas` no Upstash, `saves/metricas/` no PC), então ela continua lá depois que a sala é fechada ou apagada pela limpeza. O `GerenciadorSalas` manda a ficha a cada `persistir` e ao apagar a sala; mudança grande (jogador, início, fim) grava na hora, tempo e ações só a cada 2 minutos (o Upstash grátis conta comandos). Cada senha certa em `/entrar` registra o tipo de aparelho (iPhone, Android, Windows...), por dia. O admin vê tudo em `/admin`, aba "Uso do jogo" (`GET /api/admin/metricas`, `UsoDoJogo.svelte`, contas em `lib/uso.ts`): partidas, tempo, com gente ou contra bots, quem jogou (juntando o mesmo nome escrito diferente) e a lista de partidas. Partidas antigas entram ao subir o servidor; o que foi apagado antes disso não volta.
+- **Tutorial** (`Tutorial.svelte`, textos em `lib/tutorial.svelte.ts`): 6 passos com as regras principais, cada um com um print do jogo e marcações numeradas que batem com a lista do texto. A marcação ativa é um holofote (borda laranja brilhando e o resto do print escurecido) com o número dela; ele desliza de uma para outra sozinho, e tocar num item da lista leva o holofote até ele. Em marcação baixa (botão, chip) o número fica do lado de fora, para não cobrir o texto. Os prints e as caixas das marcações saem de `assets/ferramentas/prints-tutorial.py` (Playwright no modo demonstração, celular de 390 x 844), que mede cada elemento na própria página na hora do print e grava `public/tutorial/*.webp` e `lib/tutorialMarcas.json`; com `--conferir PASTA` ele desenha as caixas por cima dos prints para conferir. Se a interface mudar, rode de novo. Abre sozinho na primeira visita do aparelho (depois da senha), menos para quem já tem partida guardada nele; fica em "Como jogar" na tela inicial e no menu da partida. Arrastar troca de passo; em tela larga o print fica ao lado do texto. Cenário de demonstração novo `?demo=construir` (usado no print de construir). As primeiras versões (9 passos com marcações medidas a olho, depois 5 passos só de texto) não agradaram.
 
 ## Som sincronizado entre os aparelhos e tela principal escondida (25/10/2026)
 

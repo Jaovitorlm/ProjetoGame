@@ -122,6 +122,43 @@ export interface PainelAdmin {
   geradorVistoHa: number | null;
 }
 
+/** Como a sala acabou de vez (sumiu do servidor). Ausente enquanto ela existe. */
+export type FimDaSala = 'fechada_pelo_anfitriao' | 'fechada_pelo_admin' | 'esvaziada' | 'limpeza';
+
+/**
+ * Ficha de uso de uma sala, guardada à parte do salvamento: continua existindo depois que a sala é fechada ou apagada.
+ * Só tem o que serve para ver como o jogo está sendo usado (nada de token nem do estado da partida).
+ */
+export interface FichaDaPartida {
+  codigo: string;
+  criadaEm: number;
+  /** Quando o anfitrião iniciou a partida (null: ficou só no lobby). */
+  iniciadaEm: number | null;
+  terminadaEm: number | null;
+  ultimaAtividade: number;
+  jogadores: { nome: string; peao: string; bot: boolean }[];
+  /** Tempo com a partida correndo, sem contar as pausas (ninguém conectado). */
+  minutosJogados: number;
+  /** Quantas ações o motor aplicou (rolar, comprar, construir, jogadas automáticas...). */
+  acoes: number;
+  /** Texto do motor ao terminar (ex.: falência, tempo, encerrada). */
+  motivoFim: string | null;
+  vencedor: string | null;
+  sumiu: FimDaSala | null;
+}
+
+/** Um aparelho que digitou a senha do jogo (só acontece uma vez por aparelho, o cookie dura um ano). */
+export interface EntradaNoSite {
+  em: number;
+  aparelho: 'iPhone' | 'iPad' | 'Android' | 'Windows' | 'Mac' | 'outro';
+}
+
+/** Resposta de GET /api/admin/metricas. */
+export interface MetricasAdmin {
+  partidas: FichaDaPartida[];
+  entradas: EntradaNoSite[];
+}
+
 /** Eventos que o cliente envia. O último argumento é sempre o callback de ack. */
 export interface ClienteParaServidor {
   criar_sala: (dados: { nome: string; peao: Peao }, ack: (r: Ack<{ sala: string; token: string; jogador: JogadorId }>) => void) => void;

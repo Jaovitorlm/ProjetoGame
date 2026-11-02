@@ -3,6 +3,7 @@
   import { jogo } from '../lib/conexao.svelte';
   import { opcoes } from '../lib/opcoes.svelte';
   import Painel from './Painel.svelte';
+  import { tutorial } from '../lib/tutorial.svelte';
 
   let {
     aoFechar,
@@ -97,6 +98,12 @@
       <input type="range" min="0" max="100" step="5" value={opcoes.volumeEfeitos} oninput={(e) => opcoes.mudarVolumeEfeitos(Number(e.currentTarget.value))} />
     </label>
   </section>
+
+  {#if !tela}
+    <section class="bloco">
+      <button class="btn largo" onclick={() => (aoFechar(), tutorial.abrir())}>❓ Como jogar</button>
+    </section>
+  {/if}
 
   <section class="bloco">
     <button class="btn largo" onclick={aoSair}>{tela ? 'Sair da tela principal' : 'Sair da partida'}</button>

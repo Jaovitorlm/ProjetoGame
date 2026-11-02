@@ -149,6 +149,14 @@ export function armazemDePeoes(pastaSaves?: string): Armazem {
   return new ArmazemEmDisco(path.join(pastaSaves ?? pastaSavesPadrao(), 'peoes'), ehPeaoExtra);
 }
 
+/** Métricas de uso: hash `bi:metricas` no Upstash, ou `saves/metricas/` no disco. */
+export function armazemDeMetricas(valida: ChaveValida, pastaSaves?: string): Armazem {
+  const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  if (!pastaSaves && url && token) return new ArmazemUpstash(url, token, fetch, 'bi:metricas', valida);
+  return new ArmazemEmDisco(path.join(pastaSaves ?? pastaSavesPadrao(), 'metricas'), valida);
+}
+
 export class Persistencia {
   /** Uma fila por sala: as escritas da mesma sala nunca se sobrepõem. */
   private filas = new Map<string, Promise<void>>();

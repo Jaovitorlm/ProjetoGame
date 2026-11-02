@@ -19,6 +19,8 @@ import type {
   Contexto,
   EstadoJogo,
   Evento,
+  FichaDaPartida,
+  FimDaSala,
   JogadorId,
   JogadorSala,
   JogadaDoBot,
@@ -66,8 +68,12 @@ export interface Sala {
   regras: Regras;
   estado: EstadoJogo | null;
   criadaEm: number;
+  /** Quando o anfitrião iniciou a partida (para as métricas; o `inicio` do estado anda junto com as pausas). */
+  iniciadaEm: number | null;
   ultimaAtividade: number;
   terminadaEm: number | null;
+  /** Por que a partida terminou, no texto do motor (para as métricas). */
+  motivoFim: string | null;
   /** Quantas telas principais estão conectadas (não é salvo). */
   telas: number;
   /**
@@ -88,8 +94,10 @@ export interface SalaSalva {
   criadaEm: number;
   ultimaAtividade: number;
   terminadaEm: number | null;
-  /** Ausente em saves antigos. */
+  /** Ausentes em saves antigos. */
   pausadaEm?: number | null;
+  iniciadaEm?: number | null;
+  motivoFim?: string | null;
 }
 
 /** As funções do motor que o servidor usa (injetáveis nos testes). */
@@ -119,6 +127,8 @@ export interface OpcoesGerenciador {
   urlSala?: (codigo: string) => string;
   /** Peões criados por foto que o admin aprovou (os fixos valem sempre). */
   peaoExtraValido?: (peao: string) => boolean;
+  /** Recebe a ficha de uso da sala a cada mudança e quando ela some (métricas). */
+  registrar?: (ficha: FichaDaPartida) => void;
 }
 
 const erro = (texto: string): { ok: false; erro: string } => ({ ok: false, erro: texto });
@@ -137,6 +147,7 @@ export class GerenciadorSalas {
   private readonly apagarFn: (codigo: string) => void;
   private readonly urlSala: (codigo: string) => string;
   private readonly peaoExtraValido: (peao: string) => boolean;
+  private readonly registrar: (ficha: FichaDaPartida) => void;
   /** Fila de operações por sala (as ações nunca correm em paralelo dentro da mesma sala). */
   private filas = new Map<string, Promise<unknown>>();
 
@@ -148,6 +159,7 @@ export class GerenciadorSalas {
     this.apagarFn = opcoes.apagar ?? (() => {});
     this.urlSala = opcoes.urlSala ?? ((codigo) => `/?sala=${codigo}`);
     this.peaoExtraValido = opcoes.peaoExtraValido ?? (() => false);
+    this.registrar = opcoes.registrar ?? (() => {});
   }
 
   private peaoValido(peao: unknown): peao is Peao {
@@ -215,8 +227,9 @@ export class GerenciadorSalas {
   fecharSala(codigo: unknown, token: unknown, admin = false): Ack<{ sala: Sala }> {
     const sala = this.obter(codigo);
     if (!sala) return erro(SALA_NAO_ENCONTRADA);
-    if (!admin && !ehAnfitriao(sala, token)) return erro('Só quem criou a partida (ou o admin) pode fechar ela.');
-    this.apagarSala(sala.codigo);
+    const peloAnfitriao = ehAnfitriao(sala, token);
+    if (!admin && !peloAnfitriao) return erro('Só quem criou a partida (ou o admin) pode fechar ela.');
+    this.apagarSala(sala.codigo, peloAnfitriao ? 'fechada_pelo_anfitriao' : 'fechada_pelo_admin');
     return { ok: true, sala };
   }
 
@@ -244,8 +257,10 @@ export class GerenciadorSalas {
       regras: { ...REGRAS_PADRAO },
       estado: null,
       criadaEm: agora,
+      iniciadaEm: null,
       ultimaAtividade: agora,
       terminadaEm: null,
+      motivoFim: null,
       telas: 0,
       pausadaEm: null,
     };
@@ -346,6 +361,7 @@ export class GerenciadorSalas {
     }
     sala.estado = estado;
     sala.status = estado.fase === 'fim' ? 'fim' : 'jogo';
+    sala.iniciadaEm = this.agora();
     this.tocar(sala);
     this.persistir(sala);
     return { ok: true, sala };
@@ -362,7 +378,7 @@ export class GerenciadorSalas {
     }
     const [saiu] = sala.jogadores.splice(sala.jogadores.indexOf(q.jogador), 1);
     if (!sala.jogadores.some((j) => !j.bot) && sala.telas === 0) {
-      this.apagarSala(sala.codigo);
+      this.apagarSala(sala.codigo, 'esvaziada');
       return { ok: true, removido: true, salaApagada: true };
     }
     if (saiu.anfitriao) {
@@ -516,6 +532,8 @@ export class GerenciadorSalas {
     if (r.estado.fase === 'fim' && sala.status !== 'fim') {
       sala.status = 'fim';
       sala.terminadaEm = this.agora();
+      const fim = r.eventos.find((ev) => ev.tipo === 'fim');
+      sala.motivoFim = fim?.tipo === 'fim' ? fim.motivo : null;
     }
     this.tocar(sala);
     this.persistir(sala);
@@ -545,6 +563,8 @@ export class GerenciadorSalas {
       ultimaAtividade: sala.ultimaAtividade,
       terminadaEm: sala.terminadaEm,
       pausadaEm: sala.pausadaEm,
+      iniciadaEm: sala.iniciadaEm,
+      motivoFim: sala.motivoFim,
     };
   }
 
@@ -567,11 +587,15 @@ export class GerenciadorSalas {
         regras: { ...REGRAS_PADRAO, ...(s.regras ?? {}) },
         estado: s.estado ?? null,
         criadaEm: s.criadaEm ?? agora,
+        iniciadaEm: s.iniciadaEm ?? null,
         ultimaAtividade,
         terminadaEm: s.terminadaEm ?? null,
+        motivoFim: s.motivoFim ?? null,
         telas: 0,
         pausadaEm: status === 'jogo' ? (s.pausadaEm ?? Math.min(ultimaAtividade, agora)) : null,
       });
+      // Partidas que já existiam antes das métricas também entram (se a ficha já está guardada igual, nada é gravado).
+      this.registrar(this.ficha(this.salas.get(codigo)!));
       n++;
     }
     return n;
@@ -594,11 +618,13 @@ export class GerenciadorSalas {
         (sala.status === 'jogo' && parada > 30 * 24 * H);
       if (velha) apagadas.push(sala.codigo);
     }
-    apagadas.forEach((c) => this.apagarSala(c));
+    apagadas.forEach((c) => this.apagarSala(c, 'limpeza'));
     return apagadas;
   }
 
-  apagarSala(codigo: string): void {
+  apagarSala(codigo: string, motivo: FimDaSala): void {
+    const sala = this.salas.get(codigo);
+    if (sala) this.registrar(this.ficha(sala, motivo));
     this.salas.delete(codigo);
     this.apagarFn(codigo);
   }
@@ -606,6 +632,28 @@ export class GerenciadorSalas {
   persistir(sala: Sala): void {
     if (!this.salas.has(sala.codigo)) return;
     this.salvarFn(this.paraSalvar(sala));
+    this.registrar(this.ficha(sala));
+  }
+
+  /** Ficha de uso da sala (métricas): sem token e sem o estado da partida. */
+  ficha(sala: Sala, sumiu: FimDaSala | null = null): FichaDaPartida {
+    const e = sala.estado;
+    // O `inicio` do estado anda para frente a cada pausa: daqui até agora (ou até a pausa ou o fim) é só o tempo jogado.
+    const ate = sala.terminadaEm ?? sala.pausadaEm ?? this.agora();
+    const vencedor = e?.vencedor ? (sala.jogadores.find((j) => j.id === e.vencedor)?.nome ?? null) : null;
+    return {
+      codigo: sala.codigo,
+      criadaEm: sala.criadaEm,
+      iniciadaEm: sala.iniciadaEm,
+      terminadaEm: sala.terminadaEm,
+      ultimaAtividade: sala.ultimaAtividade,
+      jogadores: sala.jogadores.map((j) => ({ nome: j.nome, peao: j.peao, bot: j.bot === true })),
+      minutosJogados: e ? Math.max(0, Math.round((ate - e.inicio) / 60_000)) : 0,
+      acoes: e?.versao ?? 0,
+      motivoFim: sala.motivoFim,
+      vencedor,
+      sumiu,
+    };
   }
 
 

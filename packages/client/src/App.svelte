@@ -13,6 +13,8 @@
   import Admin from './componentes/Admin.svelte';
   import Avisos from './componentes/Avisos.svelte';
   import CartaoDestaque from './componentes/CartaoDestaque.svelte';
+  import Tutorial from './componentes/Tutorial.svelte';
+  import { tutorial } from './lib/tutorial.svelte';
 
   const params = new URLSearchParams(location.search);
   const caminho = location.pathname.replace(/\/+$/, '');
@@ -33,6 +35,8 @@
       history.replaceState(null, '', `${location.pathname}?sala=${salaUrl}`);
     }
     if (ehAdmin) return;
+    // Primeira visita (logo depois da senha): o tutorial abre sozinho. Quem já jogou neste aparelho não vê de novo.
+    if (!ehTela && !demo) tutorial.abrirNaPrimeiraVisita(!!jogo.token);
     if (demo) jogo.carregarDemo(demo === '1' ? 'rolar' : demo, ehTela ? 'tela' : 'jogador');
     else jogo.iniciar(ehTela ? 'tela' : 'jogador');
 
@@ -102,6 +106,9 @@
 
 <Avisos />
 <CartaoDestaque />
+{#if tutorial.aberto}
+  <Tutorial />
+{/if}
 
 {#if confirmandoSaida}
   <ConfirmarSaida

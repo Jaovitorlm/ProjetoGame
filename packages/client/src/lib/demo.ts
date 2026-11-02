@@ -5,7 +5,7 @@ import {
 } from '@bi/shared';
 
 export type CenarioDemo =
-  | 'rolar' | 'compra' | 'divida' | 'pos' | 'cadeia' | 'fim' | 'lobby' | 'controle' | 'outro'
+  | 'rolar' | 'compra' | 'construir' | 'divida' | 'pos' | 'cadeia' | 'fim' | 'lobby' | 'controle' | 'outro'
   /** Cenários dos cartões de aviso: um evento só, para ver o cartão. */
   | 'incorporadora' | 'aluguel' | 'preso' | 'roleta' | 'carta' | 'moedas';
 
@@ -37,6 +37,7 @@ export function montarDemo(cenario: string): PacoteDemo {
   let vez = 0;
   let compraPendente: EstadoPublico['compraPendente'] = null;
   let divida: EstadoPublico['divida'] = null;
+  let construcaoLiberada: EstadoPublico['construcaoLiberada'] = null;
   let vencedor: string | null = null;
   const eventos: Evento[] = [];
   // ?demo=dados-5-2 mostra os dados com esses valores (para conferir a face de cima de cada um).
@@ -63,6 +64,11 @@ export function montarDemo(cenario: string): PacoteDemo {
       break;
     case 'pos':
       fase = 'pos_rolagem';
+      break;
+    case 'construir':
+      fase = 'pos_rolagem';
+      jogadores[0].pos = 1;
+      construcaoLiberada = { grupo: 'marrom', restantes: 2 };
       break;
     case 'cadeia':
       jogadores[0].pos = 10;
@@ -117,6 +123,7 @@ export function montarDemo(cenario: string): PacoteDemo {
     ultimosDados: dadosDoDemo,
     compraPendente,
     divida,
+    construcaoLiberada,
     inicio: Date.now() - 23 * 60_000,
     prazoTurno: Date.now() + 95_000,
     vencedor,

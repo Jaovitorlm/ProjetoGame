@@ -1,10 +1,11 @@
 <script lang="ts">
-  // Painel do admin (/admin): aprova, refaz ou recusa os peões criados por foto, e tira do jogo os já aprovados.
-  // O desenho é feito pelo gerador do PC (gerar-peoes.bat); aqui só se decide.
+  // Painel do admin (/admin), em duas abas. Peões: aprova, refaz ou recusa os peões criados por foto, e tira do jogo os já aprovados
+  // (o desenho é feito pelo gerador do PC, gerar-peoes.bat; aqui só se decide). Uso do jogo: quem jogou, quanto e como.
   import type { PainelAdmin, PedidoPeaoAdmin } from '@bi/shared';
   import { jogo } from '../lib/conexao.svelte';
   import { guardarSenhaDoAdmin, pedirAoAdmin, senhaDoAdminSalva } from '../lib/admin';
   import { haQuanto } from '../lib/tempo';
+  import UsoDoJogo from './UsoDoJogo.svelte';
 
   const EMOJIS = ['🙂', '😄', '😎', '🤠', '🥳', '🦊', '⚽', '🏐', '🎸', '🎤', '👑', '🌟', '💚', '💙', '❤️', '💜'];
   /** Cada atualização traz as fotos: devagar e só com a página à vista, para não pesar no 4G. */
@@ -26,6 +27,7 @@
   let edicoes = $state<Record<string, Edicao>>({});
   let ocupado = $state<string | null>(null);
   let confirmando = $state<string | null>(null);
+  let aba = $state<'peoes' | 'uso'>('peoes');
 
   const deEstado = (...estados: PedidoPeaoAdmin['estado'][]) => painel?.pedidos.filter((p) => estados.includes(p.estado)) ?? [];
   const paraAprovar = $derived(deEstado('para_aprovar'));
@@ -94,7 +96,7 @@
 <main class="admin">
   <header>
     <a class="voltar" href="/">← Jogo</a>
-    <h1>🛡️ Admin dos peões</h1>
+    <h1>🛡️ Admin</h1>
   </header>
 
   {#if !temSenha}
@@ -104,9 +106,19 @@
       {#if erroDeEntrada}<p class="erro">{erroDeEntrada}</p>{/if}
       <button class="btn primario" type="submit">Entrar</button>
     </form>
-  {:else if !painel}
-    <p class="fraco">Carregando...</p>
   {:else}
+    <div class="abas" role="tablist">
+      <button class="aba" role="tab" aria-selected={aba === 'peoes'} onclick={() => (aba = 'peoes')}>🎭 Peões{paraAprovar.length ? ` (${paraAprovar.length})` : ''}</button>
+      <button class="aba" role="tab" aria-selected={aba === 'uso'} onclick={() => (aba = 'uso')}>📊 Uso do jogo</button>
+    </div>
+  {/if}
+
+  {#if temSenha && aba === 'uso'}
+    <UsoDoJogo />
+    <button class="btn fantasma pequeno" onclick={sair}>Sair do admin neste aparelho</button>
+  {:else if temSenha && !painel}
+    <p class="fraco">Carregando...</p>
+  {:else if temSenha && painel}
     <p class="gerador" class:ligado={gerador.ligado}>{gerador.texto}</p>
 
     <section>
@@ -213,6 +225,9 @@
   header { display: flex; align-items: center; gap: 12px; }
   h1 { font-family: var(--f-display); font-size: 24px; margin: 0; }
   h2 { font-family: var(--f-display); font-size: 19px; margin: 8px 0 10px; }
+  .abas { display: flex; gap: 6px; padding: 4px; border-radius: 14px; background: var(--painel); }
+  .aba { flex: 1; min-height: 42px; border: 0; border-radius: 10px; background: transparent; color: var(--texto-suave); font-weight: 700; font-size: 15px; }
+  .aba[aria-selected='true'] { background: #3a3420; color: var(--sol); }
   .voltar { color: var(--texto-suave); text-decoration: none; font-weight: 700; }
   section { display: flex; flex-direction: column; gap: 10px; }
   .entrada { display: flex; flex-direction: column; gap: 10px; }

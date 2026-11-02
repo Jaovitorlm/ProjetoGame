@@ -1,8 +1,9 @@
 // Rotas HTTP dos peões criados por foto: as do jogo (mandar a foto, acompanhar, baixar a figura)
-// e as do admin (painel e gerador do PC), que têm senha própria (SENHA_DO_ADMIN).
+// e as do admin (painel, métricas de uso e gerador do PC), que têm senha própria (SENHA_DO_ADMIN).
 import express, { type Express, type Request, type Response } from 'express';
-import { ehPeaoExtra, type Ack, type RespostaFila, type RespostaSituacao, type ResumoAdmin } from '@bi/shared';
+import { ehPeaoExtra, type Ack, type MetricasAdmin, type RespostaFila, type RespostaSituacao, type ResumoAdmin } from '@bi/shared';
 import { iguais, resumoDaSenha } from './acesso';
+import type { Metricas } from './metricas';
 import type { CatalogoPeoes } from './peoes';
 
 /** A foto chega reduzida pelo aparelho (uns 150 KB), mas o celular pode mandar maior se o navegador não reduzir. */
@@ -43,7 +44,7 @@ export function ligarRotasDoJogo(app: Express, catalogo: CatalogoPeoes): void {
  * Rotas do admin: ligadas antes da senha do jogo, porque o gerador do PC não tem o cookie de entrada.
  * Sem SENHA_DO_ADMIN definida, ficam desligadas.
  */
-export function ligarRotasDoAdmin(app: Express, catalogo: CatalogoPeoes, senha: string | undefined): void {
+export function ligarRotasDoAdmin(app: Express, catalogo: CatalogoPeoes, metricas: Metricas, senha: string | undefined): void {
   const esperado = senha ? resumoDaSenha(senha, 'admin') : null;
 
   const admin = express.Router();
@@ -65,6 +66,11 @@ export function ligarRotasDoAdmin(app: Express, catalogo: CatalogoPeoes, senha: 
 
   admin.get('/painel', (_req, res) => {
     res.set('Cache-Control', 'no-store').json({ ok: true, ...catalogo.painel() });
+  });
+
+  admin.get('/metricas', (_req, res) => {
+    const resposta: MetricasAdmin = metricas.painel();
+    res.set('Cache-Control', 'no-store').json({ ok: true, ...resposta });
   });
 
   admin.post('/fila', (_req, res) => {

@@ -10,8 +10,9 @@ import { Server } from 'socket.io';
 import { PORTA_PADRAO } from '@bi/shared';
 import { exigirSenha, senhaDoJogo } from './acesso';
 import { ipPrincipal, origemDaRedeLocal, urlPublica, urlsLocais } from './enderecos';
+import { Metricas, chaveDeMetricaValida } from './metricas';
 import { CatalogoPeoes } from './peoes';
-import { ArmazemEmDisco, Persistencia, armazemDePeoes, armazemPadrao } from './persistencia';
+import { ArmazemEmDisco, Persistencia, armazemDeMetricas, armazemDePeoes, armazemPadrao } from './persistencia';
 import { ligarRede, type Io, type Rede } from './rede';
 import { ligarRotasDoAdmin, ligarRotasDoJogo, senhaDoAdmin } from './rotasPeoes';
 import { GerenciadorSalas, codigoValido, normalizarCodigo, type Motor } from './salas';
@@ -46,6 +47,7 @@ export interface ServidorRodando {
   gerenciador: GerenciadorSalas;
   persistencia: Persistencia;
   catalogo: CatalogoPeoes;
+  metricas: Metricas;
   rede: Rede;
   /** Endereços da rede local (o principal primeiro). */
   urls(): string[];
@@ -95,6 +97,10 @@ export async function iniciarServidor(opcoes: OpcoesServidor = {}): Promise<Serv
   });
   await catalogo.carregar();
 
+  const metricas = new Metricas(armazemDeMetricas(chaveDeMetricaValida, opcoes.pastaSaves), opcoes.agora);
+  await metricas.carregar();
+  if (opcoes.cronometro !== false) metricas.ligarGravacaoPeriodica();
+
   const gerenciador = new GerenciadorSalas({
     peaoExtraValido: (peao) => catalogo.ehAprovado(peao),
     motor: opcoes.motor,
@@ -102,14 +108,15 @@ export async function iniciarServidor(opcoes: OpcoesServidor = {}): Promise<Serv
     salvar: (s) => void persistencia.salvar(s),
     apagar: (c) => void persistencia.apagar(c),
     urlSala: (c) => urlEntrada(c),
+    registrar: (f) => metricas.registrarPartida(f),
   });
   const salasCarregadas = gerenciador.carregar(await persistencia.carregarTodas());
 
   const app = express();
   app.disable('x-powered-by');
   const senhaAdmin = opcoes.senhaAdmin ?? senhaDoAdmin();
-  ligarRotasDoAdmin(app, catalogo, senhaAdmin);
-  const liberado = senha ? exigirSenha(app, senha) : () => true;
+  ligarRotasDoAdmin(app, catalogo, metricas, senhaAdmin);
+  const liberado = senha ? exigirSenha(app, senha, (ua) => metricas.registrarEntrada(ua)) : () => true;
   ligarRotasDoJogo(app, catalogo);
 
   app.get('/api/saude', (_req, res) => {
@@ -191,6 +198,7 @@ export async function iniciarServidor(opcoes: OpcoesServidor = {}): Promise<Serv
     gerenciador,
     persistencia,
     catalogo,
+    metricas,
     rede,
     urls: () => urlsLocais(porta),
     urlEntrada,
@@ -201,6 +209,7 @@ export async function iniciarServidor(opcoes: OpcoesServidor = {}): Promise<Serv
       if (http.listening) await new Promise<void>((resolve) => http.close(() => resolve()));
       await persistencia.esperarTudo();
       await catalogo.esperarGravacoes();
+      await metricas.esperarGravacoes();
     },
   };
 }

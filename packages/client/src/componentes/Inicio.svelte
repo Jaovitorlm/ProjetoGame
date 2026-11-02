@@ -5,6 +5,7 @@
   import { pedirAoAdmin, senhaDoAdminSalva } from '../lib/admin';
   import CriarPeao from './CriarPeao.svelte';
   import PartidasAbertas from './PartidasAbertas.svelte';
+  import { tutorial } from '../lib/tutorial.svelte';
 
   let { salaUrl }: { salaUrl: string } = $props();
 
@@ -149,6 +150,7 @@
   </section>
 
   <button class="btn fantasma largo" onclick={() => (listaAberta = true)} disabled={!jogo.conectado}>📋 Partidas abertas</button>
+  <button class="btn fantasma largo" onclick={() => tutorial.abrir()}>❓ Como jogar</button>
   {#if paraAprovar !== null}
     <a class="btn fantasma largo" href="/admin">🛡️ Admin{paraAprovar ? `: ${paraAprovar} ${paraAprovar === 1 ? 'peão' : 'peões'} para aprovar` : ''}</a>
   {/if}
